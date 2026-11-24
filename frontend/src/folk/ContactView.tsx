@@ -14,7 +14,7 @@ import { KONTEN, type Kontakt } from './data'
 import { bestaetigen, etikettWahl, verschiebenDialog } from './dialogs'
 import { notiz } from './host'
 import {
-  abstand, alterAm, anzeigeName, buch, changed, darfAendern, datumLesen, datumText, etikett, kontakt, kontakteSichtbar, loeschen, naechster, neueId, pers,
+  abstand, alterAm, anzeigeName, buch, changed, darfAendern, datumLesen, datumText, etikett, kontakt, kontakteSichtbar, kontaktSichern, loeschen, naechster, pers, persoenlichSichern,
   quellName, recht, S, schreibbareBuecher, tageBis, vorname,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
@@ -92,6 +92,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
             onClick={() => {
               p.favorit = !p.favorit
               changed()
+              void persoenlichSichern(k)
             }}
           >
             <Star className={'h-4 w-4 ' + (p.favorit ? 'fill-current' : '')} aria-hidden />
@@ -110,21 +111,18 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
             type="button"
             role="menuitem"
             className="nn-menu-item"
-            disabled={S.probe.offline}
-            onClick={() => {
+            disabled={schreibbareBuecher().length < 2}
+            onClick={async () => {
               setMenu(null)
               const ziel = schreibbareBuecher().find((x) => x.id !== k.buch)
               if (!ziel) return
-              const c: Kontakt = { ...JSON.parse(JSON.stringify(k)), id: neueId('k'), buch: ziel.id }
-              S.kontakte.push(c)
-              S.doppelte.push({ a: k.id, b: c.id, grund: 'Kopie' })
-              changed()
-              notiz(`Kopie in „${ziel.name}“. Auf Geräten mit beiden Adressbüchern steht der Kontakt jetzt zweimal.`)
+              const c: Kontakt = { ...JSON.parse(JSON.stringify(k)), id: '', buch: ziel.id }
+              if (await kontaktSichern(c)) notiz(`Kopie in „${ziel.name}“. Auf Geräten mit beiden Adressbüchern steht der Kontakt jetzt zweimal.`)
             }}
           >
             In anderes Adressbuch kopieren
           </button>
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); notiz(`Attrappe: ${anzeigeName(k)}.vcf würde jetzt geladen.`) }}>Als vCard laden</button>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); window.location.assign(`/api/contacts/${encodeURIComponent(k.id)}/vcard`) }}>Als vCard laden</button>
           <div className="my-1 h-px bg-ink-700" />
           <button
             type="button"
@@ -145,7 +143,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
       {r === 'lesen' && (
         <p className="flex items-start gap-2 rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-2.5 text-sm text-mist-200">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          {b.mitlesen ? `„${b.name}“ wird aus ${quellName(b)} nur gelesen. Ändern geht in ${quellName(b)}.` : `„${b.name}“ gehört ${KONTEN[b.besitzer].name}. Du darfst lesen.`} Favorit, Etiketten und Geschenkideen gehören dir und lassen sich trotzdem setzen.
+          {b.mitlesen ? `„${b.name}“ wird aus ${quellName(b)} nur gelesen. Ändern geht in ${quellName(b)}.` : `„${b.name}“ gehört ${(KONTEN[b.besitzer]?.name ?? 'Unbekannt')}. Du darfst lesen.`} Favorit, Etiketten und Geschenkideen gehören dir und lassen sich trotzdem setzen.
         </p>
       )}
 
@@ -203,7 +201,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
             })}
             {k.konto && (
               <div className="px-4 py-2 text-sm">
-                <p className="text-mist-100">Ist das Konto von <strong>{KONTEN[k.konto].name}</strong> in nexfolk.</p>
+                <p className="text-mist-100">Ist das Konto von <strong>{(KONTEN[k.konto]?.name ?? 'Unbekannt')}</strong> in nexfolk.</p>
                 <p className="text-xs text-mist-500">Nur ein Hinweis, wer wer ist. Erwähnungen und Mitteilungen laufen in jeder App über ihre eigenen Konten.</p>
               </div>
             )}
@@ -214,7 +212,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
             {p.ideen.length === 0 && <p className="px-4 pb-1 text-sm text-mist-500">Noch keine Ideen.</p>}
             {p.ideen.map((x, i) => (
               <label key={i} className="flex items-center gap-2.5 px-4 py-1.5 text-sm">
-                <Check checked={x.erledigt} onChange={(an) => { x.erledigt = an; x.jahr = an ? 2026 : undefined; changed() }} aria-label={x.erledigt ? 'Wieder offen' : 'Verschenkt'} />
+                <Check checked={x.erledigt} onChange={(an) => { x.erledigt = an; x.jahr = an ? new Date().getFullYear() : undefined; changed(); void persoenlichSichern(k) }} aria-label={x.erledigt ? 'Wieder offen' : 'Verschenkt'} />
                 <span className={x.erledigt ? 'text-mist-500 line-through' : 'text-mist-100'}>{x.text}{x.jahr ? ` · ${x.jahr}` : ''}</span>
               </label>
             ))}
@@ -226,6 +224,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
                 p.ideen.push({ text: idee.trim(), erledigt: false })
                 setIdee('')
                 changed()
+                void persoenlichSichern(k)
               }}
             >
               <input className="nn-field h-9" placeholder="Idee notieren" value={idee} onChange={(e) => setIdee(e.target.value)} aria-label="Neue Geschenkidee" />
@@ -252,7 +251,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
       </div>
       <p className="px-1 text-xs text-mist-600">
         {b.name}
-        {k.geaendert ? ` · zuletzt geändert von ${KONTEN[k.geaendert.von].name} am ${k.geaendert.am}` : ''}
+        {k.geaendert ? ` · zuletzt geändert von ${(KONTEN[k.geaendert.von]?.name ?? 'Unbekannt')} am ${k.geaendert.am}` : ''}
       </p>
     </div>
   )

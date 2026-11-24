@@ -1,0 +1,696 @@
+"""Address books, their shares, contacts, labels and the trash: who may see and change what.
+
+An address book belongs to its owner, who shares it with other accounts to read or to change. Everybody who sees a
+book sees its contacts with everything nexfolk keeps beside the card (relations, anniversaries); what one account
+keeps for itself (favourite, labels, gift ideas) nobody else ever sees. Deleted contacts wait 30 days in the trash.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+from dataclasses import fields as dataclass_fields
+from datetime import timedelta
+from typing import Any
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+
+from ..db import sort_key
+from ..errors import error
+from ..models import Account, utcnow
+from ..models_folk import RIGHT_WRITE, RIGHTS, AddressBook, BookShare, Contact, ContactPersonal, Label
+from . import vcard
+
+logger = logging.getLogger("nexfolk.contacts")
+
+OWN = "own"
+TRASH_DAYS = 30
+MAX_BOOKS = 200
+MAX_LABELS = 200
+FIELD_NAMES = tuple(f.name for f in dataclass_fields(vcard.Fields) if f.name not in ("photo", "photo_type"))
+
+
+# ---- Books and rights ----
+
+
+def _shares(db: Session, book_ids: list[str]) -> dict[str, list[BookShare]]:
+    out: dict[str, list[BookShare]] = {book_id: [] for book_id in book_ids}
+    if book_ids:
+        for share in db.scalars(select(BookShare).where(BookShare.book_id.in_(book_ids)).order_by(BookShare.id)):
+            out[share.book_id].append(share)
+    return out
+
+
+def visible_books(db: Session, account: Account) -> list[tuple[AddressBook, str]]:
+    """The books an account sees, each with its right: ``own``, ``write`` or ``read``."""
+    own = db.scalars(select(AddressBook).where(AddressBook.owner_id == account.id)).all()
+    shared = db.execute(
+        select(AddressBook, BookShare.right)
+        .join(BookShare, BookShare.book_id == AddressBook.id)
+        .join(Account, Account.id == AddressBook.owner_id)
+        .where(BookShare.account_id == account.id, Account.deleted_at.is_(None))
+    ).all()
+    books = [(book, OWN) for book in own] + [(book, right) for book, right in shared]
+    return sorted(books, key=lambda pair: (pair[1] != OWN, sort_key(pair[0].name)))
+
+
+def right_of(db: Session, account: Account, book_id: str) -> tuple[AddressBook, str]:
+    book = db.get(AddressBook, book_id)
+    if book is not None:
+        if book.owner_id == account.id:
+            return book, OWN
+        share = db.scalar(select(BookShare).where(BookShare.book_id == book_id, BookShare.account_id == account.id))
+        owner = db.get(Account, book.owner_id)
+        if share is not None and owner is not None and owner.deleted_at is None:
+            return book, share.right
+    raise error("book_not_found", "This address book does not exist or is not shared with you.", 404)
+
+
+def writable(db: Session, account: Account, book_id: str) -> AddressBook:
+    book, right = right_of(db, account, book_id)
+    if right not in (OWN, RIGHT_WRITE):
+        raise error("book_read_only", "You may only read this address book.", 403)
+    return book
+
+
+def owned(db: Session, account: Account, book_id: str) -> AddressBook:
+    book, right = right_of(db, account, book_id)
+    if right != OWN:
+        raise error("book_not_yours", "Only the owner may do this.", 403)
+    return book
+
+
+def book_out(
+    db: Session, book: AddressBook, right: str, shares: list[BookShare], counts: dict[str, int]
+) -> dict[str, Any]:
+    return {
+        "id": book.id,
+        "name": book.name,
+        "color": book.color,
+        "owner": book.owner_id,
+        "right": right,
+        "origin": book.origin,
+        "count": counts.get(book.id, 0),
+        # The owner sees with whom the book is shared; the others only who owns it.
+        "shares": [{"account": s.account_id, "right": s.right} for s in shares] if right == OWN else [],
+    }
+
+
+def books_out(db: Session, account: Account) -> list[dict[str, Any]]:
+    books = visible_books(db, account)
+    ids = [book.id for book, _ in books]
+    shares = _shares(db, ids)
+    counts = (
+        dict(
+            db.execute(
+                select(Contact.book_id, func.count())
+                .where(Contact.book_id.in_(ids), Contact.deleted_at.is_(None))
+                .group_by(Contact.book_id)
+            ).all()
+        )
+        if ids
+        else {}
+    )
+    return [book_out(db, book, right, shares[book.id], counts) for book, right in books]
+
+
+def _clean_name(name: str, label: bool = False) -> str:
+    name = " ".join(name.split())
+    if not name:
+        if label:
+            raise error("label_name_missing", "Enter a name.", 422)
+        raise error("book_name_missing", "Enter a name.", 422)
+    return name[:100]
+
+
+def create_book(db: Session, account: Account, name: str, color: str) -> AddressBook:
+    if db.scalar(select(func.count()).select_from(AddressBook).where(AddressBook.owner_id == account.id)) >= MAX_BOOKS:
+        raise error("too_many_books", "You have reached the limit of address books.", 409)
+    book = AddressBook(owner_id=account.id, name=_clean_name(name), color=color)
+    db.add(book)
+    db.commit()
+    logger.info("Address book created owner=%s", account.name)
+    return book
+
+
+def update_book(db: Session, account: Account, book_id: str, name: str | None, color: str | None) -> AddressBook:
+    book = owned(db, account, book_id)
+    if name is not None:
+        book.name = _clean_name(name)
+    if color is not None:
+        book.color = color
+    db.commit()
+    return book
+
+
+def delete_book(db: Session, account: Account, book_id: str) -> None:
+    book = owned(db, account, book_id)
+    db.delete(book)
+    db.commit()
+    _forget_default(db, book_id)
+    logger.info("Address book deleted owner=%s", account.name)
+
+
+def set_share(db: Session, account: Account, book_id: str, other_id: int, right: str) -> None:
+    book = owned(db, account, book_id)
+    if right not in RIGHTS:
+        raise error("invalid_input", "The input is not valid.", 422)
+    other = db.get(Account, other_id)
+    if other is None or other.deleted_at is not None or other.id == account.id:
+        raise error("account_not_found", "This account does not exist.", 404)
+    share = db.scalar(select(BookShare).where(BookShare.book_id == book.id, BookShare.account_id == other.id))
+    if share is None:
+        db.add(BookShare(book_id=book.id, account_id=other.id, right=right))
+        logger.info("Address book shared owner=%s with=%s right=%s", account.name, other.name, right)
+    else:
+        share.right = right
+    db.commit()
+
+
+def remove_share(db: Session, account: Account, book_id: str, other_id: int) -> None:
+    """The owner ends a share, or somebody leaves a book shared with them."""
+    book = db.get(AddressBook, book_id)
+    if book is None:
+        raise error("book_not_found", "This address book does not exist or is not shared with you.", 404)
+    if book.owner_id != account.id and other_id != account.id:
+        raise error("book_not_yours", "Only the owner may do this.", 403)
+    db.execute(delete(BookShare).where(BookShare.book_id == book_id, BookShare.account_id == other_id))
+    db.commit()
+    _forget_default(db, book_id, other_id)
+
+
+def people(db: Session) -> list[dict[str, Any]]:
+    """The accounts of this server, to share a book with and to name owners: name and display name, nothing more."""
+    rows = db.scalars(select(Account).where(Account.deleted_at.is_(None)).order_by(Account.id)).all()
+    return [
+        {
+            "id": a.id,
+            "name": a.name,
+            "display_name": a.shown_name,
+            "has_avatar": a.avatar_at is not None,
+            "blocked": a.blocked_at is not None,
+        }
+        for a in rows
+    ]
+
+
+# ---- The default book ----
+
+
+def default_book(db: Session, account: Account, books: list[dict[str, Any]] | None = None) -> str:
+    prefs = account.preferences if isinstance(account.preferences, dict) else {}
+    chosen = str(prefs.get("default_book") or "")
+    books = books if books is not None else books_out(db, account)
+    writable_ids = [b["id"] for b in books if b["right"] in (OWN, RIGHT_WRITE)]
+    if chosen in writable_ids:
+        return chosen
+    own = [b["id"] for b in books if b["right"] == OWN]
+    return own[0] if own else (writable_ids[0] if writable_ids else "")
+
+
+def set_default_book(db: Session, account: Account, book_id: str) -> None:
+    writable(db, account, book_id)
+    row = db.get(Account, account.id)
+    assert row is not None
+    prefs = dict(row.preferences) if isinstance(row.preferences, dict) else {}
+    prefs["default_book"] = book_id
+    row.preferences = prefs
+    db.commit()
+
+
+def _forget_default(db: Session, book_id: str, account_id: int | None = None) -> None:
+    rows = db.scalars(select(Account)).all() if account_id is None else [db.get(Account, account_id)]
+    for row in rows:
+        if row is not None and isinstance(row.preferences, dict) and row.preferences.get("default_book") == book_id:
+            prefs = dict(row.preferences)
+            prefs.pop("default_book", None)
+            row.preferences = prefs
+    db.commit()
+
+
+# ---- Contacts ----
+
+
+def etag_of(card: str) -> str:
+    return hashlib.sha256(card.encode("utf-8")).hexdigest()[:32]
+
+
+def _clean_fields(data: dict[str, Any]) -> vcard.Fields:
+    out = vcard.Fields()
+    for key in ("prefix", "given", "middle", "family", "suffix", "nickname", "org", "department", "title", "note"):
+        setattr(out, key, str(data.get(key) or "").strip() if key != "note" else str(data.get(key) or "").rstrip())
+    out.phones = [
+        {"kind": p["kind"], "value": p["value"].strip()} for p in data.get("phones") or [] if p["value"].strip()
+    ]
+    out.emails = [
+        {"kind": e["kind"], "value": e["value"].strip()} for e in data.get("emails") or [] if e["value"].strip()
+    ]
+    out.urls = [{"kind": u["kind"], "value": u["value"].strip()} for u in data.get("urls") or [] if u["value"].strip()]
+    out.addresses = [
+        {key: str(a.get(key) or "").strip() for key in ("kind", "street", "postcode", "city", "region", "country")}
+        for a in data.get("addresses") or []
+    ]
+    out.addresses = [a for a in out.addresses if any(a[k] for k in ("street", "postcode", "city", "region", "country"))]
+    out.birthday = str(data.get("birthday") or "")
+    return out
+
+
+def _stored_fields(fields: vcard.Fields) -> dict[str, Any]:
+    data = fields.as_dict()
+    data.pop("photo", None)
+    data.pop("photo_type", None)
+    # What is read out of the card: a birthday without its year is not in it (it lies in ``extra``).
+    if not str(data.get("birthday") or "")[:4].isdigit():
+        data["birthday"] = ""
+    return data
+
+
+def _sort_name(fields: vcard.Fields) -> str:
+    if fields.given or fields.family:
+        return sort_key(f"{fields.family or fields.given} {fields.given}")
+    return sort_key(fields.org or fields.nickname)
+
+
+def _bump(book: AddressBook) -> None:
+    book.revision = (book.revision or 0) + 1
+
+
+def _personal(db: Session, account: Account, ids: list[str]) -> dict[str, ContactPersonal]:
+    if not ids:
+        return {}
+    rows = db.scalars(
+        select(ContactPersonal).where(ContactPersonal.account_id == account.id, ContactPersonal.contact_id.in_(ids))
+    )
+    return {row.contact_id: row for row in rows}
+
+
+def contact_out(contact: Contact, personal: ContactPersonal | None) -> dict[str, Any]:
+    extra = contact.extra if isinstance(contact.extra, dict) else {}
+    fields = dict(contact.fields or {})
+    # A birthday without its year stays in nexfolk; the card has none then.
+    if not fields.get("birthday") and extra.get("birthday"):
+        fields["birthday"] = extra["birthday"]
+    return {
+        "id": contact.id,
+        "book": contact.book_id,
+        "fields": fields,
+        "has_photo": contact.has_photo,
+        "relations": extra.get("relations") or [],
+        "anniversaries": extra.get("anniversaries") or [],
+        "account": extra.get("account"),
+        "personal": {
+            "favorite": bool(personal and personal.favorite),
+            "labels": list(personal.labels or []) if personal else [],
+            "ideas": list(personal.ideas or []) if personal else [],
+        },
+        "etag": contact.etag,
+        "updated_at": contact.updated_at.isoformat(),
+        "updated_by": contact.updated_by,
+        "from_device": contact.from_device,
+    }
+
+
+def contacts_out(db: Session, account: Account, book_ids: list[str]) -> list[dict[str, Any]]:
+    rows = (
+        db.scalars(
+            select(Contact)
+            .where(Contact.book_id.in_(book_ids), Contact.deleted_at.is_(None))
+            .order_by(Contact.sort_name)
+        ).all()
+        if book_ids
+        else []
+    )
+    personal = _personal(db, account, [row.id for row in rows])
+    return [contact_out(row, personal.get(row.id)) for row in rows]
+
+
+def visible_contact(db: Session, account: Account, contact_id: str, *, deleted: bool = False) -> tuple[Contact, str]:
+    contact = db.get(Contact, contact_id)
+    if contact is None or (contact.deleted_at is not None) != deleted:
+        raise error("contact_not_found", "This contact does not exist.", 404)
+    try:
+        _, right = right_of(db, account, contact.book_id)
+    except Exception as exc:
+        raise error("contact_not_found", "This contact does not exist.", 404) from exc
+    return contact, right
+
+
+def _extra(data: dict[str, Any], birthday: str, old: dict[str, Any] | None) -> dict[str, Any]:
+    extra = dict(old or {})
+    extra["relations"] = [
+        {"kind": str(r["kind"])[:60], "contact": str(r["contact"])} for r in data.get("relations") or []
+    ]
+    extra["anniversaries"] = [
+        {"kind": str(t["kind"])[:60], "date": str(t["date"])} for t in data.get("anniversaries") or []
+    ]
+    extra["account"] = data.get("account")
+    extra["birthday"] = birthday if birthday.startswith("--") else ""
+    return extra
+
+
+def _set_personal(db: Session, account: Account, contact_id: str, data: dict[str, Any] | None) -> None:
+    if data is None:
+        return
+    row = db.scalar(
+        select(ContactPersonal).where(
+            ContactPersonal.contact_id == contact_id, ContactPersonal.account_id == account.id
+        )
+    )
+    if row is None:
+        row = ContactPersonal(contact_id=contact_id, account_id=account.id)
+        db.add(row)
+    own_labels = set(db.scalars(select(Label.id).where(Label.account_id == account.id)))
+    row.favorite = bool(data.get("favorite"))
+    row.labels = [label for label in dict.fromkeys(data.get("labels") or []) if label in own_labels]
+    row.ideas = [
+        {"text": str(i["text"])[:500], "done": bool(i.get("done")), "year": i.get("year")}
+        for i in data.get("ideas") or []
+        if str(i.get("text") or "").strip()
+    ][:200]
+
+
+def create_contact(db: Session, account: Account, book_id: str, data: dict[str, Any]) -> Contact:
+    book = writable(db, account, book_id)
+    fields = _clean_fields(data.get("fields") or {})
+    if not vcard.display_name(fields):
+        raise error("contact_name_missing", "Enter a name or a company.", 422)
+    uid = vcard.new_uid()
+    card = vcard.write(None, None, fields, uid)
+    contact = Contact(
+        book_id=book.id,
+        uid=uid,
+        resource=uid + ".vcf",
+        vcard=card,
+        fields=_stored_fields(fields),
+        has_photo=False,
+        extra=_extra(data, fields.birthday, None),
+        etag=etag_of(card),
+        sort_name=_sort_name(fields),
+        updated_by=account.id,
+    )
+    db.add(contact)
+    db.flush()
+    _set_personal(db, account, contact.id, data.get("personal"))
+    _bump(book)
+    db.commit()
+    return contact
+
+
+def update_contact(db: Session, account: Account, contact_id: str, data: dict[str, Any], etag: str | None) -> Contact:
+    contact, right = visible_contact(db, account, contact_id)
+    shared_changes = any(key in data for key in ("fields", "relations", "anniversaries", "account", "book"))
+    if shared_changes:
+        if right not in (OWN, RIGHT_WRITE):
+            raise error("book_read_only", "You may only read this address book.", 403)
+        if etag and etag != contact.etag:
+            raise error("contact_changed", "Somebody changed this contact in the meantime.", 409)
+    if "fields" in data:
+        lines, old = vcard.parse(contact.vcard)
+        new = _clean_fields(data["fields"])
+        if not vcard.display_name(new):
+            raise error("contact_name_missing", "Enter a name or a company.", 422)
+        new.photo, new.photo_type = old.photo, old.photo_type
+        card = vcard.write(lines, old, new, contact.uid)
+        contact.vcard, contact.fields, contact.etag = card, _stored_fields(new), etag_of(card)
+        contact.sort_name = _sort_name(new)
+        birthday = new.birthday
+    else:
+        birthday = (contact.extra or {}).get("birthday", "") if isinstance(contact.extra, dict) else ""
+    if any(key in data for key in ("fields", "relations", "anniversaries", "account")):
+        old_extra = contact.extra if isinstance(contact.extra, dict) else {}
+        merged = {
+            "relations": old_extra.get("relations"),
+            "anniversaries": old_extra.get("anniversaries"),
+            "account": old_extra.get("account"),
+            **{k: data[k] for k in ("relations", "anniversaries", "account") if k in data},
+        }
+        contact.extra = _extra(merged, birthday, old_extra)
+    if "book" in data and data["book"] != contact.book_id:
+        _move(db, account, contact, str(data["book"]))
+    if shared_changes:
+        contact.updated_at = utcnow()
+        contact.updated_by = account.id
+        book = db.get(AddressBook, contact.book_id)
+        if book is not None:
+            _bump(book)
+    if "personal" in data:
+        _set_personal(db, account, contact.id, data["personal"])
+    db.commit()
+    return contact
+
+
+def _move(db: Session, account: Account, contact: Contact, target_id: str) -> None:
+    source = writable(db, account, contact.book_id)
+    target = writable(db, account, target_id)
+    if db.scalar(
+        select(Contact.id).where(Contact.book_id == target.id, Contact.uid == contact.uid, Contact.id != contact.id)
+    ):
+        # The same card is in the target already (a copy): the moved one gets a UID of its own.
+        lines, fields = vcard.parse(contact.vcard)
+        contact.uid = vcard.new_uid()
+        lines = [line for line in lines if line.name != "UID"]
+        contact.vcard = vcard.write(lines, fields, fields, contact.uid)
+        contact.etag = etag_of(contact.vcard)
+    contact.book_id = target.id
+    contact.resource = contact.uid + ".vcf"
+    contact.from_device = ""
+    _bump(source)
+    _bump(target)
+
+
+def move_contacts(db: Session, account: Account, ids: list[str], target_id: str) -> int:
+    moved = 0
+    writable(db, account, target_id)
+    for contact_id in ids:
+        contact, right = visible_contact(db, account, contact_id)
+        if right in (OWN, RIGHT_WRITE) and contact.book_id != target_id:
+            _move(db, account, contact, target_id)
+            contact.updated_at, contact.updated_by = utcnow(), account.id
+            moved += 1
+    db.commit()
+    return moved
+
+
+def sorted_in(db: Session, account: Account, contact_id: str) -> None:
+    contact, right = visible_contact(db, account, contact_id)
+    if right not in (OWN, RIGHT_WRITE):
+        raise error("book_read_only", "You may only read this address book.", 403)
+    contact.from_device = ""
+    db.commit()
+
+
+def photo(db: Session, account: Account, contact_id: str) -> tuple[bytes, str]:
+    import base64
+
+    contact, _ = visible_contact(db, account, contact_id)
+    fields = vcard.read(vcard.cards(contact.vcard)[0]) if contact.has_photo else None
+    if not fields or not fields.photo:
+        raise error("not_found", "Not found.", 404)
+    return base64.b64decode(fields.photo), "image/png" if fields.photo_type == "PNG" else "image/jpeg"
+
+
+# ---- Labels and personal ----
+
+
+def labels_out(db: Session, account: Account) -> list[dict[str, Any]]:
+    rows = db.scalars(select(Label).where(Label.account_id == account.id).order_by(Label.position, Label.id))
+    return [{"id": r.id, "name": r.name, "color": r.color} for r in rows]
+
+
+def create_label(db: Session, account: Account, name: str, color: str) -> Label:
+    count = db.scalar(select(func.count()).select_from(Label).where(Label.account_id == account.id)) or 0
+    if count >= MAX_LABELS:
+        raise error("too_many_labels", "You have reached the limit of labels.", 409)
+    label = Label(account_id=account.id, name=_clean_name(name, label=True)[:60], color=color, position=count)
+    db.add(label)
+    db.commit()
+    return label
+
+
+def _own_label(db: Session, account: Account, label_id: str) -> Label:
+    label = db.get(Label, label_id)
+    if label is None or label.account_id != account.id:
+        raise error("label_not_found", "This label does not exist.", 404)
+    return label
+
+
+def update_label(db: Session, account: Account, label_id: str, name: str | None, color: str | None) -> Label:
+    label = _own_label(db, account, label_id)
+    if name is not None:
+        label.name = _clean_name(name, label=True)[:60]
+    if color is not None:
+        label.color = color
+    db.commit()
+    return label
+
+
+def delete_label(db: Session, account: Account, label_id: str) -> None:
+    label = _own_label(db, account, label_id)
+    for row in db.scalars(select(ContactPersonal).where(ContactPersonal.account_id == account.id)):
+        if row.labels and label.id in row.labels:
+            row.labels = [x for x in row.labels if x != label.id]
+    db.delete(label)
+    db.commit()
+
+
+def set_label(db: Session, account: Account, ids: list[str], label_id: str, on: bool) -> None:
+    _own_label(db, account, label_id)
+    for contact_id in ids:
+        contact, _ = visible_contact(db, account, contact_id)
+        row = db.scalar(
+            select(ContactPersonal).where(
+                ContactPersonal.contact_id == contact.id, ContactPersonal.account_id == account.id
+            )
+        )
+        if row is None:
+            row = ContactPersonal(contact_id=contact.id, account_id=account.id, labels=[], ideas=[])
+            db.add(row)
+        current = list(row.labels or [])
+        row.labels = list(dict.fromkeys([*current, label_id])) if on else [x for x in current if x != label_id]
+    db.commit()
+
+
+# ---- Trash ----
+
+
+def delete_contacts(db: Session, account: Account, ids: list[str]) -> int:
+    gone = 0
+    now = utcnow()
+    for contact_id in ids:
+        contact, right = visible_contact(db, account, contact_id)
+        if right not in (OWN, RIGHT_WRITE):
+            continue
+        contact.deleted_at, contact.deleted_by = now, account.id
+        book = db.get(AddressBook, contact.book_id)
+        if book is not None:
+            _bump(book)
+        gone += 1
+    db.commit()
+    return gone
+
+
+def trash_out(db: Session, account: Account) -> list[dict[str, Any]]:
+    ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_WRITE)]
+    rows = (
+        db.scalars(
+            select(Contact)
+            .where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None))
+            .order_by(Contact.deleted_at.desc())
+        ).all()
+        if ids
+        else []
+    )
+    personal = _personal(db, account, [row.id for row in rows])
+    out = []
+    for row in rows:
+        item = contact_out(row, personal.get(row.id))
+        assert row.deleted_at is not None
+        item["deleted_at"] = row.deleted_at.isoformat()
+        item["deleted_by"] = row.deleted_by
+        item["purge_at"] = (row.deleted_at + timedelta(days=TRASH_DAYS)).isoformat()
+        out.append(item)
+    return out
+
+
+def restore(db: Session, account: Account, contact_id: str) -> Contact:
+    contact, right = visible_contact(db, account, contact_id, deleted=True)
+    if right not in (OWN, RIGHT_WRITE):
+        raise error("book_read_only", "You may only read this address book.", 403)
+    contact.deleted_at = contact.deleted_by = None
+    book = db.get(AddressBook, contact.book_id)
+    if book is not None:
+        _bump(book)
+    db.commit()
+    return contact
+
+
+def purge(db: Session, account: Account, contact_id: str | None) -> int:
+    """One contact from the trash for good, or (``None``) every contact of the trash the account may change."""
+    if contact_id is not None:
+        contact, right = visible_contact(db, account, contact_id, deleted=True)
+        if right not in (OWN, RIGHT_WRITE):
+            raise error("book_read_only", "You may only read this address book.", 403)
+        db.delete(contact)
+        db.commit()
+        return 1
+    ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_WRITE)]
+    result = db.execute(delete(Contact).where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None)))
+    db.commit()
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+def purge_expired(db: Session) -> int:
+    before = utcnow() - timedelta(days=TRASH_DAYS)
+    result = db.execute(delete(Contact).where(Contact.deleted_at.is_not(None), Contact.deleted_at < before))
+    db.commit()
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+# ---- Accounts that go ----
+
+
+def count_owned(db: Session, account_id: int) -> tuple[int, int]:
+    """Contacts in the account's own books, and how many of them sit in books shared with others."""
+    books = db.scalars(select(AddressBook.id).where(AddressBook.owner_id == account_id)).all()
+    if not books:
+        return 0, 0
+    total = (
+        db.scalar(
+            select(func.count()).select_from(Contact).where(Contact.book_id.in_(books), Contact.deleted_at.is_(None))
+        )
+        or 0
+    )
+    shared_books = set(db.scalars(select(BookShare.book_id).where(BookShare.book_id.in_(books))))
+    shared = (
+        db.scalar(
+            select(func.count())
+            .select_from(Contact)
+            .where(Contact.book_id.in_(shared_books), Contact.deleted_at.is_(None))
+        )
+        or 0
+    )
+    return int(total), int(shared)
+
+
+def hand_on(db: Session, account_id: int) -> None:
+    """An account goes for good: a book it shared for changing goes to the first who may change it, instead of
+    disappearing; every other book of it goes with it."""
+    for book in db.scalars(select(AddressBook).where(AddressBook.owner_id == account_id)).all():
+        heir = db.scalar(
+            select(BookShare)
+            .join(Account, Account.id == BookShare.account_id)
+            .where(BookShare.book_id == book.id, BookShare.right == RIGHT_WRITE, Account.deleted_at.is_(None))
+            .order_by(BookShare.id)
+        )
+        if heir is None:
+            db.delete(book)
+            continue
+        book.owner_id = heir.account_id
+        db.delete(heir)
+        logger.info("Address book handed on to account id=%s", heir.account_id)
+    db.commit()
+
+
+def install() -> None:
+    """The contacts report to the frame: what an account owns, and what happens when it goes for good."""
+    from . import cleanup, content
+
+    def counter(db: Session, account_id: int) -> content.Counts:
+        total, shared = count_owned(db, account_id)
+        return content.Counts(notes=total, shared=shared)
+
+    def purged(db: Session, account_id: int) -> None:
+        hand_on(db, account_id)
+
+    def expired() -> None:
+        from ..db import SessionLocal
+
+        with SessionLocal() as db:
+            gone = purge_expired(db)
+        if gone:
+            logger.info("Trash emptied of contacts older than %s days count=%s", TRASH_DAYS, gone)
+
+    content.register_counter(counter)
+    content.on_purged(purged)
+    cleanup.register("contacts-trash", expired)

@@ -1,0 +1,312 @@
+"""The contacts in the browser: address books and their shares, contacts, labels, the trash.
+
+``GET /api/folk`` brings everything the page shows at once (a family's contacts are a few hundred); the changes go
+through the routes below, each answering with what it changed.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Header, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..deps import Account, DbSession
+from ..services import folk
+
+router = APIRouter(prefix="/api", tags=["contacts"])
+
+Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+Short = Annotated[str, Field(max_length=200)]
+Id = Annotated[str, Field(min_length=1, max_length=36)]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Phone(Strict):
+    kind: Literal["mobile", "home", "work", "home_fax", "work_fax", "pager"]
+    value: Annotated[str, Field(max_length=100)]
+
+
+class Place(Strict):
+    kind: Literal["home", "work"]
+    value: Annotated[str, Field(max_length=500)]
+
+
+class Address(Strict):
+    kind: Literal["home", "work"]
+    street: Short = ""
+    postcode: Annotated[str, Field(max_length=40)] = ""
+    city: Short = ""
+    region: Short = ""
+    country: Short = ""
+
+
+class FieldsIn(Strict):
+    prefix: Short = ""
+    given: Short = ""
+    middle: Short = ""
+    family: Short = ""
+    suffix: Short = ""
+    nickname: Short = ""
+    org: Short = ""
+    department: Short = ""
+    title: Short = ""
+    phones: list[Phone] = Field(default_factory=list, max_length=50)
+    emails: list[Place] = Field(default_factory=list, max_length=50)
+    addresses: list[Address] = Field(default_factory=list, max_length=20)
+    urls: list[Place] = Field(default_factory=list, max_length=50)
+    #: ``YYYY-MM-DD`` or ``--MM-DD`` (without a year), or empty.
+    birthday: Annotated[str, Field(pattern=r"^(\d{4}|-)-\d{2}-\d{2}$|^$")] = ""
+    note: Annotated[str, Field(max_length=20000)] = ""
+
+
+class Relation(Strict):
+    kind: Annotated[str, Field(max_length=60)]
+    contact: Id
+
+
+class Anniversary(Strict):
+    kind: Annotated[str, Field(max_length=60)]
+    date: Annotated[str, Field(pattern=r"^(\d{4}|-)-\d{2}-\d{2}$")]
+
+
+class Idea(Strict):
+    text: Annotated[str, Field(max_length=500)]
+    done: bool = False
+    year: int | None = None
+
+
+class PersonalIn(Strict):
+    favorite: bool = False
+    labels: list[Id] = Field(default_factory=list, max_length=200)
+    ideas: list[Idea] = Field(default_factory=list, max_length=200)
+
+
+class ContactIn(Strict):
+    book: Id
+    fields: FieldsIn
+    relations: list[Relation] = Field(default_factory=list, max_length=100)
+    anniversaries: list[Anniversary] = Field(default_factory=list, max_length=50)
+    account: int | None = None
+    personal: PersonalIn | None = None
+
+
+class ContactPatch(Strict):
+    book: Id | None = None
+    fields: FieldsIn | None = None
+    relations: list[Relation] | None = Field(default=None, max_length=100)
+    anniversaries: list[Anniversary] | None = Field(default=None, max_length=50)
+    account: int | None = None
+    personal: PersonalIn | None = None
+
+
+class BookIn(Strict):
+    name: Annotated[str, Field(max_length=100)]
+    color: Color = "#8a4f7d"
+
+
+class BookPatch(Strict):
+    name: Annotated[str, Field(max_length=100)] | None = None
+    color: Color | None = None
+
+
+class ShareIn(Strict):
+    right: Literal["read", "write"]
+
+
+class LabelIn(Strict):
+    name: Annotated[str, Field(max_length=60)]
+    color: Color = "#7a6f78"
+
+
+class LabelPatch(Strict):
+    name: Annotated[str, Field(max_length=60)] | None = None
+    color: Color | None = None
+
+
+class Ids(Strict):
+    ids: list[Id] = Field(min_length=1, max_length=5000)
+
+
+class MoveIn(Ids):
+    book: Id
+
+
+class LabelSet(Ids):
+    label: Id
+    on: bool
+
+
+class DefaultIn(Strict):
+    book: Id
+
+
+def _contact(db: Any, account: Any, contact_id: str) -> dict[str, Any]:
+    contact, _ = folk.visible_contact(db, account, contact_id)
+    return folk.contact_out(contact, folk._personal(db, account, [contact.id]).get(contact.id))
+
+
+@router.get("/folk", summary="Everything the contacts page shows: books, contacts, labels, accounts, the default book")
+def everything(account: Account, db: DbSession) -> dict[str, Any]:
+    books = folk.books_out(db, account)
+    return {
+        "me": account.id,
+        "people": folk.people(db),
+        "books": books,
+        "default_book": folk.default_book(db, account, books),
+        "labels": folk.labels_out(db, account),
+        "contacts": folk.contacts_out(db, account, [b["id"] for b in books]),
+    }
+
+
+# ---- Books ----
+
+
+@router.post("/books", status_code=201, summary="A new address book of the own account")
+def create_book(payload: BookIn, account: Account, db: DbSession) -> dict[str, Any]:
+    book = folk.create_book(db, account, payload.name, payload.color)
+    return {"id": book.id}
+
+
+@router.patch("/books/{book_id}", status_code=204, summary="Rename an own address book or give it another colour")
+def update_book(book_id: str, payload: BookPatch, account: Account, db: DbSession) -> None:
+    folk.update_book(db, account, book_id, payload.name, payload.color)
+
+
+@router.delete("/books/{book_id}", status_code=204, summary="Delete an own address book with its contacts")
+def delete_book(book_id: str, account: Account, db: DbSession) -> None:
+    folk.delete_book(db, account, book_id)
+
+
+@router.put(
+    "/books/{book_id}/shares/{account_id}",
+    status_code=204,
+    summary="Share an own address book with an account, to read or to change",
+)
+def set_share(book_id: str, account_id: int, payload: ShareIn, account: Account, db: DbSession) -> None:
+    folk.set_share(db, account, book_id, account_id, payload.right)
+
+
+@router.delete(
+    "/books/{book_id}/shares/{account_id}",
+    status_code=204,
+    summary="End a share (the owner), or leave a book shared with oneself",
+)
+def remove_share(book_id: str, account_id: int, account: Account, db: DbSession) -> None:
+    folk.remove_share(db, account, book_id, account_id)
+
+
+@router.put("/folk/default-book", status_code=204, summary="Where new contacts go when no book is open")
+def set_default(payload: DefaultIn, account: Account, db: DbSession) -> None:
+    folk.set_default_book(db, account, payload.book)
+
+
+# ---- Contacts ----
+
+
+@router.post("/contacts", status_code=201, summary="A new contact in a book the account may change")
+def create_contact(payload: ContactIn, account: Account, db: DbSession) -> dict[str, Any]:
+    contact = folk.create_contact(db, account, payload.book, payload.model_dump())
+    return _contact(db, account, contact.id)
+
+
+@router.patch(
+    "/contacts/{contact_id}",
+    summary="Change a contact: its fields, what nexfolk keeps beside it, its book, "
+    "or the account's own (favourite, labels, gift ideas)",
+)
+def update_contact(
+    contact_id: str,
+    payload: ContactPatch,
+    account: Account,
+    db: DbSession,
+    if_match: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    data = payload.model_dump(exclude_unset=True)
+    folk.update_contact(db, account, contact_id, data, if_match)
+    return _contact(db, account, contact_id)
+
+
+@router.post("/contacts/{contact_id}/sorted", status_code=204, summary="A contact made on a phone is sorted in")
+def sorted_in(contact_id: str, account: Account, db: DbSession) -> None:
+    folk.sorted_in(db, account, contact_id)
+
+
+@router.get("/contacts/{contact_id}/photo", summary="The photo of a contact")
+def photo(contact_id: str, account: Account, db: DbSession) -> Response:
+    data, media = folk.photo(db, account, contact_id)
+    return Response(data, media_type=media, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/contacts/{contact_id}/vcard", summary="The card of a contact as a .vcf file")
+def card(contact_id: str, account: Account, db: DbSession) -> Response:
+    contact, _ = folk.visible_contact(db, account, contact_id)
+    name = (
+        "".join(c for c in (contact.fields or {}).get("family") or "contact" if c.isalnum() or c in "-_") or "contact"
+    )
+    return Response(
+        contact.vcard,
+        media_type="text/vcard; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}.vcf"'},
+    )
+
+
+@router.post("/contacts/move", summary="Move contacts into another book")
+def move(payload: MoveIn, account: Account, db: DbSession) -> dict[str, int]:
+    return {"moved": folk.move_contacts(db, account, payload.ids, payload.book)}
+
+
+@router.post("/contacts/delete", summary="Put contacts into the trash")
+def delete(payload: Ids, account: Account, db: DbSession) -> dict[str, int]:
+    return {"deleted": folk.delete_contacts(db, account, payload.ids)}
+
+
+@router.post("/contacts/label", status_code=204, summary="Give contacts one of the own labels, or take it away")
+def label(payload: LabelSet, account: Account, db: DbSession) -> None:
+    folk.set_label(db, account, payload.ids, payload.label, payload.on)
+
+
+# ---- Trash ----
+
+
+@router.get("/trash", summary="Deleted contacts of the books the account may change, for 30 days")
+def trash(account: Account, db: DbSession) -> dict[str, Any]:
+    return {"contacts": folk.trash_out(db, account), "days": folk.TRASH_DAYS}
+
+
+@router.post("/trash/{contact_id}/restore", summary="Bring a contact back from the trash")
+def restore(contact_id: str, account: Account, db: DbSession) -> dict[str, Any]:
+    folk.restore(db, account, contact_id)
+    return _contact(db, account, contact_id)
+
+
+@router.delete("/trash/{contact_id}", status_code=204, summary="Delete a contact of the trash for good")
+def purge_one(contact_id: str, account: Account, db: DbSession) -> None:
+    folk.purge(db, account, contact_id)
+
+
+@router.delete("/trash", summary="Empty the trash")
+def purge_all(account: Account, db: DbSession) -> dict[str, int]:
+    return {"deleted": folk.purge(db, account, None)}
+
+
+# ---- Labels ----
+
+
+@router.post("/labels", status_code=201, summary="A new label of the own account")
+def create_label(payload: LabelIn, account: Account, db: DbSession) -> dict[str, Any]:
+    created = folk.create_label(db, account, payload.name, payload.color)
+    return {"id": created.id, "name": created.name, "color": created.color}
+
+
+@router.patch("/labels/{label_id}", status_code=204, summary="Rename a label or give it another colour")
+def update_label(label_id: str, payload: LabelPatch, account: Account, db: DbSession) -> None:
+    folk.update_label(db, account, label_id, payload.name, payload.color)
+
+
+@router.delete("/labels/{label_id}", status_code=204, summary="Delete a label; the contacts stay")
+def delete_label(label_id: str, account: Account, db: DbSession) -> None:
+    folk.delete_label(db, account, label_id)

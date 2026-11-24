@@ -12,7 +12,7 @@ import { Dialog } from '../components/Dialog'
 import { Logo } from '../components/Logo'
 import { KONTEN, type Adr, type Kontakt, type KontoId, type Mail, type PaArt, type Persoenlich, type Tel, type TelArt, type Web } from './data'
 import { notiz, oeffnen } from './host'
-import { anzeigeName, buch, changed, datumLesen, etiketten, kontakt, kontakteSichtbar, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
+import { anzeigeName, buch, datumLesen, etiketten, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
 import { KontaktBild } from './ui'
 
 const TEL_ART: [TelArt, string][] = [['handy', 'Handy'], ['privat', 'privat'], ['arbeit', 'Arbeit'], ['fax-privat', 'Fax privat'], ['fax-arbeit', 'Fax Arbeit'], ['pager', 'Pager']]
@@ -73,7 +73,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   const [fehler, setFehler] = useState('')
   const [dirty, setDirty] = useState(false)
   const b = buch(e.buch)
-  const std = !orig || (recht(buch(orig.buch)) !== 'lesen' && !S.probe.offline)
+  const std = !orig || recht(buch(orig.buch)) !== 'lesen'
   const gem = !orig || buch(orig.buch)?.besitzer === S.ich || recht(buch(orig.buch)) === 'aendern'
   const g = datumLesen(e.geb)
 
@@ -95,11 +95,12 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   }
 
   const abbrechen = () => navigate(zurueck)
-  const sichern = (trotz = false) => {
+  const [laeuft, setLaeuft] = useState(false)
+  const sichern = async (trotz = false) => {
     if (!e.vor.trim() && !e.nach.trim() && !e.firma.trim()) return setFehler('Gib einen Namen oder eine Firma ein.')
     const kaputt = e.mail.find((m) => m.adr.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.adr.trim()))
     if (kaputt) return setFehler(`„${kaputt.adr}“ ist keine Mailadresse.`)
-    if (orig && S.probe.konflikt && !trotz) return konflikt()
+    if (!e.buch) return setFehler('Wähle ein Adressbuch.')
     const fertig: Kontakt = {
       ...e,
       tel: e.tel.filter((t) => t.nr.trim()),
@@ -109,32 +110,33 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       bez: e.bez.filter((x) => x.kontakt),
       tage: e.tage.filter((x) => x.datum),
       pers: { ...(orig?.pers ?? {}), [S.ich]: { ...p, ideen: p.ideen.filter((x) => x.text.trim()) } },
-      geaendert: std ? { von: S.ich, am: '24.11.2026' } : orig?.geaendert,
     }
-    if (orig) Object.assign(orig, fertig)
-    else S.kontakte.push(fertig)
-    changed()
-    notiz(orig ? 'Gesichert. Geräte holen die Änderung beim nächsten Abgleich.' : `${anzeigeName(fertig)} angelegt in „${buch(fertig.buch)?.name}“.`)
+    setLaeuft(true)
+    const gesichert = await kontaktSichern(fertig, orig, trotz)
+    setLaeuft(false)
+    if (gesichert === 'konflikt') return konflikt()
+    if (!gesichert) return
+    notiz(orig ? 'Gesichert. Geräte holen die Änderung beim nächsten Abgleich.' : `${anzeigeName(gesichert)} angelegt in „${buch(gesichert.buch)?.name}“.`)
     const pfad = zurueck.split('?')[0]
-    navigate(`${pfad}?k=${encodeURIComponent(fertig.id)}`)
+    navigate(`${pfad}?k=${encodeURIComponent(gesichert.id)}`)
   }
   const konflikt = () =>
-    oeffnen((zu) => (
-      <Dialog title="Inzwischen geändert" onClose={zu}>
-        <div className="space-y-3 text-sm">
-          <p className="text-mist-300">{KONTEN[S.ich === 'nora' ? 'sam' : 'nora'].name} hat {anzeigeName(orig!)} auf dem Handy geändert, während du bearbeitet hast.</p>
-          <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-3">
-            <span className="text-mist-500">Festnetz dort</span><strong className="text-mist-100">0561 98 76 55</strong>
-            <span className="text-mist-500">bei dir</span><span className="text-mist-100">{e.tel.find((t) => t.art === 'privat')?.nr || '–'}</span>
+    oeffnen((zu) => {
+      const jetzt = kontakt(orig!.id)
+      const wer = jetzt?.geaendert ? (KONTEN[jetzt.geaendert.von]?.name ?? 'Jemand') : 'Jemand'
+      return (
+        <Dialog title="Inzwischen geändert" onClose={zu}>
+          <div className="space-y-3 text-sm">
+            <p className="text-mist-300">{wer} hat {anzeigeName(orig!)} geändert, während du bearbeitet hast.</p>
+            <p className="text-xs text-mist-500">„Ihre Fassung nehmen“ verwirft deine Änderungen. „Meine Fassung sichern“ schreibt deine über ihre.</p>
           </div>
-          <p className="text-xs text-mist-500">Felder, die nur einer von euch geändert hat, übernimmt nexfolk beide.</p>
-        </div>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => { zu(); S.probe.konflikt = false; const t = orig!.tel.find((x) => x.art === 'privat'); if (t) t.nr = '0561 98 76 55'; changed(); navigate(zurueck); notiz('Die Fassung vom Handy gilt.') }}>Ihre Fassung nehmen</button>
-          <button type="button" className="nn-btn nn-btn-accent" onClick={() => { zu(); S.probe.konflikt = false; sichern(true) }}>Meine Fassung sichern</button>
-        </div>
-      </Dialog>
-    ))
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" className="nn-btn nn-btn-ghost" onClick={() => { zu(); navigate(zurueck); notiz('Die andere Fassung gilt.') }}>Ihre Fassung nehmen</button>
+            <button type="button" className="nn-btn nn-btn-accent" onClick={() => { zu(); void sichern(true) }}>Meine Fassung sichern</button>
+          </div>
+        </Dialog>
+      )
+    })
 
   const personen = kontakteSichtbar().filter((x) => x.id !== e.id && (x.vor || x.nach)).sort((a, c) => sortName(a).localeCompare(sortName(c), 'de'))
 
@@ -169,14 +171,14 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
         </div>
         <div className="flex gap-2">
           <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>Abbrechen</button>
-          <button type="submit" className="nn-btn nn-btn-accent" disabled={Boolean(orig) && !dirty}>Sichern</button>
+          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty)}>Sichern</button>
         </div>
       </div>
       {fehler && <p className="rounded-[9px] border border-bad-500/40 px-3 py-2 text-sm text-bad-500">{fehler}</p>}
       {!std && (
         <p className="flex items-start gap-2 rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-2.5 text-sm text-mist-200">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          {b?.mitlesen ? `Aus ${quellName(b)} nur gelesen: die Felder fürs Handy änderst du in ${quellName(b)}.` : `Nur lesen: die gemeinsamen Felder darf ${b ? KONTEN[b.besitzer].name : ''} ändern.`} {gem ? 'Beziehungen und Jahrestage kannst du ergänzen.' : 'Favorit, Etiketten und Geschenkideen gehören dir.'}
+          {b?.mitlesen ? `Aus ${quellName(b)} nur gelesen: die Felder fürs Handy änderst du in ${quellName(b)}.` : `Nur lesen: die gemeinsamen Felder darf ${b ? (KONTEN[b.besitzer]?.name ?? 'Unbekannt') : ''} ändern.`} {gem ? 'Beziehungen und Jahrestage kannst du ergänzen.' : 'Favorit, Etiketten und Geschenkideen gehören dir.'}
         </p>
       )}
 
@@ -289,9 +291,9 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
             ))}
             <Mehr aus={!gem} onClick={() => set({ tage: [...e.tage, { art: '', datum: '' }] })}>Jahrestag</Mehr>
             <Unter>Konto in nexfolk</Unter>
-            <select className="nn-field" value={e.konto ?? ''} disabled={!gem} onChange={(v) => set({ konto: (v.target.value || null) as KontoId | null })} aria-label="Konto in nexfolk">
+            <select className="nn-field" value={e.konto ?? ''} disabled={!gem} onChange={(v) => set({ konto: v.target.value ? (Number(v.target.value) as KontoId) : null })} aria-label="Konto in nexfolk">
               <option value="">Kein Konto</option>
-              {(Object.keys(KONTEN) as KontoId[]).map((id) => <option key={id} value={id}>{KONTEN[id].name}</option>)}
+              {Object.values(KONTEN).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
             </select>
             <p className="text-xs text-mist-500">Nur ein Hinweis, wer wer ist. Keine App leitet daraus Rechte ab.</p>
           </Teil>
@@ -325,7 +327,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>Abbrechen</button>
-        <button type="submit" className="nn-btn nn-btn-accent" disabled={Boolean(orig) && !dirty}>Sichern</button>
+        <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty)}>Sichern</button>
       </div>
     </form>
   )

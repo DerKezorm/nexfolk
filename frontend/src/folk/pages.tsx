@@ -1,16 +1,16 @@
 /** The other pages of nexfolk: birthdays, duplicates, trash, search and the first steps (Befund 6). */
 import { Cake, CalendarHeart, Check as Haken, Search } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Check } from '../components/Check'
 import { useTitle } from '../lib/title'
-import type { Kontakt } from './data'
+import { KONTEN, type Kontakt } from './data'
 import { bestaetigen, buchHinzu, quelleDialog, teilenDialog } from './dialogs'
 import { notiz } from './host'
 import {
   abstand, alterAm, anzeigeName, buch, changed, datumLesen, doppelteSichtbar, eigeneBuecher, etikett, JETZT, kontakt, kontakteSichtbar, meineBuecher, MON,
-  naechster, pers, recht, S, sortName, suche, tageBis, useFolk, WT, zusammenfuehren,
+  leeren, naechster, papierkorbLaden, pers, recht, S, sortName, suche, tageBis, useFolk, wiederherstellen, WT, zusammenfuehren,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
 
@@ -164,9 +164,6 @@ export function DuplicatesPage() {
       text="Dieselbe Person in zwei Adressbüchern steht auf jedem Handy, das beide hat, zweimal. nexfolk erkennt das an gleicher Nummer, gleicher Mailadresse oder gleichem Namen mit gleicher Firma."
       rechts={ds.length > 1 ? <button type="button" className="nn-btn nn-btn-ghost" disabled={S.probe.offline} onClick={() => { const n = ds.length; ds.forEach(zusammenfuehren); notiz(`${n} Kontakte zusammengeführt.`) }}>Alle zusammenführen</button> : null}
     >
-      {S.freigabeNeu > 0 && S.ich === 'nora' && (
-        <p className="mb-4 rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-3 text-sm text-mist-200">Sam teilt „Freunde und Familie“ mit dir. Zwei Kontakte daraus hast du auch in „Nora privat“. Zusammengeführt bleiben sie im geteilten Adressbuch und verschwinden aus deinem eigenen.</p>
-      )}
       {ds.length === 0 && <p className="rounded-[12px] border border-dashed border-ink-600 px-6 py-8 text-center text-sm text-mist-400">Keine Doppelten. Jeder Kontakt steht nur einmal in deinen Adressbüchern.</p>}
       <div className="space-y-4">
         {ds.map((d) => {
@@ -225,13 +222,16 @@ export function DuplicatesPage() {
 
 export function TrashPage() {
   useFolk()
+  useEffect(() => {
+    void papierkorbLaden()
+  }, [])
   const ids = new Set(meineBuecher().map((b) => b.id))
   const ps = S.papierkorb.filter((k) => ids.has(k.buch))
   return (
     <Seite
       titel="Papierkorb"
       text="Gelöschte Kontakte bleiben 30 Tage. Wiederhergestellt kommen sie auch auf die Geräte zurück."
-      rechts={ps.length ? <button type="button" className="nn-btn nn-btn-ghost" onClick={() => bestaetigen({ titel: 'Papierkorb leeren?', text: 'Die Kontakte sind dann endgültig weg und lassen sich nicht wiederherstellen.', ja: 'Endgültig löschen', gefahr: true, beiJa: () => { S.papierkorb = S.papierkorb.filter((k) => !ids.has(k.buch) || recht(buch(k.buch)) === 'lesen'); changed() } })}>Papierkorb leeren</button> : null}
+      rechts={ps.length ? <button type="button" className="nn-btn nn-btn-ghost" onClick={() => bestaetigen({ titel: 'Papierkorb leeren?', text: 'Die Kontakte sind dann endgültig weg und lassen sich nicht wiederherstellen.', ja: 'Endgültig löschen', gefahr: true, beiJa: () => void leeren() })}>Papierkorb leeren</button> : null}
     >
       {ps.length === 0 ? (
         <p className="rounded-[12px] border border-dashed border-ink-600 px-6 py-8 text-center text-sm text-mist-400">Der Papierkorb ist leer.</p>
@@ -240,8 +240,8 @@ export function TrashPage() {
           {ps.map((k) => (
             <li key={k.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <KontaktBild k={k} />
-              <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{anzeigeName(k)}</span><span className="block text-xs text-mist-500">{buch(k.buch)?.name} · gelöscht am {k.geloescht} von {k.von === S.ich ? 'dir' : k.von === 'nora' ? 'Nora' : k.von} · noch {k.bleibt} Tage</span></span>
-              <button type="button" className="nn-btn nn-btn-ghost" disabled={recht(buch(k.buch)) === 'lesen' || S.probe.offline} onClick={() => { S.papierkorb = S.papierkorb.filter((x) => x !== k); const { geloescht: _g, von: _v, bleibt: _b, ...rest } = k; void _g; void _v; void _b; S.kontakte.push(rest); changed(); notiz(`${anzeigeName(k)} ist wieder in „${buch(k.buch)?.name}“.`) }}>Wiederherstellen</button>
+              <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{anzeigeName(k)}</span><span className="block text-xs text-mist-500">{buch(k.buch)?.name} · gelöscht am {k.geloescht} von {k.von === S.ich ? 'dir' : (KONTEN[k.von]?.name ?? 'jemandem')} · noch {k.bleibt} Tage</span></span>
+              <button type="button" className="nn-btn nn-btn-ghost" disabled={recht(buch(k.buch)) === 'lesen'} onClick={async () => { if ((await wiederherstellen(k.id)) !== undefined) notiz(`${anzeigeName(k)} ist wieder in „${buch(k.buch)?.name}“.`) }}>Wiederherstellen</button>
             </li>
           ))}
         </ul>

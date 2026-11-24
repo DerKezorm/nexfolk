@@ -17,12 +17,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, private
+from . import __version__, models_folk, private  # noqa: F401  (the contact tables)
 from .config import get_settings
 from .db import SessionLocal, init_db
 from .errors import detail
 from .middleware import ForwardedProtoMiddleware, GuardMiddleware, RequestContextMiddleware, unhandled_error
-from .routers import about, auth, health, invites, oidc
+from .routers import about, auth, folk, health, invites, oidc
 from .routers import accounts as accounts_router
 from .routers import avatars as avatars_router
 from .routers import backups as backups_router
@@ -32,6 +32,7 @@ from .routers import settings as settings_router
 from .routers import totp as totp_router
 from .security import HashingBusy, purge_sessions
 from .services import accounts, backups, cleanup, locales, logs, mounts, oidc_store, settings_service, totp
+from .services import folk as folk_service
 from .vendor import nexoidc
 
 logger = logging.getLogger("nexfolk")
@@ -42,7 +43,7 @@ ROUTERS = [
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.
-FEATURE_ROUTERS: list = []
+FEATURE_ROUTERS: list = [folk]
 
 
 def _read_log_mode() -> tuple[str, datetime | None]:
@@ -196,6 +197,8 @@ app.add_exception_handler(Exception, unhandled_error)
 
 for module in ROUTERS + FEATURE_ROUTERS:
     app.include_router(module.router)
+
+folk_service.install()
 
 # The shared sign-in module learns who it runs in before the first request (vendor/nexoidc).
 oidc_store.configure()

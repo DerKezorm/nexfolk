@@ -6,7 +6,8 @@ import { Card, Select, Toggle } from '../pages/settings/ui'
 import { KONTEN } from './data'
 import { buchHinzu, GERAET_ART, geraetDialog, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
-import { buch, changed, meineBuecher, quellName, recht, S, schreibbareBuecher, useFolk, vorname, zaehle } from './store'
+import {
+  standardSetzen, buch, changed, meineBuecher, quellName, recht, S, schreibbareBuecher, useFolk, vorname, zaehle } from './store'
 import { BuchMark } from './ui'
 
 const ZEILE = 'flex flex-wrap items-center gap-3 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3 text-sm'
@@ -27,7 +28,7 @@ export function BooksArea() {
             const zus = b.mitlesen
               ? `mitgelesen aus ${quellName(b)} (${b.mitlesen.konto}) · Stand ${b.mitlesen.stand} · ${b.mitlesen.schreiben ? 'Änderungen gehen zurück' : 'nur lesen'}`
               : b.besitzer !== S.ich
-                ? `von ${KONTEN[b.besitzer].name} · du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`
+                ? `von ${(KONTEN[b.besitzer]?.name ?? 'Unbekannt')} · du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`
                 : [b.herkunft, b.freigaben.length ? 'geteilt mit ' + b.freigaben.map((f) => vorname(f.konto)).join(', ') : 'nur du'].filter(Boolean).join(' · ')
             return (
               <Link key={b.id} to={`/buch/${b.id}`} className={ZEILE + ' hover:border-ink-600'}>
@@ -48,6 +49,7 @@ export function BooksArea() {
           onChange={(v) => {
             S.standardBuch[S.ich] = v
             changed()
+            void standardSetzen(v)
           }}
         />
         <p className="text-xs text-mist-500">Was am Handy im falschen Adressbuch landet, sortierst du unter „Neu vom Handy“ mit einem Klick um.</p>
@@ -111,7 +113,7 @@ export function SharesArea() {
           {meine.map((b) => (
             <div key={b.id} className={ZEILE}>
               <BuchMark b={b} size={16} />
-              <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{b.name}</span><span className="block text-xs text-mist-500">{b.freigaben.length ? b.freigaben.map((f) => `${KONTEN[f.konto].name} (${f.recht === 'lesen' ? 'lesen' : 'ändern'})`).join(', ') : b.mitlesen ? 'Mitgelesen, lässt sich nicht teilen' : 'Nur du'}</span></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{b.name}</span><span className="block text-xs text-mist-500">{b.freigaben.length ? b.freigaben.map((f) => `${(KONTEN[f.konto]?.name ?? 'Unbekannt')} (${f.recht === 'lesen' ? 'lesen' : 'ändern'})`).join(', ') : b.mitlesen ? 'Mitgelesen, lässt sich nicht teilen' : 'Nur du'}</span></span>
               <button type="button" className="nn-btn nn-btn-ghost h-9 px-3" disabled={Boolean(b.mitlesen)} onClick={() => teilenDialog(b)}>Teilen</button>
             </div>
           ))}
@@ -125,7 +127,7 @@ export function SharesArea() {
             {andere.map((b) => (
               <div key={b.id} className={ZEILE}>
                 <BuchMark b={b} size={16} />
-                <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{b.name}</span><span className="block text-xs text-mist-500">von {KONTEN[b.besitzer].name} · du darfst {recht(b) === 'lesen' ? 'lesen' : 'ändern'}</span></span>
+                <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{b.name}</span><span className="block text-xs text-mist-500">von {(KONTEN[b.besitzer]?.name ?? 'Unbekannt')} · du darfst {recht(b) === 'lesen' ? 'lesen' : 'ändern'}</span></span>
               </div>
             ))}
           </div>

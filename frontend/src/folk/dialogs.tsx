@@ -7,8 +7,8 @@ import { Dialog } from '../components/Dialog'
 import { KONTEN, type Buch, type Etikett, type Geraet, type KontoId, type Recht } from './data'
 import { notiz, oeffnen } from './host'
 import {
-  anzeigeName, buch, changed, eigeneBuecher, etiketten, hatPerson, kontakt, kontakteSichtbar, meineBuecher, neueId, passt, quellName, S,
-  schreibbareBuecher, vorname, zaehle, type Filter,
+  anzeigeName, buch, buchAendern, buchAnlegen, changed, eigeneBuecher, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher, neueId,
+  passt, quellName, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle, type Filter,
 } from './store'
 import { BuchMark } from './ui'
 
@@ -47,13 +47,13 @@ function Farben({ wert, onChange }: { wert: string; onChange: (f: string) => voi
 
 // ---- Confirm ----------------------------------------------------------------------------------------------------------
 
-export function bestaetigen({ titel, text, ja, gefahr = false, beiJa }: { titel: string; text: string; ja: string; gefahr?: boolean; beiJa: () => void }) {
+export function bestaetigen({ titel, text, ja, gefahr = false, beiJa }: { titel: string; text: string; ja: string; gefahr?: boolean; beiJa: () => void | Promise<void> }) {
   oeffnen((zu) => (
     <Dialog title={titel} onClose={zu}>
       <p className="text-sm text-mist-300">{text}</p>
       <Knoepfe>
         <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button type="button" className={'nn-btn ' + (gefahr ? 'nn-btn-danger' : 'nn-btn-accent')} onClick={() => { zu(); beiJa() }}>{ja}</button>
+        <button type="button" className={'nn-btn ' + (gefahr ? 'nn-btn-danger' : 'nn-btn-accent')} onClick={() => { zu(); void beiJa() }}>{ja}</button>
       </Knoepfe>
     </Dialog>
   ))
@@ -85,11 +85,11 @@ function BuchForm({ b, zu }: { b?: Buch; zu: () => void }) {
         <button
           type="button"
           className="nn-btn nn-btn-accent"
-          onClick={() => {
+          onClick={async () => {
             if (!name.trim()) return setFehler('Gib dem Adressbuch einen Namen.')
-            if (b) Object.assign(b, { name: name.trim(), farbe })
-            else S.buecher.push({ id: neueId('b'), name: name.trim(), farbe, besitzer: S.ich, quelle: 'eigen', freigaben: [] })
-            changed()
+            if (b) {
+              if ((await buchAendern(b.id, name.trim(), farbe)) === undefined) return
+            } else if ((await buchAnlegen(name.trim(), farbe)) === undefined) return
             zu()
             if (!b) notiz(`„${name.trim()}“ angelegt. Unter „Auf iPhone und Co“ wählst du, auf welche Geräte es kommt.`)
           }}
@@ -334,46 +334,45 @@ export const quelleDialog = (art: 'icloud' | 'google' | 'carddav') => oeffnen((z
 
 // ---- Share an address book (as nexfolk' share dialog: invite, right, owner) ---------------------------------------------
 
-function Teilen({ b, zu }: { b: Buch; zu: () => void }) {
-  const [, neu] = useState(0)
-  const andere = (Object.keys(KONTEN) as KontoId[]).filter((id) => id !== b.besitzer && !b.freigaben.some((f) => f.konto === id))
-  const [wer, setWer] = useState<KontoId | ''>(andere[0] ?? '')
+function Teilen({ b: start, zu }: { b: Buch; zu: () => void }) {
+  useFolk()
+  // The book as the server has it now: every change loads it anew.
+  const b = buch(start.id) ?? start
+  const andere = Object.values(KONTEN).filter((k) => k.id !== b.besitzer && !b.freigaben.some((f) => f.konto === k.id))
+  const [wahl, setWer] = useState<KontoId | ''>('')
+  const wer: KontoId | '' = wahl !== '' && andere.some((k) => k.id === wahl) ? wahl : (andere[0]?.id ?? '')
   const [rechtNeu, setRechtNeu] = useState<Recht>('aendern')
-  const auf = () => {
-    changed()
-    neu((x) => x + 1)
-  }
   return (
     <Dialog title={`„${b.name}“ teilen`} onClose={zu} medium>
       <div className="space-y-4 text-sm">
         <div className="flex flex-wrap gap-2">
-          <select className="nn-field min-w-0 flex-1" value={wer} onChange={(e) => setWer(e.target.value as KontoId)} aria-label="Person">
-            {andere.length ? andere.map((id) => <option key={id} value={id}>{KONTEN[id].name}</option>) : <option value="">Alle Konten haben schon Zugriff</option>}
+          <select className="nn-field min-w-0 flex-1" value={wer} onChange={(e) => setWer(Number(e.target.value))} aria-label="Person">
+            {andere.length ? andere.map((k) => <option key={k.id} value={k.id}>{k.name}</option>) : <option value="">Alle Konten haben schon Zugriff</option>}
           </select>
           <select className="nn-field w-auto" value={rechtNeu} onChange={(e) => setRechtNeu(e.target.value as Recht)} aria-label="Recht">
             <option value="aendern">Darf ändern</option>
             <option value="lesen">Darf lesen</option>
           </select>
-          <button type="button" className="nn-btn nn-btn-accent" disabled={!wer} onClick={() => { if (wer) { b.freigaben.push({ konto: wer, recht: rechtNeu }); auf(); setWer(andere.filter((x) => x !== wer)[0] ?? '') } }}>Hinzufügen</button>
+          <button type="button" className="nn-btn nn-btn-accent" disabled={typeof wer !== 'number'} onClick={() => { if (typeof wer === 'number') void freigabeSetzen(b, wer, rechtNeu) }}>Hinzufügen</button>
         </div>
-        <button type="button" className="nn-btn-quiet text-sm" onClick={() => notiz('Attrappe: Hier gibst du eine Mailadresse ein. Die Person bekommt eine Einladung.')}>Person einladen</button>
+        <p className="text-xs text-mist-500">Fehlt jemand? Unter Einstellungen, Konten lädst du neue Personen ein.</p>
         <ul className="divide-y divide-ink-700 rounded-[12px] border border-ink-700">
           <li className="flex items-center gap-3 px-4 py-2.5">
-            <span className="min-w-0 flex-1"><span className="font-medium text-mist-100">{KONTEN[b.besitzer].name}</span><span className="block text-xs text-mist-500">{KONTEN[b.besitzer].mail}</span></span>
+            <span className="min-w-0 flex-1"><span className="font-medium text-mist-100">{KONTEN[b.besitzer]?.name ?? 'Unbekannt'}</span></span>
             <span className="text-xs text-mist-500">Eigentümer</span>
           </li>
-          {b.freigaben.map((f, i) => (
+          {b.freigaben.map((f) => (
             <li key={f.konto} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-              <span className="min-w-0 flex-1"><span className="font-medium text-mist-100">{KONTEN[f.konto].name}</span><span className="block text-xs text-mist-500">{KONTEN[f.konto].mail}</span></span>
-              <select className="nn-field h-9 w-auto" value={f.recht} onChange={(e) => { f.recht = e.target.value as Recht; auf() }} aria-label={`Recht für ${KONTEN[f.konto].name}`}>
+              <span className="min-w-0 flex-1"><span className="font-medium text-mist-100">{KONTEN[f.konto]?.name ?? 'Unbekannt'}</span></span>
+              <select className="nn-field h-9 w-auto" value={f.recht} onChange={(e) => void freigabeSetzen(b, f.konto, e.target.value as Recht)} aria-label={`Recht für ${KONTEN[f.konto]?.name ?? ''}`}>
                 <option value="aendern">Darf ändern</option>
                 <option value="lesen">Darf lesen</option>
               </select>
-              <button type="button" className="nn-btn-quiet text-sm text-bad-500" onClick={() => { b.freigaben.splice(i, 1); auf() }}>Entfernen</button>
+              <button type="button" className="nn-btn-quiet text-sm text-bad-500" onClick={() => void freigabeWeg(b, f.konto)}>Entfernen</button>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-mist-500">Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich. Hat jemand dieselben Kontakte schon, schlägt nexfolk ihm das Zusammenführen vor.</p>
+        <p className="text-xs text-mist-500">Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.</p>
       </div>
       <Knoepfe>
         <button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button>
@@ -398,7 +397,7 @@ function EtikettForm({ e, zu }: { e?: Etikett; zu: () => void }) {
       </div>
       <Knoepfe>
         <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button type="button" className="nn-btn nn-btn-accent" disabled={!name.trim()} onClick={() => { if (e) Object.assign(e, { name: name.trim(), farbe }); else etiketten().push({ id: neueId('e'), name: name.trim(), farbe }); changed(); zu() }}>{e ? 'Sichern' : 'Anlegen'}</button>
+        <button type="button" className="nn-btn nn-btn-accent" disabled={!name.trim()} onClick={async () => { const ok = e ? await etikettAendern(e.id, name.trim(), farbe) : await etikettAnlegen(name.trim(), farbe); if (ok !== undefined) zu() }}>{e ? 'Sichern' : 'Anlegen'}</button>
       </Knoepfe>
     </Dialog>
   )
@@ -492,15 +491,9 @@ function Verschieben({ ids, zu, fertig }: { ids: string[]; zu: () => void; ferti
         <button
           type="button"
           className="nn-btn nn-btn-accent"
-          onClick={() => {
-            for (const id of ids) {
-              const k = kontakt(id)
-              if (k && schreibbareBuecher().some((b) => b.id === k.buch)) {
-                k.buch = ziel
-                delete k.vomHandy
-              }
-            }
-            changed()
+          onClick={async () => {
+            const darf = ids.filter((id) => { const k = kontakt(id); return k && schreibbareBuecher().some((b) => b.id === k.buch) })
+            if (!darf.length || (await verschieben(darf, ziel)) === undefined) return
             zu()
             fertig()
             notiz(`Verschoben nach „${buch(ziel)?.name}“.`)
@@ -515,7 +508,7 @@ function Verschieben({ ids, zu, fertig }: { ids: string[]; zu: () => void; ferti
 export const verschiebenDialog = (ids: string[], fertig: () => void) => oeffnen((zu) => <Verschieben ids={ids} zu={zu} fertig={fertig} />)
 
 function EtikettWahl({ ids, zu }: { ids: string[]; zu: () => void }) {
-  const [, neu] = useState(0)
+  useFolk()
   return (
     <Dialog title="Etiketten" onClose={zu}>
       <p className="mb-3 text-sm text-mist-400">Für {ids.length === 1 ? anzeigeName(kontakt(ids[0])!) : `${ids.length} Kontakte`}. Etiketten gehören nur dir und kommen auf kein Handy.</p>
@@ -528,16 +521,7 @@ function EtikettWahl({ ids, zu }: { ids: string[]; zu: () => void }) {
               <Check
                 checked={alle}
                 aria-label={e.name}
-                onChange={(an) => {
-                  for (const id of ids) {
-                    const k = kontakt(id)
-                    if (!k) continue
-                    const p = (k.pers[S.ich] ??= { ideen: [], etiketten: [], favorit: false })
-                    p.etiketten = an ? [...new Set([...p.etiketten, e.id])] : p.etiketten.filter((x) => x !== e.id)
-                  }
-                  changed()
-                  neu((x) => x + 1)
-                }}
+                onChange={(an) => void etikettSetzen(ids, e.id, an)}
               />
             </label>
           )

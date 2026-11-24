@@ -17,8 +17,8 @@ import type { Kontakt } from './data'
 import { bestaetigen, buchHinzu, etikettWahl, verschiebenDialog } from './dialogs'
 import { notiz } from './host'
 import {
-  buch, changed, datumLesen, abstand, einsortiert, filterName, filterPfad, filterVon, kontakt, kontakteSichtbar, loeschen, meineBuecher, naechster,
-  pers, passt, recht, S, schreibbareBuecher, sortName, sortiert, tageBis, useFolk, vorname, type Filter,
+  buch, datumLesen, abstand, einsortiert, filterName, filterPfad, filterVon, kontakt, kontakteSichtbar, loeschen, meineBuecher, naechster,
+  pers, passt, recht, S, schreibbareBuecher, sortName, sortiert, tageBis, useFolk, verschieben, vorname, type Filter,
 } from './store'
 import { KontaktBild, BuchMark, useWide } from './ui'
 
@@ -234,7 +234,7 @@ function NeuVomHandy({ ks }: { ks: Kontakt[] }) {
               In {buch(k.buch)?.name} lassen
             </button>
             {geteilt.filter((b) => b.id !== k.buch).map((b) => (
-              <button key={b.id} type="button" className="nn-btn nn-btn-accent h-8 px-3 text-[13px]" onClick={() => { k.buch = b.id; delete k.vomHandy; changed(); notiz(`${k.vor || k.firma} liegt jetzt in „${b.name}“ und ist auch bei ${b.freigaben.map((x) => vorname(x.konto)).join(', ')}.`) }}>
+              <button key={b.id} type="button" className="nn-btn nn-btn-accent h-8 px-3 text-[13px]" onClick={async () => { if ((await verschieben([k.id], b.id)) === undefined) return; notiz(`${k.vor || k.firma} liegt jetzt in „${b.name}“ und ist auch bei ${b.freigaben.map((x) => vorname(x.konto)).join(', ')}.`) }}>
                 → {b.name}
               </button>
             ))}

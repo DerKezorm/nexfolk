@@ -1,0 +1,205 @@
+"""Address books, shares, contacts, labels and the trash through the API of the page."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.models import Account, utcnow
+from app.models_folk import AddressBook, Contact
+from app.services import content, folk
+
+from .conftest import make_account, new_client
+
+RUTH = {
+    "given": "Ruth",
+    "family": "Hollis",
+    "phones": [{"kind": "mobile", "value": "0151 2345 6789"}],
+    "emails": [{"kind": "home", "value": "ruth@example.org"}],
+    "birthday": "1946-12-12",
+    "note": "Isst keine Nüsse.",
+}
+
+
+def _book(client: TestClient, name: str = "Familie") -> str:
+    answer = client.post("/api/books", json={"name": name, "color": "#8a4f7d"})
+    assert answer.status_code == 201, answer.text
+    return answer.json()["id"]
+
+
+def _contact(client: TestClient, book: str, fields: dict | None = None, **more) -> dict:
+    answer = client.post("/api/contacts", json={"book": book, "fields": fields or RUTH, **more})
+    assert answer.status_code == 201, answer.text
+    return answer.json()
+
+
+def test_a_book_and_a_contact_with_everything_beside_the_card(client: TestClient, operator: Account) -> None:
+    book = _book(client)
+    made = _contact(
+        client,
+        book,
+        relations=[],
+        anniversaries=[{"kind": "Hochzeitstag", "date": "1969-05-17"}],
+        personal={"favorite": True, "labels": [], "ideas": [{"text": "Fotobuch"}]},
+    )
+    state = client.get("/api/folk").json()
+    assert state["me"] == operator.id and state["default_book"] == book
+    assert [b["name"] for b in state["books"]] == ["Familie"] and state["books"][0]["count"] == 1
+    contact = state["contacts"][0]
+    assert contact["id"] == made["id"] and contact["fields"]["given"] == "Ruth"
+    assert contact["anniversaries"] == [{"kind": "Hochzeitstag", "date": "1969-05-17"}]
+    assert contact["personal"]["favorite"] is True and contact["personal"]["ideas"][0]["text"] == "Fotobuch"
+    with SessionLocal() as db:
+        card = db.get(Contact, made["id"]).vcard
+    # The card carries the standard fields only; the anniversary and the gift idea stay beside it.
+    assert "TEL;TYPE=CELL:0151 2345 6789" in card and "BDAY:1946-12-12" in card
+    assert "Hochzeitstag" not in card and "Fotobuch" not in card
+
+
+def test_a_birthday_without_its_year(client: TestClient, operator: Account) -> None:
+    book = _book(client)
+    made = _contact(client, book, {"given": "Marie", "birthday": "--04-02"})
+    assert made["fields"]["birthday"] == "--04-02"
+    with SessionLocal() as db:
+        assert "BDAY" not in db.get(Contact, made["id"]).vcard
+
+
+def test_sharing_to_read_and_to_change(client: TestClient, operator: Account) -> None:
+    nora = make_account("nora")
+    book = _book(client)
+    contact = _contact(client, book)
+    with new_client(nora) as other:
+        assert other.get("/api/folk").json()["books"] == []
+        assert other.patch(f"/api/contacts/{contact['id']}", json={"fields": RUTH}).status_code == 404
+        assert client.put(f"/api/books/{book}/shares/{nora.id}", json={"right": "read"}).status_code == 204
+        seen = other.get("/api/folk").json()
+        assert seen["books"][0]["right"] == "read" and seen["books"][0]["shares"] == []
+        assert seen["contacts"][0]["fields"]["given"] == "Ruth"
+        refused = other.patch(f"/api/contacts/{contact['id']}", json={"fields": {**RUTH, "note": "x"}})
+        assert refused.status_code == 403 and refused.json()["detail"]["code"] == "book_read_only"
+        assert other.post("/api/contacts", json={"book": book, "fields": RUTH}).status_code == 403
+        # Reading is enough for what is one's own: a favourite of Nora's own.
+        assert other.patch(f"/api/contacts/{contact['id']}", json={"personal": {"favorite": True}}).status_code == 200
+        # Only the owner shares on.
+        assert other.put(f"/api/books/{book}/shares/{operator.id}", json={"right": "write"}).status_code == 403
+        assert client.put(f"/api/books/{book}/shares/{nora.id}", json={"right": "write"}).status_code == 204
+        changed = other.patch(f"/api/contacts/{contact['id']}", json={"fields": {**RUTH, "note": "von Nora"}})
+        assert changed.status_code == 200 and changed.json()["updated_by"] == nora.id
+    owner_view = client.get("/api/folk").json()
+    assert owner_view["books"][0]["shares"] == [{"account": nora.id, "right": "write"}]
+    # What Nora keeps for herself the owner never sees.
+    assert owner_view["contacts"][0]["personal"]["favorite"] is False
+    assert owner_view["contacts"][0]["fields"]["note"] == "von Nora"
+
+
+def test_a_change_on_top_of_another_is_refused(client: TestClient, operator: Account) -> None:
+    contact = _contact(client, _book(client))
+    first = client.patch(
+        f"/api/contacts/{contact['id']}",
+        json={"fields": {**RUTH, "note": "eins"}},
+        headers={"If-Match": contact["etag"]},
+    )
+    assert first.status_code == 200
+    late = client.patch(
+        f"/api/contacts/{contact['id']}",
+        json={"fields": {**RUTH, "note": "zwei"}},
+        headers={"If-Match": contact["etag"]},
+    )
+    assert late.status_code == 409 and late.json()["detail"]["code"] == "contact_changed"
+
+
+def test_labels_are_the_accounts_own(client: TestClient, operator: Account) -> None:
+    nora = make_account("nora")
+    book = _book(client)
+    contact = _contact(client, book)
+    client.put(f"/api/books/{book}/shares/{nora.id}", json={"right": "write"})
+    label = client.post("/api/labels", json={"name": "Weihnachtskarten"}).json()
+    assert (
+        client.post("/api/contacts/label", json={"ids": [contact["id"]], "label": label["id"], "on": True}).status_code
+        == 204
+    )
+    assert client.get("/api/folk").json()["contacts"][0]["personal"]["labels"] == [label["id"]]
+    with new_client(nora) as other:
+        assert other.get("/api/folk").json()["labels"] == []
+        assert (
+            other.post(
+                "/api/contacts/label", json={"ids": [contact["id"]], "label": label["id"], "on": True}
+            ).status_code
+            == 404
+        )
+    assert client.delete(f"/api/labels/{label['id']}").status_code == 204
+    assert client.get("/api/folk").json()["contacts"][0]["personal"]["labels"] == []
+
+
+def test_move_trash_restore_and_purge(client: TestClient, operator: Account) -> None:
+    first, second = _book(client, "Privat"), _book(client, "Familie")
+    contact = _contact(client, first)
+    assert client.post("/api/contacts/move", json={"ids": [contact["id"]], "book": second}).json() == {"moved": 1}
+    assert client.get("/api/folk").json()["contacts"][0]["book"] == second
+    assert client.post("/api/contacts/delete", json={"ids": [contact["id"]]}).json() == {"deleted": 1}
+    assert client.get("/api/folk").json()["contacts"] == []
+    trash = client.get("/api/trash").json()
+    assert [c["id"] for c in trash["contacts"]] == [contact["id"]] and trash["days"] == 30
+    assert client.post(f"/api/trash/{contact['id']}/restore").status_code == 200
+    assert len(client.get("/api/folk").json()["contacts"]) == 1
+    client.post("/api/contacts/delete", json={"ids": [contact["id"]]})
+    assert client.delete("/api/trash").json() == {"deleted": 1}
+    assert client.get("/api/trash").json()["contacts"] == []
+
+
+def test_the_trash_empties_itself_after_30_days(client: TestClient, operator: Account) -> None:
+    contact = _contact(client, _book(client))
+    client.post("/api/contacts/delete", json={"ids": [contact["id"]]})
+    with SessionLocal() as db:
+        db.get(Contact, contact["id"]).deleted_at = utcnow() - timedelta(days=31)
+        db.commit()
+        assert folk.purge_expired(db) == 1
+
+
+def test_the_default_book_and_deleting_a_book(client: TestClient, operator: Account) -> None:
+    first, second = _book(client, "Privat"), _book(client, "Familie")
+    assert client.put("/api/folk/default-book", json={"book": second}).status_code == 204
+    assert client.get("/api/folk").json()["default_book"] == second
+    _contact(client, second)
+    assert client.delete(f"/api/books/{second}").status_code == 204
+    state = client.get("/api/folk").json()
+    assert state["default_book"] == first and state["contacts"] == []
+
+
+def test_a_book_shared_to_change_outlives_its_owner(client: TestClient, operator: Account) -> None:
+    owner, nora, leo = make_account("sam"), make_account("nora"), make_account("leo")
+    with new_client(owner) as sam:
+        kept, gone = _book(sam, "Familie"), _book(sam, "Privat")
+        sam.put(f"/api/books/{kept}/shares/{leo.id}", json={"right": "read"})
+        sam.put(f"/api/books/{kept}/shares/{nora.id}", json={"right": "write"})
+        _contact(sam, kept)
+    with SessionLocal() as db:
+        assert content.counts(db, owner.id).notes == 1
+        content.account_purged(db, owner.id)
+        assert db.get(AddressBook, gone) is None
+        book = db.get(AddressBook, kept)
+        assert book.owner_id == nora.id
+        assert db.scalar(select(Contact).where(Contact.book_id == kept)) is not None
+
+
+def test_names_and_inputs_are_checked(client: TestClient, operator: Account) -> None:
+    book = _book(client)
+    empty = client.post("/api/contacts", json={"book": book, "fields": {"note": "nur eine Notiz"}})
+    assert empty.status_code == 422 and empty.json()["detail"]["code"] == "contact_name_missing"
+    assert (
+        client.post("/api/contacts", json={"book": book, "fields": {"given": "A", "birthday": "12.12."}}).status_code
+        == 422
+    )
+    assert client.post("/api/books", json={"name": "   "}).json()["detail"]["code"] == "book_name_missing"
+    assert client.post("/api/contacts", json={"book": "nope", "fields": RUTH}).status_code == 404
+
+
+def test_a_contact_as_a_vcf_file(client: TestClient, operator: Account) -> None:
+    contact = _contact(client, _book(client))
+    answer = client.get(f"/api/contacts/{contact['id']}/vcard")
+    assert answer.status_code == 200 and answer.headers["content-type"].startswith("text/vcard")
+    assert 'filename="Hollis.vcf"' in answer.headers["content-disposition"]
+    assert "FN:Ruth Hollis" in answer.text

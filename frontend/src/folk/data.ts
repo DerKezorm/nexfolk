@@ -1,13 +1,11 @@
-/** The made-up family Hollis: every name, number and address is invented. */
+/** The shapes the contact pages work with. The server's answers are translated into them in `api.ts`. */
 
-export type KontoId = 'sam' | 'nora' | 'leo'
+/** An account of this server, by its number. */
+export type KontoId = number
 export type Konto = { id: number; name: string; kurz: string; farbe: number; mail: string; rolle: 'operator' | 'member' }
 
-export const KONTEN: Record<KontoId, Konto> = {
-  sam: { id: 1, name: 'Sam Hollis', kurz: 'S', farbe: 3, mail: '', rolle: 'operator' },
-  nora: { id: 2, name: 'Nora Hollis', kurz: 'N', farbe: 1, mail: '', rolle: 'member' },
-  leo: { id: 3, name: 'Leo Hollis', kurz: 'L', farbe: 2, mail: '', rolle: 'member' },
-}
+/** The accounts of this server, filled from the server (`store.ts`, `laden`). */
+export const KONTEN: Record<KontoId, Konto> = {}
 
 export type Quelle = 'eigen' | 'icloud' | 'google' | 'carddav'
 export type Recht = 'lesen' | 'aendern'
@@ -21,6 +19,8 @@ export type Buch = {
   mitlesen?: { konto: string; schreiben: boolean; stand: string }
   herkunft?: string
   freigaben: { konto: KontoId; recht: Recht }[]
+  /** How many contacts the book holds (the server counts them). */
+  anzahl?: number
 }
 
 export type TelArt = 'handy' | 'privat' | 'arbeit' | 'fax-privat' | 'fax-arbeit' | 'pager'
@@ -64,6 +64,10 @@ export type Kontakt = {
   geaendert?: { von: KontoId; am: string }
   /** Made on a phone and not sorted yet ("Neu vom Handy"). */
   vomHandy?: { geraet: string; am: string }
+  /** The server's version of the contact: a change on top of another one is refused. */
+  etag?: string
+  /** The card has a photo (`/api/contacts/<id>/photo`). */
+  foto?: boolean
 }
 
 export type Etikett = { id: string; name: string; farbe: string }
@@ -73,7 +77,7 @@ export type QuelleKonto = { id: string; art: 'icloud' | 'google' | 'carddav'; ko
 
 // The real app starts empty: everything below comes from the server (from stage 2 on).
 export const BUECHER: Buch[] = []
-export const ETIKETTEN: Record<KontoId, Etikett[]> = { sam: [], nora: [], leo: [] }
+export const ETIKETTEN: Record<KontoId, Etikett[]> = {}
 export const KONTAKTE: Kontakt[] = []
 export const PAPIERKORB: (Kontakt & { geloescht: string; von: KontoId; bleibt: number })[] = []
 export const GERAETE: Geraet[] = []

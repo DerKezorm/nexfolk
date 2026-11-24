@@ -1,0 +1,124 @@
+/**
+ * The contacts' part of the server's API, and the translation between its English fields and the shapes the pages of
+ * the mock-up were built on (`data.ts`).
+ */
+import { api } from '../api/client'
+import type { Adr, Buch, Etikett, Kontakt, Konto, Mail, PaArt, Recht, Tel, TelArt, Web } from './data'
+
+type Kind = 'home' | 'work'
+type PhoneKind = 'mobile' | 'home' | 'work' | 'home_fax' | 'work_fax' | 'pager'
+export type ApiFields = {
+  prefix: string; given: string; middle: string; family: string; suffix: string; nickname: string
+  org: string; department: string; title: string
+  phones: { kind: PhoneKind; value: string }[]
+  emails: { kind: Kind; value: string }[]
+  addresses: { kind: Kind; street: string; postcode: string; city: string; region: string; country: string }[]
+  urls: { kind: Kind; value: string }[]
+  birthday: string; note: string
+}
+export type ApiContact = {
+  id: string; book: string; fields: ApiFields; has_photo: boolean
+  relations: { kind: string; contact: string }[]; anniversaries: { kind: string; date: string }[]; account: number | null
+  personal: { favorite: boolean; labels: string[]; ideas: { text: string; done: boolean; year: number | null }[] }
+  etag: string; updated_at: string; updated_by: number | null; from_device: string
+  deleted_at?: string; deleted_by?: number | null; purge_at?: string
+}
+export type ApiBook = {
+  id: string; name: string; color: string; owner: number; right: 'own' | 'read' | 'write'; origin: string; count: number
+  shares: { account: number; right: 'read' | 'write' }[]
+}
+export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
+export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[] }
+
+const TEL_IN: Record<PhoneKind, TelArt> = { mobile: 'handy', home: 'privat', work: 'arbeit', home_fax: 'fax-privat', work_fax: 'fax-arbeit', pager: 'pager' }
+const TEL_OUT = Object.fromEntries(Object.entries(TEL_IN).map(([k, v]) => [v, k])) as Record<TelArt, PhoneKind>
+const PA_IN = (k: Kind): PaArt => (k === 'work' ? 'arbeit' : 'privat')
+const PA_OUT = (a: PaArt): Kind => (a === 'arbeit' ? 'work' : 'home')
+export const RECHT_IN = (r: 'read' | 'write'): Recht => (r === 'write' ? 'aendern' : 'lesen')
+export const RECHT_OUT = (r: Recht): 'read' | 'write' => (r === 'aendern' ? 'write' : 'read')
+
+const tag = (iso: string) => {
+  const d = new Date(iso)
+  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`
+}
+
+export function kontaktVon(c: ApiContact, ich: number): Kontakt {
+  const f = c.fields
+  return {
+    id: c.id, buch: c.book, titel: f.prefix, vor: f.given, zweit: f.middle, nach: f.family, zusatz: f.suffix, spitz: f.nickname,
+    firma: f.org, abteilung: f.department, position: f.title,
+    tel: f.phones.map((p): Tel => ({ art: TEL_IN[p.kind], nr: p.value })),
+    mail: f.emails.map((e): Mail => ({ art: PA_IN(e.kind), adr: e.value })),
+    adr: f.addresses.map((a): Adr => ({ art: PA_IN(a.kind), str: a.street, plz: a.postcode, ort: a.city, region: a.region, land: a.country })),
+    web: f.urls.map((u): Web => ({ art: PA_IN(u.kind), url: u.value })),
+    geb: f.birthday, notiz: f.note,
+    bez: c.relations.map((r) => ({ art: r.kind, kontakt: r.contact })),
+    tage: c.anniversaries.map((t) => ({ art: t.kind, datum: t.date })),
+    konto: c.account, apps: [],
+    pers: { [ich]: { favorit: c.personal.favorite, etiketten: c.personal.labels, ideen: c.personal.ideas.map((i) => ({ text: i.text, erledigt: i.done, jahr: i.year ?? undefined })) } },
+    geaendert: c.updated_by ? { von: c.updated_by, am: tag(c.updated_at) } : undefined,
+    vomHandy: c.from_device ? { geraet: c.from_device, am: tag(c.updated_at) } : undefined,
+    etag: c.etag, foto: c.has_photo,
+  }
+}
+
+export function felderVon(k: Kontakt): ApiFields {
+  return {
+    prefix: k.titel, given: k.vor, middle: k.zweit, family: k.nach, suffix: k.zusatz, nickname: k.spitz,
+    org: k.firma, department: k.abteilung, title: k.position,
+    phones: k.tel.filter((t) => t.nr.trim()).map((t) => ({ kind: TEL_OUT[t.art], value: t.nr.trim() })),
+    emails: k.mail.filter((m) => m.adr.trim()).map((m) => ({ kind: PA_OUT(m.art), value: m.adr.trim() })),
+    addresses: k.adr.filter((a) => a.str.trim() || a.ort.trim() || a.plz.trim()).map((a) => ({ kind: PA_OUT(a.art), street: a.str, postcode: a.plz, city: a.ort, region: a.region, country: a.land })),
+    urls: k.web.filter((w) => w.url.trim()).map((w) => ({ kind: PA_OUT(w.art), value: w.url.trim() })),
+    birthday: k.geb, note: k.notiz,
+  }
+}
+
+export function persVon(k: Kontakt, ich: number) {
+  const p = k.pers[ich] ?? { favorit: false, etiketten: [], ideen: [] }
+  return { favorite: p.favorit, labels: p.etiketten, ideas: p.ideen.filter((i) => i.text.trim()).map((i) => ({ text: i.text, done: i.erledigt, year: i.jahr ?? null })) }
+}
+
+export const gemeinsamVon = (k: Kontakt) => ({
+  relations: k.bez.filter((b) => b.kontakt).map((b) => ({ kind: b.art, contact: b.kontakt })),
+  anniversaries: k.tage.filter((t) => t.datum).map((t) => ({ kind: t.art, date: t.datum })),
+  account: k.konto,
+})
+
+export function buchVon(b: ApiBook, ich: number): Buch {
+  return {
+    id: b.id, name: b.name, farbe: b.color, besitzer: b.owner, quelle: 'eigen', herkunft: b.origin || undefined, anzahl: b.count,
+    // A book shared with me names only me among its shares: that is my right in it.
+    freigaben: b.right === 'own' ? b.shares.map((s) => ({ konto: s.account, recht: RECHT_IN(s.right) })) : [{ konto: ich, recht: RECHT_IN(b.right) }],
+  }
+}
+
+export function kontoVon(p: ApiPerson, i: number): Konto {
+  const name = p.display_name || p.name
+  return { id: p.id, name, kurz: name.slice(0, 1).toUpperCase(), farbe: i % 6, mail: '', rolle: 'member' }
+}
+
+export const etikettVon = (l: { id: string; name: string; color: string }): Etikett => ({ id: l.id, name: l.name, farbe: l.color })
+
+export const folkApi = {
+  state: () => api<ApiState>('/api/folk'),
+  trash: () => api<{ contacts: ApiContact[]; days: number }>('/api/trash'),
+  createBook: (name: string, color: string) => api<{ id: string }>('/api/books', { method: 'POST', body: { name, color } }),
+  updateBook: (id: string, body: { name?: string; color?: string }) => api<void>(`/api/books/${id}`, { method: 'PATCH', body }),
+  deleteBook: (id: string) => api<void>(`/api/books/${id}`, { method: 'DELETE' }),
+  share: (id: string, account: number, right: 'read' | 'write') => api<void>(`/api/books/${id}/shares/${account}`, { method: 'PUT', body: { right } }),
+  unshare: (id: string, account: number) => api<void>(`/api/books/${id}/shares/${account}`, { method: 'DELETE' }),
+  defaultBook: (book: string) => api<void>('/api/folk/default-book', { method: 'PUT', body: { book } }),
+  create: (body: unknown) => api<ApiContact>('/api/contacts', { method: 'POST', body }),
+  update: (id: string, body: unknown, etag?: string) => api<ApiContact>(`/api/contacts/${id}`, { method: 'PATCH', body, headers: etag ? { 'If-Match': etag } : {} }),
+  sorted: (id: string) => api<void>(`/api/contacts/${id}/sorted`, { method: 'POST' }),
+  move: (ids: string[], book: string) => api<{ moved: number }>('/api/contacts/move', { method: 'POST', body: { ids, book } }),
+  remove: (ids: string[]) => api<{ deleted: number }>('/api/contacts/delete', { method: 'POST', body: { ids } }),
+  label: (ids: string[], label: string, on: boolean) => api<void>('/api/contacts/label', { method: 'POST', body: { ids, label, on } }),
+  restore: (id: string) => api<ApiContact>(`/api/trash/${id}/restore`, { method: 'POST' }),
+  purge: (id: string) => api<void>(`/api/trash/${id}`, { method: 'DELETE' }),
+  empty: () => api<{ deleted: number }>('/api/trash', { method: 'DELETE' }),
+  createLabel: (name: string, color: string) => api<{ id: string; name: string; color: string }>('/api/labels', { method: 'POST', body: { name, color } }),
+  updateLabel: (id: string, body: { name?: string; color?: string }) => api<void>(`/api/labels/${id}`, { method: 'PATCH', body }),
+  deleteLabel: (id: string) => api<void>(`/api/labels/${id}`, { method: 'DELETE' }),
+}

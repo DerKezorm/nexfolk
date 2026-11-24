@@ -1,34 +1,38 @@
 /**
- * The mock-up's state: everything in memory, nothing leaves the browser. A reload starts again from `data.ts`.
- * Components read with `useFolk()` and change through the actions below, each of which calls `changed()`.
+ * The state of the contact pages: what the server sent last (`laden`), held in memory for the pages. Components read
+ * with `useFolk()`; every change goes to the server through the actions below, which load anew afterwards.
  */
 import { useSyncExternalStore } from 'react'
 
+import { problemText } from '../lib/errors'
+import { buchVon, etikettVon, felderVon, folkApi, gemeinsamVon, kontaktVon, kontoVon, persVon, RECHT_OUT } from './api'
 import {
-  BUECHER, DOPPELTE, ETIKETTEN, GERAETE, KONTAKTE, KONTEN, PAPIERKORB, QUELLEN,
-  type Buch, type Etikett, type Geraet, type Kontakt, type KontoId, type Persoenlich, type QuelleKonto,
+  KONTEN,
+  type Buch, type Etikett, type Geraet, type Kontakt, type KontoId, type Persoenlich, type QuelleKonto, type Recht,
 } from './data'
-
-const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+import { notiz } from './host'
 
 export type Probe = { leer: boolean; konflikt: boolean; googleWeg: boolean; offline: boolean }
+export type Geloescht = Kontakt & { geloescht: string; von: KontoId; bleibt: number }
 
 export const S = {
-  ich: 'sam' as KontoId,
+  ich: 0 as KontoId,
+  geladen: false,
   angemeldet: true,
-  buecher: copy(BUECHER) as Buch[],
-  etiketten: copy(ETIKETTEN) as Record<KontoId, Etikett[]>,
-  kontakte: copy(KONTAKTE) as Kontakt[],
-  papierkorb: copy(PAPIERKORB),
-  geraete: copy(GERAETE) as Geraet[],
-  quellen: copy(QUELLEN) as QuelleKonto[],
-  doppelte: copy(DOPPELTE),
+  buecher: [] as Buch[],
+  etiketten: {} as Record<KontoId, Etikett[]>,
+  kontakte: [] as Kontakt[],
+  papierkorb: [] as Geloescht[],
+  geraete: [] as Geraet[],
+  quellen: [] as QuelleKonto[],
+  doppelte: [] as { a: string; b: string; grund: string }[],
+  /** Left from the mock-up's probe menu; only `leer` still changes (no contact yet). */
   probe: { leer: false, konflikt: false, googleWeg: false, offline: false } as Probe,
-  /** Where new contacts go when no address book is open (Befund 3), per account. */
-  standardBuch: { sam: 'privat', nora: 'noraprivat', leo: '' } as Record<KontoId, string>,
+  /** Where new contacts go when no address book is open, per account. */
+  standardBuch: {} as Record<KontoId, string>,
   erinnern: { tag: true, woche: true, rund: true, tageAuch: true, uhr: '08:00', browser: true, mail: false },
-  verbindungen: { nextime: { an: true, buecher: ['familie', 'privat'], alter: true }, nextasks: { an: true }, nexpaper: { an: false }, nexdiary: { an: false } },
-  einrichtung: { gesehen: false, schritte: { umzug: true, geteilt: true, handy: true, icloudAus: false } },
+  verbindungen: { nextime: { an: false, buecher: [] as string[], alter: true }, nextasks: { an: false }, nexpaper: { an: false }, nexdiary: { an: false } },
+  einrichtung: { gesehen: false, schritte: { umzug: false, geteilt: false, handy: false, icloudAus: false } },
   freigabeNeu: 0,
   version: 0,
 }
@@ -51,8 +55,8 @@ export function useFolk() {
 
 // ---- Accounts and rights ---------------------------------------------------------------------------------------------
 
-export const konto = (id: KontoId) => KONTEN[id]
-export const vorname = (id: KontoId) => KONTEN[id].name.split(' ')[0]
+export const konto = (id: KontoId) => KONTEN[id] ?? { id, name: 'Unbekannt', kurz: '?', farbe: 0, mail: '', rolle: 'member' as const }
+export const vorname = (id: KontoId) => konto(id).name.split(' ')[0]
 export const buch = (id: string) => S.buecher.find((b) => b.id === id)
 export const sichtbar = (b: Buch) => b.besitzer === S.ich || b.freigaben.some((f) => f.konto === S.ich)
 export const meineBuecher = () => S.buecher.filter(sichtbar)
@@ -74,7 +78,7 @@ export function kontakteSichtbar(): Kontakt[] {
 export function pers(k: Kontakt): Persoenlich {
   return (k.pers[S.ich] ??= { ideen: [], etiketten: [], favorit: false })
 }
-export const etiketten = () => S.etiketten[S.ich]
+export const etiketten = () => (S.etiketten[S.ich] ??= [])
 export const etikett = (id: string) => etiketten().find((e) => e.id === id)
 export const QUELL_NAME: Record<string, string> = { icloud: 'iCloud', google: 'Google', carddav: 'CardDAV' }
 export const quellName = (b: Buch | undefined) => (b ? QUELL_NAME[b.quelle] ?? 'nexfolk' : '')
@@ -178,6 +182,54 @@ export const doppelteSichtbar = () => {
 }
 export const neuVomHandy = () => kontakteSichtbar().filter((k) => passt(k, { art: 'neu' }))
 
+// ---- Loading ----------------------------------------------------------------------------------------------------------
+
+let laufend: Promise<void> | null = null
+
+/** Everything anew from the server; one load at a time, a second call waits for the running one. */
+export function laden(): Promise<void> {
+  laufend ??= (async () => {
+    try {
+      const st = await folkApi.state()
+      S.ich = st.me
+      for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
+      st.people.forEach((p, i) => (KONTEN[p.id] = kontoVon(p, i)))
+      S.buecher = st.books.map((b) => buchVon(b, st.me))
+      S.etiketten = { [st.me]: st.labels.map(etikettVon) }
+      S.kontakte = st.contacts.map((c) => kontaktVon(c, st.me))
+      S.standardBuch = { [st.me]: st.default_book }
+      S.probe.leer = S.kontakte.length === 0
+      S.einrichtung.schritte.geteilt = S.buecher.some((b) => b.besitzer === st.me && b.freigaben.length > 0)
+      S.geladen = true
+    } finally {
+      laufend = null
+      changed()
+    }
+  })()
+  return laufend
+}
+
+/** Signed out: nothing of the account stays in memory for the next one. */
+export function vergessen() {
+  Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {} })
+  for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
+  changed()
+}
+
+/** A change on the server, then everything anew; a refusal shows its reason. */
+async function tun<T>(schritt: () => Promise<T>, gut?: string): Promise<T | undefined> {
+  try {
+    const out = await schritt()
+    await laden()
+    if (gut) notiz(gut)
+    return out
+  } catch (fehler) {
+    notiz(problemText(fehler))
+    await laden().catch(() => undefined)
+    return undefined
+  }
+}
+
 // ---- Actions ----------------------------------------------------------------------------------------------------------
 
 let n = 0
@@ -185,79 +237,77 @@ export const neueId = (p: string) => `${p}-${++n}-${Math.random().toString(36).s
 
 export function leererKontakt(buchId: string): Kontakt {
   return {
-    id: neueId('k'), buch: buchId, titel: '', vor: '', zweit: '', nach: '', zusatz: '', spitz: '', firma: '', abteilung: '', position: '',
+    id: '', buch: buchId, titel: '', vor: '', zweit: '', nach: '', zusatz: '', spitz: '', firma: '', abteilung: '', position: '',
     tel: [{ art: 'handy', nr: '' }], mail: [{ art: 'privat', adr: '' }], adr: [], web: [], geb: '', notiz: '', bez: [], tage: [], konto: null, apps: [],
     pers: { [S.ich]: { ideen: [], etiketten: [], favorit: false } },
   }
 }
 
-export function verschieben(ids: string[], ziel: string) {
-  for (const id of ids) {
-    const k = kontakt(id)
-    if (k && recht(buch(k.buch)) !== 'lesen') {
-      k.buch = ziel
-      delete k.vomHandy
+/** A new contact, or the changes of one. Answers the contact as the server has it, `'konflikt'` when somebody changed
+ * it in the meantime, or nothing when the server refused (its reason shows as a notice). */
+export async function kontaktSichern(k: Kontakt, orig?: Kontakt, trotz = false): Promise<Kontakt | 'konflikt' | undefined> {
+  try {
+    let antwort
+    if (!orig) {
+      antwort = await folkApi.create({ book: k.buch, fields: felderVon(k), ...gemeinsamVon(k), personal: persVon(k, S.ich) })
+    } else {
+      const darf = recht(buch(orig.buch)) !== 'lesen'
+      const body = darf
+        ? { fields: felderVon(k), ...gemeinsamVon(k), personal: persVon(k, S.ich), ...(k.buch !== orig.buch ? { book: k.buch } : {}) }
+        : { personal: persVon(k, S.ich) }
+      antwort = await folkApi.update(orig.id, body, trotz ? undefined : orig.etag)
     }
+    await laden()
+    return kontakt(antwort.id) ?? kontaktVon(antwort, S.ich)
+  } catch (fehler) {
+    if ((fehler as { code?: string }).code === 'contact_changed') return 'konflikt'
+    notiz(problemText(fehler))
+    return undefined
+  }
+}
+
+/** Favourite, labels and gift ideas of one contact: the account's own, allowed in every book it sees. */
+export const persoenlichSichern = (k: Kontakt) => tun(() => folkApi.update(k.id, { personal: persVon(k, S.ich) }))
+
+export const verschieben = (ids: string[], ziel: string) => tun(() => folkApi.move(ids, ziel))
+export const einsortiert = (id: string) => tun(() => folkApi.sorted(id))
+export const loeschen = (ids: string[]) => tun(() => folkApi.remove(ids))
+export const etikettSetzen = (ids: string[], etikettId: string, an: boolean) => tun(() => folkApi.label(ids, etikettId, an))
+
+export const buchAnlegen = (name: string, farbe: string) => tun(async () => (await folkApi.createBook(name, farbe)).id)
+export const buchAendern = (id: string, name: string, farbe: string) => tun(() => folkApi.updateBook(id, { name, color: farbe }))
+export const buchLoeschen = (id: string) => tun(() => folkApi.deleteBook(id))
+export const freigabeSetzen = (b: Buch, konto: KontoId, r: Recht) => tun(() => folkApi.share(b.id, konto, RECHT_OUT(r)))
+export const freigabeWeg = (b: Buch, konto: KontoId) => tun(() => folkApi.unshare(b.id, konto))
+export const standardSetzen = (id: string) => tun(() => folkApi.defaultBook(id))
+
+export const etikettAnlegen = (name: string, farbe: string) => tun(async () => (await folkApi.createLabel(name, farbe)).id)
+export const etikettAendern = (id: string, name: string, farbe: string) => tun(() => folkApi.updateLabel(id, { name, color: farbe }))
+export const etikettLoeschen = (id: string) => tun(() => folkApi.deleteLabel(id))
+
+export async function papierkorbLaden() {
+  try {
+    const t = await folkApi.trash()
+    S.papierkorb = t.contacts.map((c) => {
+      const tage = c.purge_at ? Math.max(0, Math.ceil((new Date(c.purge_at).getTime() - Date.now()) / 86400000)) : t.days
+      const am = c.deleted_at ? new Date(c.deleted_at) : new Date()
+      const geloescht = `${String(am.getDate()).padStart(2, '0')}.${String(am.getMonth() + 1).padStart(2, '0')}.${am.getFullYear()}`
+      return { ...kontaktVon(c, S.ich), geloescht, von: c.deleted_by ?? S.ich, bleibt: tage }
+    })
+  } catch (fehler) {
+    notiz(problemText(fehler))
   }
   changed()
 }
-export function einsortiert(id: string) {
-  const k = kontakt(id)
-  if (k) delete k.vomHandy
-  changed()
-}
-export function loeschen(ids: string[]) {
-  for (const id of ids) {
-    const k = kontakt(id)
-    if (!k || recht(buch(k.buch)) === 'lesen') continue
-    S.kontakte = S.kontakte.filter((x) => x !== k)
-    S.papierkorb.unshift({ ...k, geloescht: '24.11.2026', von: S.ich, bleibt: 30 })
-    S.doppelte = S.doppelte.filter((d) => d.a !== id && d.b !== id)
-  }
-  changed()
-}
-export function etikettSetzen(ids: string[], etikettId: string, an: boolean) {
-  for (const id of ids) {
-    const k = kontakt(id)
-    if (!k) continue
-    const p = pers(k)
-    p.etiketten = an ? [...new Set([...p.etiketten, etikettId])] : p.etiketten.filter((e) => e !== etikettId)
-  }
-  changed()
-}
+export const wiederherstellen = (id: string) => tun(async () => { await folkApi.restore(id); await papierkorbLaden() })
+export const endgueltig = (id: string) => tun(async () => { await folkApi.purge(id); await papierkorbLaden() })
+export const leeren = () => tun(async () => { await folkApi.empty(); await papierkorbLaden() })
 
 export function zusammenfuehren(d: { a: string; b: string }): Kontakt | undefined {
-  const a = kontakt(d.a)
-  const b = kontakt(d.b)
-  if (!a || !b) return
-  const schreibA = recht(buch(a.buch)) !== 'lesen'
-  const schreibB = recht(buch(b.buch)) !== 'lesen'
-  const ziel = schreibB && !schreibA ? b : a
-  const weg = ziel === a ? b : a
-  const gleich = (x: object, y: object) => JSON.stringify(Object.values(x).slice(1)) === JSON.stringify(Object.values(y).slice(1))
-  for (const feld of ['tel', 'mail', 'adr', 'web'] as const) {
-    for (const x of weg[feld] as object[]) if (!(ziel[feld] as object[]).some((y) => gleich(x, y))) (ziel[feld] as object[]).push(x)
-  }
-  if (!ziel.geb && weg.geb) ziel.geb = weg.geb
-  const pz = pers(ziel)
-  const pw = pers(weg)
-  pz.ideen.push(...pw.ideen)
-  pz.etiketten = [...new Set([...pz.etiketten, ...pw.etiketten])]
-  pz.favorit = pz.favorit || pw.favorit
-  if (recht(buch(weg.buch)) !== 'lesen') S.kontakte = S.kontakte.filter((x) => x !== weg)
+  // Duplicates come in stage 5; until then there are none to merge.
   S.doppelte = S.doppelte.filter((x) => x !== d)
-  if (!doppelteSichtbar().length) S.freigabeNeu = 0
   changed()
-  return ziel
+  return kontakt(d.a)
 }
 
-/** Probe: Sam shares "Freunde und Familie" anew with Nora, and Nora signs in (she has two of them already). */
-export function probeTeilen() {
-  const b = buch('familie')!
-  b.freigaben = [{ konto: 'nora', recht: 'aendern' }]
-  S.doppelte = S.doppelte.filter((d) => !['nruth', 'nsophie'].includes(d.b))
-  S.doppelte.push({ a: 'ruth', b: 'nruth', grund: 'Gleiche Handynummer 0151 2345 6789' }, { a: 'sophie', b: 'nsophie', grund: 'Gleiche Handynummer 0176 5566 778' })
-  S.freigabeNeu = 2
-  S.ich = 'nora'
-  changed()
-}
+export type { Persoenlich }

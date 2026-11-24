@@ -4,7 +4,7 @@
  * the pages inside the shell; the cards of Settings, Connections; the dialogs and the probe over every page.
  */
 import { Cake, Copy, MoreHorizontal, Plus, Search, Smartphone, Sparkles, Star, Trash2, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { Menu } from '../components/Menu'
@@ -16,7 +16,7 @@ import { Host, notiz, oeffnen } from './host'
 import { BirthdaysPage, DuplicatesPage, SearchPage, SetupPage, TrashPage } from './pages'
 import { ConnectionCards } from './settings'
 import {
-  changed, doppelteSichtbar, eigeneBuecher, etiketten, filterPfad, kontakteSichtbar, mitgeleseneBuecher, naechster, datumLesen,
+  buchLoeschen, changed, doppelteSichtbar, laden, vergessen, etikettLoeschen, freigabeWeg, eigeneBuecher, etiketten, filterPfad, kontakteSichtbar, mitgeleseneBuecher, naechster, datumLesen,
   neuVomHandy, quellName, recht, S, schreibbareBuecher, tageBis, useFolk, vorname, zaehle,
 } from './store'
 import { BuchMark, BuchZusatz, SidebarHead } from './ui'
@@ -169,15 +169,11 @@ function buchWeg(b: Buch, navigate: (to: string) => void) {
     titel: b.mitlesen ? `Verbindung zu „${b.name}“ trennen?` : `„${b.name}“ löschen?`,
     text: b.mitlesen
       ? `Die Kontakte verschwinden aus nexfolk. In ${quellName(b)} bleiben sie, dein Handy holt sie weiter von dort.`
-      : `${zaehle({ art: 'buch', id: b.id })} Kontakte verschwinden${b.freigaben.length ? ' auch bei allen, mit denen du es teilst, und' : ''} von allen Geräten. Im Papierkorb bleiben sie 30 Tage.`,
+      : `${zaehle({ art: 'buch', id: b.id })} Kontakte verschwinden${b.freigaben.length ? ' auch bei allen, mit denen du es teilst, und' : ''} von allen Geräten, endgültig und ohne Papierkorb.`,
     ja: b.mitlesen ? 'Trennen' : 'Löschen',
     gefahr: true,
-    beiJa: () => {
-      S.buecher = S.buecher.filter((x) => x !== b)
-      S.kontakte = S.kontakte.filter((k) => k.buch !== b.id)
-      S.geraete.forEach((g) => (g.buecher = g.buecher.filter((x) => x !== b.id)))
-      changed()
-      navigate('/')
+    beiJa: async () => {
+      if ((await buchLoeschen(b.id)) !== undefined) navigate('/')
     },
   })
 }
@@ -187,10 +183,8 @@ function verlassen(b: Buch, navigate: (to: string) => void) {
     text: `Du siehst die Kontakte dann nicht mehr, auch nicht auf deinen Geräten. ${vorname(b.besitzer)} kann dich wieder einladen.`,
     ja: 'Verlassen',
     gefahr: true,
-    beiJa: () => {
-      b.freigaben = b.freigaben.filter((f) => f.konto !== S.ich)
-      changed()
-      navigate('/')
+    beiJa: async () => {
+      if ((await freigabeWeg(b, S.ich)) !== undefined) navigate('/')
     },
   })
 }
@@ -258,7 +252,7 @@ function EtikettChip({ e }: { e: Etikett }) {
             className="nn-menu-item text-bad-500"
             onClick={() => {
               setMenu(null)
-              bestaetigen({ titel: `Etikett „${e.name}“ löschen?`, text: 'Nur das Etikett verschwindet. Die Kontakte bleiben in ihren Adressbüchern.', ja: 'Löschen', gefahr: true, beiJa: () => { S.etiketten[S.ich] = etiketten().filter((x) => x !== e); changed(); navigate('/') } })
+              bestaetigen({ titel: `Etikett „${e.name}“ löschen?`, text: 'Nur das Etikett verschwindet. Die Kontakte bleiben in ihren Adressbüchern.', ja: 'Löschen', gefahr: true, beiJa: async () => { if ((await etikettLoeschen(e.id)) !== undefined) navigate('/') } })
             }}
           >
             Etikett löschen …
@@ -319,7 +313,24 @@ FEATURE_ROUTES.push(
   { path: 'suche', element: <SearchPage /> },
   { path: 'erste-schritte', element: <SetupPage /> },
 )
-SHELL_PARTS.push({ key: 'folk-host', render: () => <Host /> })
+function Laden() {
+  useEffect(() => {
+    void laden().catch(() => undefined)
+    const wieder = () => {
+      if (document.visibilityState === 'visible') void laden().catch(() => undefined)
+    }
+    const takt = setInterval(wieder, 30_000)
+    window.addEventListener('focus', wieder)
+    return () => {
+      clearInterval(takt)
+      window.removeEventListener('focus', wieder)
+      vergessen()
+    }
+  }, [])
+  return null
+}
+
+SHELL_PARTS.push({ key: 'folk-host', render: () => <Host /> }, { key: 'folk-laden', render: () => <Laden /> })
 CONNECTION_SECTIONS.unshift({ key: 'folk-apps', render: () => <ConnectionCards /> })
 
 // Ctrl/⌘ K opens the search, as in nexfolk.
