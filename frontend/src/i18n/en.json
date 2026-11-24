@@ -291,7 +291,7 @@
     "totp_not_enabled": "The second factor is not on.",
     "unknown_language": "nexfolk does not have this language.",
     "use_disable": "Turn your own second factor off on your account page.",
-    "vcard_empty": "The file holds no contacts.",
+    "vcard_empty": "There are no contacts in the file.",
     "wrong_credentials": "Email or password is wrong.",
     "wrong_password": "The password is wrong."
   },

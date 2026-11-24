@@ -69,7 +69,7 @@ async def import_vcard(
     text = body.decode("utf-8", "replace")
     cards = sources.split_cards(text)
     if not cards:
-        raise error("vcard_empty", "The file holds no contacts.", 422)
+        raise error("vcard_empty", "There are no contacts in the file.", 422)
 
     def work() -> dict[str, Any]:
         with SessionLocal() as db:
