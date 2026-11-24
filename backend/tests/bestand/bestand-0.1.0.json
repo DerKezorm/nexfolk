@@ -1,0 +1,103 @@
+{
+  "fassung": "0.1.0",
+  "commit": "96691f0",
+  "oeffentliche_adresse": "https://folk.example.com",
+  "anbieter": {
+    "kuerzel": "sso",
+    "issuer": "https://sso.example.com",
+    "client_id": "nexfolk-bestand",
+    "client_geheimnis": "bestand-client"
+  },
+  "konten": [
+    {
+      "name": "betrieb",
+      "passwort": "Bestand-betr-26",
+      "email": "betrieb@example.com",
+      "rolle": "operator"
+    },
+    {
+      "name": "jonas",
+      "passwort": "Bestand-jonas26",
+      "email": "jonas@example.net",
+      "rolle": "member"
+    },
+    {
+      "name": "erika-muster",
+      "passwort": "Bestand-erika26",
+      "email": "",
+      "rolle": "member",
+      "sitzung": "bestand-sitzung-erika-010-festwert"
+    },
+    {
+      "name": "kim",
+      "passwort": "Bestand-kim-26",
+      "email": "familie@example.net",
+      "rolle": "member"
+    },
+    {
+      "name": "lou",
+      "passwort": "Bestand-lou-26",
+      "email": "Familie@Example.net",
+      "rolle": "member"
+    },
+    {
+      "name": "robin.sso",
+      "passwort": "",
+      "email": "robin@example.org",
+      "rolle": "member",
+      "anbieter": {
+        "sub": "bestand-robin",
+        "preferred_username": "robin.sso",
+        "name": "Robin Beispiel",
+        "email": "robin@example.org"
+      }
+    }
+  ],
+  "geraete": [
+    {
+      "konto": "jonas",
+      "art": "profile",
+      "benutzer": "jonas+7c38c4aa",
+      "passwort": "bestand-geraet-jonas-iphone",
+      "buch": "7c38c4aa-44f2-43da-aa8a-a2d4d66409e4",
+      "slug": "7c38c4aa"
+    },
+    {
+      "konto": "jonas",
+      "art": "name",
+      "benutzer": "jonas",
+      "passwort": "bestand-geraet-jonas-davx5",
+      "buch": "7c38c4aa-44f2-43da-aa8a-a2d4d66409e4",
+      "slug": ""
+    },
+    {
+      "konto": "jonas",
+      "art": "address",
+      "benutzer": "jonas@example.net",
+      "passwort": "bestand-geraet-jonas-thunderbird",
+      "buch": "b50fcafd-c982-4d04-ada6-7888e06eb4b8",
+      "slug": ""
+    },
+    {
+      "konto": "erika-muster",
+      "art": "name",
+      "benutzer": "erika-muster",
+      "passwort": "bestand-geraet-erika-iphone",
+      "buch": "7c38c4aa-44f2-43da-aa8a-a2d4d66409e4",
+      "slug": "",
+      "geteilt_von": "jonas"
+    }
+  ],
+  "buecher": {
+    "familie": "7c38c4aa-44f2-43da-aa8a-a2d4d66409e4",
+    "arbeit": "b50fcafd-c982-4d04-ada6-7888e06eb4b8"
+  },
+  "offene_einladung": {
+    "schluessel": "bestand-einladung-gast-022-festwert",
+    "email": "gast@example.org"
+  },
+  "offener_ruecksetzlink": {
+    "schluessel": "bestand-ruecksetzen-erika-023-festwert",
+    "name": "erika-muster"
+  }
+}
