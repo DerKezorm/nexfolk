@@ -1,0 +1,329 @@
+@import 'tailwindcss';
+
+/* nexfolk mock-up: the gray tones of the nex family as in nexfolk, accent plum. */
+@theme {
+  --color-ink-950: #0b0b0f; /* page background */
+  --color-ink-900: #101016; /* sidebar */
+  --color-ink-850: #16161d; /* cards, tiles */
+  --color-ink-800: #1d1d26; /* cards on hover */
+  --color-ink-700: #26262f; /* border */
+  --color-ink-600: #3a3a46;
+  --color-edge: #66667a; /* the edge of a field: 3:1 to its ground */
+
+  --color-mist-100: #f2f2f5; /* text */
+  --color-mist-200: #dcdce4;
+  --color-mist-300: #c3c3ce;
+  --color-mist-400: #aeaebc;
+  --color-mist-500: #9a9aa8; /* dimmed text */
+  --color-mist-600: #858594; /* small text: 4.5:1 on every ground */
+
+  /* Plum: buttons and bars in 500, accent as text in 400 and 300. */
+  --color-accent-300: #ecd0e3;
+  --color-accent-400: #e0bfd6;
+  --color-accent-500: #c48ab5;
+  --color-accent-600: #b077a1;
+  --color-accent-700: #8a4f7d;
+  --color-accent-wash: rgb(196 138 181 / 0.16);
+  --color-highlight: rgb(196 138 181 / 0.32);
+  --color-progress: #c48ab5;
+
+  --color-on-accent: #2a1324;
+  --color-on-bad: #2a0a10;
+
+  --color-ok-500: #4ade80;
+  /* Warnings in orange, never yellow: yellow is lost next to honey. */
+  --color-warn-500: #fb923c;
+  --color-bad-500: #fb7185;
+
+  --color-scrim: rgb(6 6 10 / 0.85);
+
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace;
+
+  --radius-button: 9px;
+  --radius-tile: 12px;
+  --radius-dialog: 16px;
+}
+
+/* Light mode: only swap the values behind the same names. */
+:root[data-theme='light'] {
+  --color-ink-950: #f5f5f8;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #ffffff;
+  --color-ink-800: #ececf2;
+  --color-ink-700: #dcdce4;
+  --color-ink-600: #b4b4c2;
+  --color-edge: #8a8a97;
+
+  --color-mist-100: #14141a;
+  --color-mist-200: #26262f;
+  --color-mist-300: #3c3c48;
+  --color-mist-400: #4e4e5c;
+  --color-mist-500: #61616f;
+  --color-mist-600: #696976;
+
+  /* Plum: buttons in the deep plum with white text, accent as text darker. */
+  --color-accent-300: #7a3f6d;
+  --color-accent-400: #7a3f6d;
+  --color-accent-500: #8a4f7d;
+  --color-accent-600: #74406a;
+  --color-accent-700: #8a4f7d;
+  --color-accent-wash: rgb(138 79 125 / 0.12);
+  --color-highlight: rgb(138 79 125 / 0.22);
+  --color-progress: #8a4f7d;
+
+  --color-on-accent: #ffffff;
+  --color-on-bad: #ffffff;
+
+  --color-ok-500: #166534;
+  --color-warn-500: #b45309;
+  --color-bad-500: #b91c3c;
+
+  --color-scrim: rgb(20 20 30 / 0.35);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-ink-950 text-mist-100 font-sans antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    @apply outline-accent-600 outline-2 outline-offset-2;
+  }
+
+  ::selection {
+    background: var(--color-highlight);
+  }
+
+  kbd {
+    @apply rounded border border-ink-700 px-1.5 font-mono text-[11px] text-mist-500;
+  }
+}
+
+@layer components {
+  /* The wordmark NEX/NOTES: NOTES in honey; on light ground the darker honey, the bright one is too faint there. */
+  .nn-wordmark-accent {
+    color: var(--color-accent-500);
+  }
+  :root[data-theme='light'] .nn-wordmark-accent {
+    color: var(--color-accent-400);
+  }
+  /* Text over a few lines in a narrow box (a tile's title, the first lines of a note): it breaks between words, a word
+     too long for its line with a hyphen by the rules of the page's language (`<html lang>`, which follows the UI), and
+     only as the last way out anywhere in the word. Never `anywhere`/`break-all`: those cut words that would fit. */
+  .nn-wrap {
+    overflow-wrap: break-word;
+    word-break: normal;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+  }
+  .nn-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-600) transparent;
+  }
+
+  .nn-menu {
+    @apply z-50 min-w-48 rounded-xl border border-ink-700 bg-ink-850 p-1 shadow-xl shadow-black/40;
+  }
+
+  .nn-menu-item {
+    @apply flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm text-mist-200 not-disabled:hover:bg-ink-800 not-disabled:hover:text-mist-100 disabled:opacity-40;
+  }
+
+  /* A field: 40 px, 9 px corners, honey edge and ring in focus. */
+  .nn-field {
+    @apply h-10 w-full border border-edge bg-ink-900 px-3 text-sm text-mist-100 placeholder:text-mist-600 focus:border-accent-700 focus:outline-none;
+    border-radius: var(--radius-button);
+  }
+
+  .nn-field:focus {
+    box-shadow: 0 0 0 3px rgb(138 79 125 / 0.28);
+  }
+
+  /* A locked button stays grey in every state: each variant's hover is `not-disabled:hover:` (not `enabled:`, the
+     classes also dress links), else `.nn-btn-accent:hover` (same weight, later) would beat `.nn-btn:disabled` and paint
+     a locked button honey under the pointer. */
+  .nn-btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-ink-800 disabled:text-mist-600;
+    border-radius: var(--radius-button);
+  }
+
+  /* The one main action: honey, dark text. */
+  .nn-btn-accent {
+    @apply bg-accent-500 text-on-accent not-disabled:hover:bg-accent-600;
+  }
+
+  /* Secondary: an edge, no ground. */
+  .nn-btn-ghost {
+    @apply border border-edge text-mist-200 not-disabled:hover:bg-ink-800 not-disabled:hover:text-mist-100;
+  }
+
+  /* A picture over the whole page (an attachment, a sketch): covering in both modes, nothing of the app shows through;
+     the bar on top has a ground of its own, its words and buttons at 4.5:1 and more (WCAG AA). */
+  .nn-viewer {
+    background-color: var(--color-ink-950);
+  }
+  .nn-viewer-bar {
+    background-color: var(--color-ink-900);
+    border-bottom: 1px solid var(--color-ink-700);
+    color: var(--color-mist-100);
+  }
+
+  /* Danger: only for deleting and what cannot be undone. */
+  .nn-btn-danger {
+    @apply bg-bad-500 text-on-bad not-disabled:hover:opacity-90;
+  }
+
+  /* Quiet: text in the accent colour. */
+  .nn-btn-quiet {
+    @apply h-auto px-0 text-accent-400 not-disabled:hover:underline;
+  }
+
+  .nn-card {
+    @apply border border-ink-700 bg-ink-850;
+    border-radius: var(--radius-tile);
+  }
+
+  .nn-chosen {
+    @apply text-accent-400;
+    background: var(--color-accent-wash);
+  }
+}
+
+/* Outside the layers on purpose: these win over the utilities of the elements. */
+
+/* A field's edge at 3:1 to its ground; a field in focus keeps the accent, one without a frame stays so. */
+:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea)[class*='border-ink-7']:not(:focus) {
+  border-color: var(--color-edge);
+}
+
+/* Less motion when the system asks for it: no fades, no slides, no smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Two notes side by side (NOTES-8 AC-1): the side used last, where a tab opens its note, stands out by more than the
+ * honey line. Its sheet has a calm honey frame. The other side is clearly set back (fifth review: it was hardly
+ * dimmed): its sheet sinks below the page's gray in light and onto it in dark, without a shadow, and its text, its
+ * title and its small bar take one dimmed gray. It is done by the side's own values of the colors, so that every part
+ * of it follows (the text, the info, the outline, the buttons). Contrast of the dimmed text, worked out after WCAG:
+ * dark #8a8a97 on the sheet #0b0b0f 5.8:1 (on code #1d1d26 4.9:1), the small text #858594 5.4:1; light #61616f on the
+ * sheet #ececf2 5.2:1 (on code #e3e3ea 4.8:1, also the small text), links #7a5800 5.5:1 (5.1:1 on code). Never below 4.5:1 (the test
+ * `NOTES-8 AC-1 two notes side by side` works it out again from this sheet).
+ * The change fades in 150 ms; with reduced motion at once (the rule above).
+ */
+[data-split] .nn-sheet {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+[data-split='active'] .nn-sheet {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: -1px;
+}
+[data-split='passive'] {
+  --color-ink-850: #0b0b0f;
+  --color-mist-100: #8a8a97;
+  --color-mist-200: #8a8a97;
+  --color-mist-300: #8a8a97;
+  --color-mist-400: #8a8a97;
+  --color-mist-500: #858594;
+}
+:root[data-theme='light'] [data-split='passive'] {
+  --color-ink-850: #ececf2;
+  --color-ink-800: #e3e3ea;
+  --color-mist-100: #61616f;
+  --color-mist-200: #61616f;
+  --color-mist-300: #61616f;
+  --color-mist-400: #61616f;
+  --color-mist-500: #61616f;
+  --color-mist-600: #61616f;
+  --color-accent-400: #7a5800;
+}
+[data-split='passive'] .nn-sheet {
+  box-shadow: none;
+}
+
+/* A tab a menu brought to the front (NOTES-8): a short honey pulse, so one sees where it is. */
+@keyframes nn-tab-pulse {
+  0%,
+  100% {
+    box-shadow: inset 0 3px 0 var(--color-accent-500);
+  }
+  50% {
+    box-shadow: inset 0 3px 0 var(--color-accent-500), 0 0 0 3px rgb(242 193 78 / 0.55);
+  }
+}
+.nn-tab-pulse {
+  animation: nn-tab-pulse 0.4s ease-in-out 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-tab-pulse {
+    animation: none;
+    box-shadow: inset 0 3px 0 var(--color-accent-500), 0 0 0 3px rgb(242 193 78 / 0.55);
+  }
+}
+
+/*
+ * A finger's size on a phone and a tablet (NOTES-23 AC-7): every button, link and field is at least 44 px to tap. In
+ * `:where()`, so the rule weighs nothing beside the classes of an element and only lifts what is smaller; the text of
+ * a note keeps its lines, and a link inside a line of text stays in it (an inline box takes no height). A checkbox of a
+ * checklist keeps its look and gets an invisible area around it instead.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  :where(
+      button,
+      a[href],
+      select,
+      textarea,
+      input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range']),
+      [role='button'],
+      [role='menuitem'],
+      [role='menuitemradio'],
+      [role='menuitemcheckbox'],
+      [role='tab'],
+      [role='radio'],
+      [role='option'],
+      summary
+    ):not(.ProseMirror *) {
+    min-height: 44px;
+  }
+  :where(button, a[href], input[type='color'], [role='button'], [role='tab'], [role='radio']):not(.ProseMirror *) {
+    min-width: 44px;
+  }
+  .nn-editor ul[data-type='taskList'] li > label {
+    position: relative;
+  }
+  .nn-editor ul[data-type='taskList'] li > label::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+}
+
+/* nexfolk: a contact's initials on a soft color, light and dark. */
+.folk-av {
+  background: var(--lb);
+  color: var(--lf);
+}
+:root:not([data-theme='light']) .folk-av {
+  background: var(--db);
+  color: var(--df);
+}

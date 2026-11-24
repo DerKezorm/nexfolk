@@ -1,0 +1,90 @@
+/** Small pieces of nexfolk's pages, built from nexfolk' look (tokens, `nn-` classes). */
+import { BookUser, Cloud, Users } from 'lucide-react'
+import { useSyncExternalStore, type ReactNode } from 'react'
+
+import type { Buch, Kontakt } from './data'
+import { farbIdx, hatPerson, kuerzel, recht, S, vorname } from './store'
+
+/** Beside a column (md and wider) or alone on a phone, as nexfolk' sidebar does it. */
+export function useWide(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      const mq = window.matchMedia('(min-width: 768px)')
+      mq.addEventListener('change', listener)
+      return () => mq.removeEventListener('change', listener)
+    },
+    () => window.matchMedia('(min-width: 768px)').matches,
+  )
+}
+
+const AV = [
+  ['#f3dcea', '#8a3f70', '#3a2032', '#f0c6e0'],
+  ['#d8eef0', '#2d6f77', '#163236', '#bfe6ea'],
+  ['#fde5cf', '#9a5214', '#3a2212', '#fed7aa'],
+  ['#e3dcf6', '#5f43a3', '#2a2142', '#d9cdfa'],
+  ['#d8f0e2', '#2c6e49', '#17301f', '#bde8cd'],
+  ['#fbeec2', '#7d600b', '#342a0c', '#f3dd9a'],
+]
+
+/** A contact's picture: initials on a soft color, round for people, square for firms. */
+export function KontaktBild({ k, size = 34 }: { k: Kontakt; size?: number }) {
+  const [lb, lf, db, df] = AV[farbIdx(k.id)]
+  return (
+    <span
+      aria-hidden
+      className="folk-av inline-flex shrink-0 items-center justify-center font-bold"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.37), borderRadius: hatPerson(k) ? '50%' : Math.round(size * 0.26), ['--lb' as string]: lb, ['--lf' as string]: lf, ['--db' as string]: db, ['--df' as string]: df }}
+    >
+      {kuerzel(k)}
+    </span>
+  )
+}
+
+/** An address book's mark: the book in its color; one read along from iCloud or Google shows a cloud. */
+export function BuchMark({ b, size = 14 }: { b: Buch; size?: number }) {
+  const Icon = b.mitlesen ? Cloud : BookUser
+  return <Icon aria-hidden className="shrink-0" style={{ width: size, height: size, color: b.farbe }} strokeWidth={2} />
+}
+
+/** Who else sees an address book, as a small sign after its name (Befund 1 and 2: the count stays on the right). */
+export function BuchZusatz({ b }: { b: Buch }) {
+  const r = recht(b)
+  if (b.besitzer !== S.ich) {
+    return (
+      <span className="shrink-0 text-[11px] text-mist-500" title={`Von ${vorname(b.besitzer)} geteilt, du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`}>
+        von {vorname(b.besitzer)}
+      </span>
+    )
+  }
+  if (b.freigaben.length)
+    return (
+      <span title={'Geteilt mit ' + b.freigaben.map((f) => vorname(f.konto)).join(', ')} className="inline-flex shrink-0">
+        <Users aria-label="geteilt" className="h-3 w-3 text-mist-500" strokeWidth={2.2} />
+      </span>
+    )
+  return null
+}
+
+/** A section heading of the sidebar, with an optional "+" on the right (as nexfolk' "Ordner"). */
+export function SidebarHead({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <div className="mt-3 flex items-center justify-between rounded-lg pr-1 pl-2.5">
+      <h2 className="py-1 text-[11px] font-semibold tracking-[0.06em] text-mist-500 uppercase">{title}</h2>
+      {action}
+    </div>
+  )
+}
+
+/** A small marker "only in nexfolk" for fields that reach no phone. */
+export function NurApp() {
+  return (
+    <span className="rounded-md border border-dashed border-accent-700 px-1.5 text-[10.5px] font-semibold text-accent-400" title="Bleibt in nexfolk und kommt auf kein Handy">
+      nur in nexfolk
+    </span>
+  )
+}
+
+/** A heading inside a card on the contact page. */
+export function Unterkopf({ children }: { children: ReactNode }) {
+  return <h3 className="px-4 pt-3 pb-1 text-[11px] font-semibold tracking-[0.06em] text-mist-500 uppercase">{children}</h3>
+}
