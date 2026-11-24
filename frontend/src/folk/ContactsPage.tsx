@@ -190,7 +190,7 @@ function listenZeile(f: Filter): string {
     const b = buch(f.id)
     if (!b) return ''
     const r = recht(b)
-    if (b.mitlesen) return `Mitgelesen aus ${b.quelle === 'google' ? 'Google' : 'iCloud'} · Stand ${b.mitlesen.stand} · ${b.mitlesen.schreiben ? 'Änderungen gehen zurück' : 'nur lesen'}`
+    if (b.mitlesen) return `Mitgelesen aus ${b.quelle === 'icloud' ? 'iCloud' : b.quelle === 'google' ? 'Google' : 'CardDAV'} · Stand ${b.mitlesen.stand}${b.mitlesen.fehler ? ' · Abgleich gestört' : ''} · ${b.mitlesen.schreiben ? 'Änderungen gehen zurück' : 'nur lesen'}`
     if (r !== 'eigen') return `Von ${vorname(b.besitzer)} geteilt · du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`
     return [b.herkunft, b.freigaben.length ? 'geteilt mit ' + b.freigaben.map((x) => vorname(x.konto)).join(', ') : 'nur du'].filter(Boolean).join(' · ')
   }

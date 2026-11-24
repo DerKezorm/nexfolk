@@ -280,6 +280,8 @@ export const buchAendern = (id: string, name: string, farbe: string) => tun(() =
 export const buchLoeschen = (id: string) => tun(() => folkApi.deleteBook(id))
 export const freigabeSetzen = (b: Buch, konto: KontoId, r: Recht) => tun(() => folkApi.share(b.id, konto, RECHT_OUT(r)))
 export const freigabeWeg = (b: Buch, konto: KontoId) => tun(() => folkApi.unshare(b.id, konto))
+export const zurueckschreiben = (b: Buch, an: boolean) => tun(() => folkApi.sourceWrite(b.id, an))
+export const abgleichen = (b: Buch) => tun(() => folkApi.sourceSync(b.id))
 export const standardSetzen = (id: string) => tun(() => folkApi.defaultBook(id))
 
 export const etikettAnlegen = (name: string, farbe: string) => tun(async () => (await folkApi.createLabel(name, farbe)).id)

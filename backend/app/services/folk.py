@@ -70,7 +70,7 @@ def right_of(db: Session, account: Account, book_id: str) -> tuple[AddressBook, 
 
 def writable(db: Session, account: Account, book_id: str) -> AddressBook:
     book, right = right_of(db, account, book_id)
-    if right not in (OWN, RIGHT_WRITE):
+    if right not in (OWN, RIGHT_WRITE) or (book.source_kind and not book.source_write):
         raise error("book_read_only", "You may only read this address book.", 403)
     return book
 
@@ -95,6 +95,20 @@ def book_out(
         "count": counts.get(book.id, 0),
         # The owner sees with whom the book is shared; the others only who owns it.
         "shares": [{"account": s.account_id, "right": s.right} for s in shares] if right == OWN else [],
+        "source": _source_out(db, book) if book.source_kind else None,
+    }
+
+
+def _source_out(db: Session, book: AddressBook) -> dict[str, Any]:
+    from ..models_folk import SourceLink
+
+    link = db.scalar(select(SourceLink).where(SourceLink.book_id == book.id))
+    return {
+        "kind": book.source_kind,
+        "write": book.source_write,
+        "user": link.user if link else "",
+        "last_sync_at": link.last_sync_at.isoformat() if link and link.last_sync_at else None,
+        "error": link.last_error if link else "",
     }
 
 
@@ -273,10 +287,26 @@ def _sort_name(fields: vcard.Fields) -> str:
     return sort_key(fields.org or fields.nickname)
 
 
-def _changed(db: Session, book: AddressBook, resource: str, gone: bool = False) -> None:
-    """A card of the book changed (or left it): the book counts up, and the phones learn it at their next sync."""
+def _changed(db: Session, book: AddressBook, resource: str, gone: bool = False, from_source: bool = False) -> None:
+    """A card of the book changed (or left it): the book counts up, and the phones learn it at their next sync. In a
+    book read along, a change made in nexfolk still has to go back to the source."""
     book.revision = (book.revision or 0) + 1
     db.add(CardChange(book_id=book.id, revision=book.revision, resource=resource, gone=gone))
+    if book.source_kind and not from_source:
+        db.flush()
+        for contact in db.scalars(select(Contact).where(Contact.book_id == book.id, Contact.resource == resource)):
+            contact.remote_dirty = True
+
+
+def _remember_remote(db: Session, contacts: list[Contact]) -> None:
+    """Cards that leave a book read along for good (moved out, purged): deleted at the source at the next sync."""
+    from ..models_folk import RemoteDelete
+
+    for contact in contacts:
+        book = db.get(AddressBook, contact.book_id)
+        if book is not None and book.source_kind and contact.remote_href:
+            db.add(RemoteDelete(book_id=book.id, href=contact.remote_href, etag=contact.remote_etag))
+            contact.remote_href = contact.remote_etag = ""
 
 
 def _personal(db: Session, account: Account, ids: list[str]) -> dict[str, ContactPersonal]:
@@ -333,9 +363,12 @@ def visible_contact(db: Session, account: Account, contact_id: str, *, deleted: 
     if contact is None or (contact.deleted_at is not None) != deleted:
         raise error("contact_not_found", "This contact does not exist.", 404)
     try:
-        _, right = right_of(db, account, contact.book_id)
+        book, right = right_of(db, account, contact.book_id)
     except Exception as exc:
         raise error("contact_not_found", "This contact does not exist.", 404) from exc
+    # A book read along without writing back: its cards only change at the source.
+    if book.source_kind and not book.source_write:
+        right = "read"
     return contact, right
 
 
@@ -447,6 +480,7 @@ def _move(db: Session, account: Account, contact: Contact, target_id: str) -> No
     source = writable(db, account, contact.book_id)
     target = writable(db, account, target_id)
     old_resource = contact.resource
+    _remember_remote(db, [contact])
     if db.scalar(
         select(Contact.id).where(Contact.book_id == target.id, Contact.uid == contact.uid, Contact.id != contact.id)
     ):
@@ -615,10 +649,14 @@ def purge(db: Session, account: Account, contact_id: str | None) -> int:
         contact, right = visible_contact(db, account, contact_id, deleted=True)
         if right not in (OWN, RIGHT_WRITE):
             raise error("book_read_only", "You may only read this address book.", 403)
+        _remember_remote(db, [contact])
         db.delete(contact)
         db.commit()
         return 1
     ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_WRITE)]
+    _remember_remote(
+        db, list(db.scalars(select(Contact).where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None))))
+    )
     result = db.execute(delete(Contact).where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None)))
     db.commit()
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
@@ -626,6 +664,9 @@ def purge(db: Session, account: Account, contact_id: str | None) -> int:
 
 def purge_expired(db: Session) -> int:
     before = utcnow() - timedelta(days=TRASH_DAYS)
+    _remember_remote(
+        db, list(db.scalars(select(Contact).where(Contact.deleted_at.is_not(None), Contact.deleted_at < before)))
+    )
     result = db.execute(delete(Contact).where(Contact.deleted_at.is_not(None), Contact.deleted_at < before))
     db.commit()
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
@@ -716,7 +757,8 @@ MAX_CARD_BYTES = 1024 * 1024
 
 def books_for_device(db: Session, account: Account, chosen: list[str] | None) -> list[tuple[AddressBook, str]]:
     """The books a device gets: those the account sees, narrowed to the device's choice when it made one."""
-    books = visible_books(db, account)
+    # A book read along goes to the phone from its source, never through nexfolk too (it would stand there twice).
+    books = [(book, right) for book, right in visible_books(db, account) if not book.source_kind]
     if chosen is None:
         return books
     wanted = set(chosen)
@@ -730,7 +772,14 @@ def card_of(db: Session, book_id: str, resource: str) -> Contact | None:
 
 
 def put_card(
-    db: Session, account: Account, book: AddressBook, resource: str, text: str, device: str, mark_new: bool = True
+    db: Session,
+    account: Account | None,
+    book: AddressBook,
+    resource: str,
+    text: str,
+    device: str,
+    mark_new: bool = True,
+    from_source: bool = False,
 ) -> tuple[Contact, bool]:
     """A card as a phone sends it: kept as it is, the standard fields read out of it. Answers the contact and whether
     it is new. A new card counts as made on that phone until somebody sorts it in ("Neu vom Handy")."""
@@ -761,9 +810,9 @@ def put_card(
     contact.etag = etag_of(text)
     contact.sort_name = _sort_name(fields)
     contact.updated_at = utcnow()
-    contact.updated_by = account.id
+    contact.updated_by = account.id if account is not None else None
     db.flush()
-    _changed(db, book, resource)
+    _changed(db, book, resource, from_source=from_source)
     db.commit()
     return contact, created
 

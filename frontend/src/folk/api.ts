@@ -26,6 +26,7 @@ export type ApiContact = {
 export type ApiBook = {
   id: string; name: string; color: string; owner: number; right: 'own' | 'read' | 'write'; origin: string; count: number
   shares: { account: number; right: 'read' | 'write' }[]
+  source: { kind: 'icloud' | 'carddav'; write: boolean; user: string; last_sync_at: string | null; error: string } | null
 }
 export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
 export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string }[] }
@@ -85,9 +86,12 @@ export const gemeinsamVon = (k: Kontakt) => ({
   account: k.konto,
 })
 
+const uhrzeit = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
 export function buchVon(b: ApiBook, ich: number): Buch {
   return {
-    id: b.id, name: b.name, farbe: b.color, besitzer: b.owner, quelle: 'eigen', herkunft: b.origin || undefined, anzahl: b.count,
+    id: b.id, name: b.name, farbe: b.color, besitzer: b.owner, quelle: b.source?.kind ?? 'eigen', herkunft: b.origin || undefined, anzahl: b.count,
+    mitlesen: b.source ? { konto: b.source.user, schreiben: b.source.write, stand: b.source.last_sync_at ? uhrzeit(b.source.last_sync_at) : 'noch nie', fehler: b.source.error } : undefined,
     // A book shared with me names only me among its shares: that is my right in it.
     freigaben: b.right === 'own' ? b.shares.map((s) => ({ konto: s.account, recht: RECHT_IN(s.right) })) : [{ konto: ich, recht: RECHT_IN(b.right) }],
   }
@@ -120,6 +124,8 @@ export const folkApi = {
   empty: () => api<{ deleted: number }>('/api/trash', { method: 'DELETE' }),
   merge: (keep: string, drop: string) => api<ApiContact>('/api/contacts/merge', { method: 'POST', body: { keep, drop } }),
   dismiss: (a: string, b: string) => api<void>('/api/duplicates/dismiss', { method: 'POST', body: { a, b } }),
+  sourceWrite: (book: string, write: boolean) => api<void>(`/api/sources/${book}`, { method: 'PATCH', body: { write } }),
+  sourceSync: (book: string) => api<{ pushed: number; pulled: number; gone: number; error: string }>(`/api/sources/${book}/sync`, { method: 'POST' }),
   createLabel: (name: string, color: string) => api<{ id: string; name: string; color: string }>('/api/labels', { method: 'POST', body: { name, color } }),
   updateLabel: (id: string, body: { name?: string; color?: string }) => api<void>(`/api/labels/${id}`, { method: 'PATCH', body }),
   deleteLabel: (id: string) => api<void>(`/api/labels/${id}`, { method: 'DELETE' }),

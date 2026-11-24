@@ -34,6 +34,7 @@ from .security import HashingBusy, purge_sessions
 from .services import accounts, backups, cleanup, locales, logs, mounts, oidc_store, settings_service, totp
 from .services import birthdays as birthdays_service
 from .services import folk as folk_service
+from .services import readalong as readalong_service
 from .vendor import nexoidc
 
 logger = logging.getLogger("nexfolk")
@@ -201,6 +202,7 @@ for module in ROUTERS + FEATURE_ROUTERS:
 
 folk_service.install()
 birthdays_service.install()
+readalong_service.install()
 
 # The shared sign-in module learns who it runs in before the first request (vendor/nexoidc).
 oidc_store.configure()

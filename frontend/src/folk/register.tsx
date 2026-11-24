@@ -16,7 +16,7 @@ import { Host, notiz, oeffnen } from './host'
 import { BirthdaysPage, DuplicatesPage, SearchPage, SetupPage, TrashPage } from './pages'
 import { ConnectionCards } from './settings'
 import {
-  buchLoeschen, changed, doppelteSichtbar, laden, vergessen, etikettLoeschen, freigabeWeg, eigeneBuecher, etiketten, filterPfad, kontakteSichtbar, mitgeleseneBuecher, naechster, datumLesen,
+  abgleichen, buchLoeschen, doppelteSichtbar, laden, vergessen, etikettLoeschen, freigabeWeg, eigeneBuecher, etiketten, filterPfad, kontakteSichtbar, mitgeleseneBuecher, naechster, datumLesen,
   neuVomHandy, quellName, recht, S, schreibbareBuecher, tageBis, useFolk, vorname, zaehle,
 } from './store'
 import { BuchMark, BuchZusatz, SidebarHead } from './ui'
@@ -150,7 +150,7 @@ function BuchZeile({ b }: { b: Buch }) {
           <div className="my-1 h-px bg-ink-700" />
           <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettenDruck({ art: 'buch', id: b.id }) }}>Adressetiketten drucken …</button>
           <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); notiz(`Attrappe: ${b.name}.vcf würde jetzt geladen.`) }}>Als vCard laden</button>
-          {b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); b.mitlesen!.stand = '16:20'; changed(); notiz(`„${b.name}“ ist auf dem Stand von ${quellName(b)}.`) }}>Jetzt abgleichen</button>}
+          {b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={async () => { setMenu(null); const r = await abgleichen(b); if (r) notiz(r.error ? `Abgleich mit ${quellName(b)} ging nicht: ${r.error}` : `„${b.name}“ ist auf dem Stand von ${quellName(b)}.`) }}>Jetzt abgleichen</button>}
           <div className="my-1 h-px bg-ink-700" />
           {eigen ? (
             <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { setMenu(null); buchWeg(b, navigate) }}>{b.mitlesen ? 'Verbindung trennen …' : 'Löschen …'}</button>

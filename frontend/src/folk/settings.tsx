@@ -12,7 +12,7 @@ import { KONTEN } from './data'
 import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
 import {
-  standardSetzen, buch, changed, meineBuecher, quellName, recht, S, schreibbareBuecher, useFolk, vorname, zaehle } from './store'
+  standardSetzen, zurueckschreiben, buch, changed, meineBuecher, quellName, recht, S, schreibbareBuecher, useFolk, vorname, zaehle } from './store'
 import { sichern } from './quellen'
 import { BuchMark } from './ui'
 
@@ -87,7 +87,7 @@ export function BooksArea() {
                 ) : (
                   b?.mitlesen && (
                     <label className="flex items-center gap-2 text-xs text-mist-300">
-                      <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent-500)]" checked={b.mitlesen.schreiben} onChange={(e) => { b.mitlesen!.schreiben = e.target.checked; changed() }} />
+                      <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent-500)]" checked={b.mitlesen.schreiben} onChange={(e) => void zurueckschreiben(b, e.target.checked)} />
                       Änderungen zurückschreiben
                     </label>
                   )

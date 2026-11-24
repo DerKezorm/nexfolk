@@ -125,3 +125,48 @@ def move(payload: MoveIn, account: Account, db: DbSession) -> dict[str, Any]:
         db.commit()
         out.append(_imported(sources.import_cards(db, account, book, cards), book))
     return {"books": out}
+
+
+class ReadAlongIn(MoveIn):
+    write: bool = True
+
+
+class WriteIn(BaseModel):
+    write: bool
+
+
+@router.post("/api/sources/read-along", summary="Read address books along from iCloud or a CardDAV server")
+def read_along(payload: ReadAlongIn, account: Account, db: DbSession) -> dict[str, Any]:
+    from ..services import readalong
+
+    base = _address(payload)
+    try:
+        found = {b.url: b for b in sources.find_books(base, payload.user.strip(), payload.password)}
+    except sources.SourceError as exc:
+        raise exc.http() from exc
+    out = []
+    for url in payload.books:
+        remote = found.get(url)
+        if remote is None:
+            raise error("source_book_missing", "This address book is not there any more.", 422)
+        book = readalong.connect(
+            db, account, payload.kind, base, payload.user.strip(), payload.password, remote, payload.write
+        )
+        out.append({"book": book.id, "name": book.name})
+    return {"books": out}
+
+
+@router.patch("/api/sources/{book_id}", status_code=204, summary="Write changes back to the source, or not")
+def set_write(book_id: str, payload: WriteIn, account: Account, db: DbSession) -> None:
+    from ..services import readalong
+
+    readalong.set_write(db, account, book_id, payload.write)
+
+
+@router.post("/api/sources/{book_id}/sync", summary="Sync a book read along now")
+def sync_now(book_id: str, account: Account, db: DbSession) -> dict[str, Any]:
+    from ..services import readalong
+
+    link = readalong.link_of(db, account, book_id)
+    counts = readalong.sync(db, link)
+    return {**counts, **readalong.out(db, link)}

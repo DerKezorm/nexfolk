@@ -19,6 +19,7 @@ const quellenApi = {
     api<Ergebnis>('/api/import/vcard', { method: 'POST', raw: datei, query: ziel, headers: { 'Content-Type': 'text/vcard' } }),
   buecher: (body: object) => api<{ books: Fernbuch[] }>('/api/sources/books', { method: 'POST', body }),
   umziehen: (body: object) => api<{ books: Ergebnis[] }>('/api/sources/move', { method: 'POST', body }),
+  mitlesen: (body: object) => api<{ books: { book: string; name: string }[] }>('/api/sources/read-along', { method: 'POST', body }),
 }
 
 function Knoepfe({ children }: { children: ReactNode }) {
@@ -110,6 +111,9 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
   const [gefunden, setGefunden] = useState<Fernbuch[] | null>(null)
   const [wahl, setWahl] = useState<string[]>([])
   const [fertig, setFertig] = useState<Ergebnis[] | null>(null)
+  const [modus, setModus] = useState<'umziehen' | 'mitlesen'>('umziehen')
+  const [schreiben, setSchreiben] = useState(true)
+  const [mitgelesen, setMitgelesen] = useState<string[] | null>(null)
   const zugang = { kind: art, url: url.trim(), user: konto.trim(), password: pw }
 
   if (art === 'google')
@@ -138,6 +142,17 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
     }
   }
 
+  if (mitgelesen)
+    return (
+      <Dialog title="Verbunden" onClose={zu}>
+        <div className="space-y-3 text-sm">
+          <p className="text-mist-200">{mitgelesen.map((n) => `„${n}“`).join(', ')} steht jetzt unter „Mitgelesen“. nexfolk gleicht alle 15 Minuten ab{schreiben ? ' und schreibt Änderungen zurück' : ' und zeigt die Kontakte nur'}.</p>
+          <p className="text-mist-400">Auf dem Handy bleibt alles, wie es ist: Diese Kontakte kommen weiter direkt von {QN[art]}, nexfolk gibt sie nicht noch einmal weiter.</p>
+        </div>
+        <Knoepfe><button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button></Knoepfe>
+      </Dialog>
+    )
+
   if (fertig)
     return (
       <Dialog title="Umgezogen" onClose={zu}>
@@ -156,14 +171,32 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
     return (
       <Dialog title={`${QN[art]} · ${konto}`} onClose={zu} medium>
         <div className="space-y-3 text-sm">
-          <p className="text-mist-300">Diese Adressbücher holt nexfolk einmal herüber, jedes in ein eigenes neues Adressbuch. Listen daraus werden deine Etiketten. Das Passwort merkt sich nexfolk nicht.</p>
+          <fieldset className="space-y-2">
+            <legend className="font-medium text-mist-100">Wie?</legend>
+            <label className={'flex gap-3 rounded-[12px] border px-4 py-3 ' + (modus === 'umziehen' ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
+              <input type="radio" name="modus" checked={modus === 'umziehen'} onChange={() => setModus('umziehen')} className="mt-1 accent-[var(--color-accent-500)]" />
+              <span><span className="font-semibold text-mist-100">Umziehen</span> <span className="rounded-md bg-[var(--color-accent-wash)] px-1.5 text-[11px] font-semibold text-accent-400">Empfohlen</span>
+                <span className="mt-0.5 block text-xs text-mist-500">Einmal herüberholen, danach ist nexfolk die Quelle. Listen werden deine Etiketten. Das Passwort merkt sich nexfolk nicht.</span></span>
+            </label>
+            <label className={'flex gap-3 rounded-[12px] border px-4 py-3 ' + (modus === 'mitlesen' ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
+              <input type="radio" name="modus" checked={modus === 'mitlesen'} onChange={() => setModus('mitlesen')} className="mt-1 accent-[var(--color-accent-500)]" />
+              <span><span className="font-semibold text-mist-100">Mitlesen</span>
+                <span className="mt-0.5 block text-xs text-mist-500">{QN[art]} bleibt die Quelle, nexfolk gleicht alle 15 Minuten ab. Dein Handy holt diese Kontakte weiter direkt von {QN[art]}. Dafür merkt sich nexfolk das Passwort, verschlüsselt. Gut für Kontakte, die die Firma vorgibt.</span></span>
+            </label>
+            {modus === 'mitlesen' && (
+              <label className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
+                <span><span className="font-medium text-mist-100">Änderungen zurück nach {QN[art]} schreiben</span>
+                  <span className="block text-xs text-mist-500">Aus: nexfolk zeigt die Kontakte nur. Ändern beide Seiten denselben Kontakt, gilt {QN[art]}.</span></span>
+                <Check checked={schreiben} onChange={setSchreiben} aria-label="Zurückschreiben" />
+              </label>
+            )}
+          </fieldset>
           {gefunden.map((b) => (
             <label key={b.url} className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-2.5">
               <span className="text-mist-100">{art === 'icloud' && ['card', 'contacts'].includes(b.name.toLowerCase()) ? 'iCloud-Kontakte' : b.name}</span>
               <Check checked={wahl.includes(b.url)} onChange={(an) => setWahl(an ? [...wahl, b.url] : wahl.filter((x) => x !== b.url))} aria-label={b.name} />
             </label>
           ))}
-          <p className="text-xs text-mist-500">Dauerhaft mitlesen, statt umzuziehen, kommt in einer späteren Runde.</p>
           <Fehler text={fehler} />
         </div>
         <Knoepfe>
@@ -173,19 +206,25 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
             className="nn-btn nn-btn-accent"
             disabled={!wahl.length || laeuft}
             onClick={() => void mitFehler(async () => {
+              if (modus === 'mitlesen') {
+                const antwort = await quellenApi.mitlesen({ ...zugang, books: wahl, write: schreiben })
+                await laden()
+                setMitgelesen(antwort.books.map((b) => b.name))
+                return
+              }
               const antwort = await quellenApi.umziehen({ ...zugang, books: wahl })
               await laden()
               setFertig(antwort.books)
             })}
           >
-            {laeuft ? 'Holt die Kontakte …' : 'Umziehen'}
+            {laeuft ? 'Holt die Kontakte …' : modus === 'mitlesen' ? 'Mitlesen' : 'Umziehen'}
           </button>
         </Knoepfe>
       </Dialog>
     )
 
   return (
-    <Dialog title={`Aus ${QN[art]} umziehen`} onClose={zu} medium>
+    <Dialog title={`${QN[art]} verbinden`} onClose={zu} medium>
       <div className="space-y-4">
         {art === 'icloud' ? (
           <>

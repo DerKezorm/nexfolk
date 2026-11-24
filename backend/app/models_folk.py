@@ -33,6 +33,11 @@ class AddressBook(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     #: Counts up with every change of a contact in the book (the sync token of the phones, stage 3).
     revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: Read along from a source ("icloud", "carddav"): the source stays the source, nexfolk keeps a copy in step and
+    #: never hands the book on to phones. Empty for a book of nexfolk's own.
+    source_kind: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    #: Changes made in nexfolk go back to the source; off, the book is read only in nexfolk.
+    source_write: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
 
 
 class BookShare(Base):
@@ -71,6 +76,11 @@ class Contact(Base):
     from_device: Mapped[str] = mapped_column(String(100), default="", server_default="")
     deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True, index=True)
     deleted_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: In a book read along: where the card lives at the source and its ETag there; ``remote_dirty`` when it was
+    #: changed (or deleted) in nexfolk and still has to go back.
+    remote_href: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    remote_etag: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    remote_dirty: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
 
 class ContactPersonal(Base):
@@ -157,3 +167,32 @@ class DuplicateDismissal(Base):
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
     first_id: Mapped[str] = mapped_column(String(36))
     second_id: Mapped[str] = mapped_column(String(36))
+
+
+class SourceLink(Base):
+    """The connection of a book read along to its source: the address of the book there and the account's login,
+    the password encrypted with the server's key."""
+
+    __tablename__ = "source_links"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    book_id: Mapped[str] = mapped_column(ForeignKey("address_books.id", ondelete="CASCADE"), unique=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    url: Mapped[str] = mapped_column(String(1000))
+    user: Mapped[str] = mapped_column(String(300))
+    password_enc: Mapped[str] = mapped_column(Text)
+    ctag: Mapped[str] = mapped_column(String(300), default="")
+    last_sync_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    last_error: Mapped[str] = mapped_column(String(64), default="")
+
+
+class RemoteDelete(Base):
+    """A card that left a book read along (moved out) and still has to be deleted at the source."""
+
+    __tablename__ = "remote_deletes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    book_id: Mapped[str] = mapped_column(ForeignKey("address_books.id", ondelete="CASCADE"), index=True)
+    href: Mapped[str] = mapped_column(String(1000))
+    etag: Mapped[str] = mapped_column(String(200), default="")

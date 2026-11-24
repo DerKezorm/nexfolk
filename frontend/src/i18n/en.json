@@ -280,6 +280,7 @@
     "source_not_carddav": "nexfolk found no address books at this address.",
     "source_refused": "The server refused the name or the password. iCloud needs an app-specific password.",
     "source_unreachable": "The server could not be reached.",
+    "source_write_refused": "The source refused a change.",
     "storage_full": "The data folder is full. Nothing was saved; free some space and try again.",
     "too_large": "The file is larger than allowed ({{max_mb}} MB).",
     "too_many_attempts": "Too many attempts. Wait a moment, then try again.",

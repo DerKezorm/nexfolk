@@ -16,7 +16,7 @@ export type Buch = {
   besitzer: KontoId
   quelle: Quelle
   /** Read along from a source: the source stays the source, the phone takes it from there. */
-  mitlesen?: { konto: string; schreiben: boolean; stand: string }
+  mitlesen?: { konto: string; schreiben: boolean; stand: string; fehler?: string }
   herkunft?: string
   freigaben: { konto: KontoId; recht: Recht }[]
   /** How many contacts the book holds (the server counts them). */
