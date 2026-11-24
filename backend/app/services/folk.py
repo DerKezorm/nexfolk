@@ -729,7 +729,7 @@ def card_of(db: Session, book_id: str, resource: str) -> Contact | None:
 
 
 def put_card(
-    db: Session, account: Account, book: AddressBook, resource: str, text: str, device: str
+    db: Session, account: Account, book: AddressBook, resource: str, text: str, device: str, mark_new: bool = True
 ) -> tuple[Contact, bool]:
     """A card as a phone sends it: kept as it is, the standard fields read out of it. Answers the contact and whether
     it is new. A new card counts as made on that phone until somebody sorts it in ("Neu vom Handy")."""
@@ -742,7 +742,9 @@ def put_card(
         if not uid:
             uid = vcard.new_uid()
             text = vcard.write(lines, fields, fields, uid)
-        contact = Contact(book_id=book.id, uid=uid[:255], resource=resource, from_device=device[:100], extra={})
+        contact = Contact(
+            book_id=book.id, uid=uid[:255], resource=resource, from_device=device[:100] if mark_new else "", extra={}
+        )
         db.add(contact)
     old_extra = contact.extra if isinstance(contact.extra, dict) else {}
     extra = dict(old_extra)

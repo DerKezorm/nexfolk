@@ -276,6 +276,10 @@
     "setup_invalid": "Diesen Code kennt nexfolk nicht.",
     "setup_used": "Dieser Code wurde schon benutzt.",
     "sign_in_required": "Bitte erst anmelden.",
+    "source_book_missing": "Dieses Adressbuch gibt es dort nicht mehr.",
+    "source_not_carddav": "Unter dieser Adresse hat nexfolk keine Adressbücher gefunden.",
+    "source_refused": "Der Server hat Name oder Passwort abgelehnt. Bei iCloud braucht es ein app-spezifisches Passwort.",
+    "source_unreachable": "Der Server war nicht erreichbar.",
     "storage_full": "Der Datenordner ist voll. Nichts wurde gespeichert; schaff Platz und versuch es noch einmal.",
     "too_large": "Die Datei ist größer als erlaubt ({{max_mb}} MB).",
     "too_many_attempts": "Zu viele Versuche. Warte einen Moment und versuch es dann noch einmal.",
@@ -287,6 +291,7 @@
     "totp_not_enabled": "Der zweite Faktor ist nicht an.",
     "unknown_language": "Diese Sprache hat nexfolk nicht.",
     "use_disable": "Schalte deinen eigenen zweiten Faktor auf deiner Kontoseite aus.",
+    "vcard_empty": "In der Datei stehen keine Kontakte.",
     "wrong_credentials": "E-Mail oder Passwort stimmen nicht.",
     "wrong_password": "Das Passwort stimmt nicht."
   },

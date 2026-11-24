@@ -7,7 +7,7 @@ import { Dialog } from '../components/Dialog'
 import { KONTEN, type Buch, type Etikett, type KontoId, type Recht } from './data'
 import { notiz, oeffnen } from './host'
 import {
-  anzeigeName, buch, buchAendern, buchAnlegen, changed, eigeneBuecher, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher, neueId,
+  anzeigeName, buch, buchAendern, buchAnlegen, changed, eigeneBuecher, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher,
   passt, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle, type Filter,
 } from './store'
 import { BuchMark } from './ui'
@@ -116,221 +116,27 @@ const WEGE: { weg: Weg; titel: string; text: string; icon: typeof Cloud }[] = [
 function Hinzufuegen({ zu }: { zu: () => void }) {
   const [weg, setWeg] = useState<Weg | null>(null)
   if (weg === 'neu') return <BuchForm zu={zu} />
-  if (weg === 'vcard') return <VcardLaden zu={zu} />
-  if (weg) return <QuelleVerbinden art={weg} zu={zu} />
+
   return (
     <Dialog title="Adressbuch hinzufügen" onClose={zu} medium>
       <div className="grid gap-2 sm:grid-cols-2">
         {WEGE.map(({ weg: w, titel, text, icon: Icon }) => (
-          <button key={w} type="button" onClick={() => setWeg(w)} className="flex flex-col items-start gap-1 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3 text-left hover:border-accent-500">
+          <button key={w} type="button" onClick={() => (w === 'neu' ? setWeg(w) : w === 'vcard' ? VcardNeu() : QuelleNeu(w))} className="flex flex-col items-start gap-1 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3 text-left hover:border-accent-500">
             <Icon className="h-4 w-4 text-accent-400" aria-hidden />
             <span className="font-semibold text-mist-100">{titel}</span>
             <span className="text-xs text-mist-500">{text}</span>
           </button>
         ))}
       </div>
-      <p className="mt-4 text-xs text-mist-500">Bei iCloud, Google und CardDAV wählst du gleich: einmal umziehen oder dauerhaft mitlesen.</p>
+      <p className="mt-4 text-xs text-mist-500">Aus iCloud und anderen CardDAV-Servern zieht nexfolk die Kontakte einmal um. Dauerhaft mitlesen kommt später.</p>
     </Dialog>
   )
 }
 export const buchHinzu = () => oeffnen((zu) => <Hinzufuegen zu={zu} />)
 
+export { quelleDialog, vcardDialog } from './quellen'
 const QN: Record<string, string> = { icloud: 'iCloud', google: 'Google', carddav: 'CardDAV-Server' }
-
-function QuelleVerbinden({ art, zu }: { art: Exclude<Weg, 'neu' | 'vcard'>; zu: () => void }) {
-  const [schritt, setSchritt] = useState<'zugang' | 'wahl' | 'holen' | 'fertig'>('zugang')
-  const [konto, setKonto] = useState('')
-  const [pw, setPw] = useState('')
-  const [url, setUrl] = useState('https://cloud.example.org/remote.php/dav/')
-  const [fehler, setFehler] = useState('')
-  const [modus, setModus] = useState<'umziehen' | 'mitlesen'>('umziehen')
-  const [schreiben, setSchreiben] = useState(true)
-  const [name, setName] = useState(art === 'icloud' ? 'iCloud' : art === 'google' ? 'Google' : 'Nextcloud')
-  const listen = art === 'icloud' ? ['PP Aachen', 'Verein'] : art === 'google' ? ['Familie', 'Kollegen'] : []
-  const [listenWie, setListenWie] = useState<Record<string, 'etikett' | 'buch'>>(Object.fromEntries(listen.map((l) => [l, 'etikett'])))
-  const [fortschritt, setFortschritt] = useState(0)
-  const zahl = art === 'icloud' ? 212 : art === 'google' ? 148 : 87
-
-  if (schritt === 'zugang')
-    return (
-      <Dialog title={`${QN[art]} verbinden`} onClose={zu} medium>
-        <div className="space-y-4">
-          {art === 'icloud' && (
-            <>
-              <Feld label="Apple-ID"><input className="nn-field" value={konto} onChange={(e) => setKonto(e.target.value)} /></Feld>
-              <Feld label="App-spezifisches Passwort" hint="account.apple.com › Anmeldung und Sicherheit › App-spezifische Passwörter. Dein normales Apple-Passwort funktioniert hier nicht.">
-                <input className="nn-field font-mono" value={pw} onChange={(e) => setPw(e.target.value)} />
-              </Feld>
-            </>
-          )}
-          {art === 'google' && <p className="text-sm text-mist-300">Google fragt dich gleich, ob nexfolk deine Kontakte lesen und ändern darf. Für die Kontakte der Firma meldest du dich mit dem Firmenkonto an.</p>}
-          {art === 'carddav' && (
-            <>
-              <Feld label="Adresse"><input className="nn-field" value={url} onChange={(e) => setUrl(e.target.value)} /></Feld>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Feld label="Benutzername"><input className="nn-field" value={konto} onChange={(e) => setKonto(e.target.value)} /></Feld>
-                <Feld label="Passwort"><input className="nn-field" type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></Feld>
-              </div>
-            </>
-          )}
-          {fehler && <p className="rounded-[9px] border border-bad-500/40 px-3 py-2 text-sm text-bad-500">{fehler}</p>}
-        </div>
-        <Knoepfe>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-          <button
-            type="button"
-            className="nn-btn nn-btn-accent"
-            onClick={() => {
-              if (art === 'icloud' && !/^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$/.test(pw.trim())) return setFehler('Das sieht nicht nach einem app-spezifischen Passwort aus (vier Gruppen zu vier Buchstaben).')
-              setSchritt('wahl')
-            }}
-          >
-            {art === 'google' ? 'Mit Google anmelden' : 'Verbinden'}
-          </button>
-        </Knoepfe>
-      </Dialog>
-    )
-
-  if (schritt === 'wahl')
-    return (
-      <Dialog title={`${QN[art]} · ${konto}`} onClose={zu} medium>
-        <div className="space-y-4 text-sm">
-          <p className="text-mist-300">{zahl} Kontakte gefunden.</p>
-          <fieldset className="space-y-2">
-            <legend className="font-medium text-mist-100">Wie?</legend>
-            <label className={'flex gap-3 rounded-[12px] border px-4 py-3 ' + (modus === 'umziehen' ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
-              <input type="radio" name="modus" checked={modus === 'umziehen'} onChange={() => setModus('umziehen')} className="mt-1 accent-[var(--color-accent-500)]" />
-              <span>
-                <span className="font-semibold text-mist-100">Umziehen</span> <span className="rounded-md bg-[var(--color-accent-wash)] px-1.5 text-[11px] font-semibold text-accent-400">Empfohlen</span>
-                <span className="mt-0.5 block text-xs text-mist-500">nexfolk holt alles einmal und ist danach die Quelle. Auf dem Handy schaltest du die {QN[art]}-Kontakte danach aus, sonst steht alles doppelt da. nexfolk merkt sich den Zugang, damit du später Neues nachholen oder alles zurückschicken kannst.</span>
-              </span>
-            </label>
-            <label className={'flex gap-3 rounded-[12px] border px-4 py-3 ' + (modus === 'mitlesen' ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
-              <input type="radio" name="modus" checked={modus === 'mitlesen'} onChange={() => setModus('mitlesen')} className="mt-1 accent-[var(--color-accent-500)]" />
-              <span>
-                <span className="font-semibold text-mist-100">Mitlesen</span>
-                <span className="mt-0.5 block text-xs text-mist-500">{QN[art]} bleibt die Quelle, nexfolk gleicht alle 15 Minuten ab. Dein Handy holt diese Kontakte weiter direkt von {QN[art]}; nexfolk gibt sie nicht noch einmal weiter. Gut für Kontakte, die die Firma vorgibt.</span>
-              </span>
-            </label>
-            {modus === 'mitlesen' && (
-              <label className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
-                <span>
-                  <span className="font-medium text-mist-100">Änderungen zurück nach {QN[art]} schreiben</span>
-                  <span className="block text-xs text-mist-500">Aus: nexfolk zeigt die Kontakte nur. An: Neues und Geändertes geht nach {QN[art]} und von dort aufs Handy.</span>
-                </span>
-                <Check checked={schreiben} onChange={setSchreiben} aria-label="Zurückschreiben" />
-              </label>
-            )}
-          </fieldset>
-          {listen.length > 0 && (
-            <fieldset className="space-y-2">
-              <legend className="font-medium text-mist-100">Listen in {QN[art]}</legend>
-              <p className="text-xs text-mist-500">Was in {QN[art]} eine Liste ist, wird in nexfolk ein Etikett oder ein eigenes Adressbuch. Ein eigenes Adressbuch kannst du teilen, ein Etikett bleibt bei dir.</p>
-              {listen.map((l) => (
-                <div key={l} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-2.5">
-                  <span className="text-mist-100">{l}</span>
-                  <select className="nn-field h-9 w-auto" value={listenWie[l]} onChange={(e) => setListenWie({ ...listenWie, [l]: e.target.value as 'etikett' | 'buch' })} aria-label={`${l} wird`}>
-                    <option value="etikett">als Etikett</option>
-                    <option value="buch">als eigenes Adressbuch</option>
-                  </select>
-                </div>
-              ))}
-            </fieldset>
-          )}
-          <Feld label="Name in nexfolk"><input className="nn-field" value={name} onChange={(e) => setName(e.target.value)} /></Feld>
-        </div>
-        <Knoepfe>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-          <button
-            type="button"
-            className="nn-btn nn-btn-accent"
-            onClick={() => {
-              setSchritt('holen')
-              let p = 0
-              const t = setInterval(() => {
-                p = Math.min(100, p + 20)
-                setFortschritt(p)
-                if (p >= 100) {
-                  clearInterval(t)
-                  const id = neueId('b')
-                  S.buecher.push({ id, name: name.trim() || QN[art], farbe: FARBEN[S.buecher.length % FARBEN.length], besitzer: S.ich, quelle: modus === 'mitlesen' ? art : 'eigen', mitlesen: modus === 'mitlesen' ? { konto, schreiben, stand: '16:20' } : undefined, herkunft: modus === 'umziehen' ? `Aus ${QN[art]} umgezogen am 24.11.2026` : undefined, freigaben: [] })
-                  S.quellen.push({ id: neueId('q'), art, konto, modus: modus === 'umziehen' ? 'umgezogen' : 'mitlesen', buch: id, text: modus === 'umziehen' ? `${zahl} Kontakte geholt am 24.11.2026 um 16:20` : 'Alle 15 Minuten abgeglichen, zuletzt 16:20', besitzer: S.ich })
-                  for (const l of listen) {
-                    if (listenWie[l] === 'etikett' && !etiketten().some((e) => e.name === l)) etiketten().push({ id: neueId('e'), name: l, farbe: FARBEN[2] })
-                    if (listenWie[l] === 'buch') S.buecher.push({ id: neueId('b'), name: l, farbe: FARBEN[5], besitzer: S.ich, quelle: 'eigen', herkunft: `Liste aus ${QN[art]}`, freigaben: [] })
-                  }
-                  S.probe.leer = false
-                  changed()
-                  setSchritt('fertig')
-                }
-              }, 250)
-            }}
-          >
-            {modus === 'umziehen' ? 'Umziehen' : 'Mitlesen'}
-          </button>
-        </Knoepfe>
-      </Dialog>
-    )
-
-  if (schritt === 'holen')
-    return (
-      <Dialog title="Hole Kontakte" onClose={zu}>
-        <div className="h-2 overflow-hidden rounded-full bg-ink-800"><div className="h-full bg-accent-500 transition-all" style={{ width: `${fortschritt}%` }} /></div>
-        <p className="mt-2 text-xs text-mist-500">{Math.round((zahl * fortschritt) / 100)} von {zahl}</p>
-      </Dialog>
-    )
-
-  return (
-    <Dialog title={modus === 'umziehen' ? 'Umgezogen' : 'Verbunden'} onClose={zu}>
-      <div className="space-y-3 text-sm">
-        <p className="text-mist-200">{zahl} Kontakte liegen jetzt in „{name}“. <span className="text-mist-500">(Die Attrappe legt keine Beispielkontakte dazu.)</span></p>
-        {modus === 'umziehen' ? (
-          <div className="rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-3 text-mist-200">
-            <p className="font-semibold">Jetzt noch auf dem Handy</p>
-            <p className="mt-1 text-xs">1. Unter „Auf iPhone und Co“ das Adressbuch aufs Handy holen. 2. Auf dem iPhone: Einstellungen › [dein Name] › iCloud › Kontakte ausschalten. Danach steht jeder Kontakt nur noch einmal da.</p>
-          </div>
-        ) : (
-          <p className="text-mist-400">Auf dem Handy bleibt alles, wie es ist. „{name}“ steht in nexfolk unter „Mitgelesen“.</p>
-        )}
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button>
-      </Knoepfe>
-    </Dialog>
-  )
-}
-
-function VcardLaden({ zu }: { zu: () => void }) {
-  const ziele = schreibbareBuecher()
-  const [ziel, setZiel] = useState(ziele[0]?.id ?? '')
-  const [geladen, setGeladen] = useState(false)
-  return (
-    <Dialog title="vCard-Datei laden" onClose={zu} medium>
-      <div className="space-y-4 text-sm">
-        <button type="button" onClick={() => setGeladen(true)} className="w-full rounded-[12px] border border-dashed border-ink-600 px-4 py-6 text-center text-mist-400 hover:border-accent-500">
-          Datei hierher ziehen oder auswählen<span className="block text-xs">.vcf, auch mit vielen Kontakten</span>
-        </button>
-        {geladen && (
-          <div className="rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
-            <p className="font-semibold text-mist-100">alte-kontakte.vcf</p>
-            <p className="text-xs text-mist-500">58 Kontakte. 6 davon gibt es schon (gleiche Nummer oder Mail), die kommen unter „Doppelte“. Gruppen aus der Datei werden Etiketten.</p>
-          </div>
-        )}
-        <Feld label="In welches Adressbuch">
-          <select className="nn-field" value={ziel} onChange={(e) => setZiel(e.target.value)}>
-            {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        </Feld>
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button type="button" className="nn-btn nn-btn-accent" disabled={!geladen} onClick={() => { zu(); notiz(`Attrappe: 52 Kontakte in „${buch(ziel)?.name}“ geladen, 6 unter „Doppelte“.`) }}>Laden</button>
-      </Knoepfe>
-    </Dialog>
-  )
-}
-export const vcardDialog = () => oeffnen((zu) => <VcardLaden zu={zu} />)
-export const quelleDialog = (art: 'icloud' | 'google' | 'carddav') => oeffnen((zu) => <QuelleVerbinden art={art} zu={zu} />)
+import { quelleDialog as QuelleNeu, vcardDialog as VcardNeu } from './quellen'
 
 // ---- Share an address book (as nexfolk' share dialog: invite, right, owner) ---------------------------------------------
 

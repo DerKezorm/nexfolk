@@ -8,6 +8,7 @@ import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zu
 import { notiz } from './host'
 import {
   standardSetzen, buch, changed, meineBuecher, quellName, recht, S, schreibbareBuecher, useFolk, vorname, zaehle } from './store'
+import { sichern } from './quellen'
 import { BuchMark } from './ui'
 
 const ZEILE = 'flex flex-wrap items-center gap-3 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3 text-sm'
@@ -210,16 +211,17 @@ export function MoveArea() {
     <div className="space-y-6">
       <Card icon={Download} title="Sichern" text="Als vCard-Datei, die jedes Adressbuch-Programm lesen kann. Was nur in nexfolk lebt, geht nicht mit in die Datei.">
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => notiz('Attrappe: nexfolk-kontakte.zip würde jetzt geladen.')}>Alle als ZIP</button>
-          {meineBuecher().map((b) => <button key={b.id} type="button" className="nn-btn nn-btn-ghost" onClick={() => notiz(`Attrappe: ${b.name}.vcf würde jetzt geladen.`)}>{b.name}.vcf</button>)}
+          <button type="button" className="nn-btn nn-btn-ghost" disabled={!meineBuecher().length} onClick={() => sichern()}>Alle in einer Datei</button>
+          {meineBuecher().map((b) => <button key={b.id} type="button" className="nn-btn nn-btn-ghost" onClick={() => sichern(b.id)}>{b.name}.vcf</button>)}
         </div>
       </Card>
-      <Card icon={FileUp} title="Laden" text="Eine .vcf-Datei in ein Adressbuch laden. Doppelte kommen unter „Doppelte“, Gruppen aus der Datei werden Etiketten.">
+      <Card icon={FileUp} title="Laden" text="Eine .vcf-Datei in ein Adressbuch laden. Gruppen aus der Datei werden Etiketten.">
         <button type="button" className="nn-btn nn-btn-ghost w-fit" onClick={vcardDialog}>vCard-Datei laden</button>
       </Card>
       <Card icon={ArrowLeftRight} title="Umziehen und zurück" text="Einmal aus iCloud oder Google holen, später Neues nachholen oder alles zurückschicken. In iCloud und Google wird nie etwas gelöscht.">
         <div className="flex flex-wrap gap-2">
           <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('icloud')}>Aus iCloud umziehen</button>
+          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('carddav')}>Von einem CardDAV-Server umziehen</button>
           <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('google')}>Aus Google umziehen</button>
           {qs.map((q) => <button key={q.id} type="button" className="nn-btn nn-btn-ghost" onClick={() => zurueckDialog(q.id)}>Zurück nach {QN[q.art]}</button>)}
         </div>

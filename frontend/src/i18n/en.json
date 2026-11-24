@@ -276,6 +276,10 @@
     "setup_invalid": "nexfolk does not know this code.",
     "setup_used": "This code was used already.",
     "sign_in_required": "Sign in first.",
+    "source_book_missing": "This address book is not there any more.",
+    "source_not_carddav": "nexfolk found no address books at this address.",
+    "source_refused": "The server refused the name or the password. iCloud needs an app-specific password.",
+    "source_unreachable": "The server could not be reached.",
     "storage_full": "The data folder is full. Nothing was saved; free some space and try again.",
     "too_large": "The file is larger than allowed ({{max_mb}} MB).",
     "too_many_attempts": "Too many attempts. Wait a moment, then try again.",
@@ -287,6 +291,7 @@
     "totp_not_enabled": "The second factor is not on.",
     "unknown_language": "nexfolk does not have this language.",
     "use_disable": "Turn your own second factor off on your account page.",
+    "vcard_empty": "The file holds no contacts.",
     "wrong_credentials": "Email or password is wrong.",
     "wrong_password": "The password is wrong."
   },

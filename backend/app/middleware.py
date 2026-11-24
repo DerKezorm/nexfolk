@@ -173,18 +173,12 @@ MAX_BODY = 16 * 1024 * 1024
 #: Features with uploads add their paths here.
 LARGE_BODIES: dict[str, int] = {
     "/api/backups/upload": 64 * 1024**3,
-    # Attachments (NOTES-10): the operator may allow up to 100,000 MB per file.
-    "/api/attachments": 100_000 * 1024**2 + 1024**2,
-    # The vault (NOTES-16): an encrypted attachment or part of a lock, and a whole note saved encrypted as base64.
-    "/api/vault/stage": 100_000 * 1024**2 + 1024**2,
-    "/api/vault/attachments": 100_000 * 1024**2 + 1024**2,
-    "/api/vault/save": 32 * 1024**2,
+    # A vCard file with photos (``routers/sources.py`` keeps to ``services/sources.MAX_IMPORT_BYTES``).
+    "/api/import/vcard": 64 * 1024**2,
 }
 #: The same for paths with an id in them: an upload through the API for programs (NOTES-25 AC-21) has the operator's
 #: limit per file, checked by the route; this is the ceiling.
-LARGE_BODY_PATTERNS: tuple[tuple[re.Pattern[str], int], ...] = (
-    (re.compile(r"^/api/v1/notes/[^/]{1,36}/attachments$"), 100_000 * 1024**2 + 1024**2),
-)
+LARGE_BODY_PATTERNS: tuple[tuple[re.Pattern[str], int], ...] = ()
 
 
 def body_limit(path: str) -> int:
