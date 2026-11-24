@@ -1,0 +1,270 @@
+"""Birthdays and anniversaries: the days coming up, the calendar feed (for nextime or any calendar app), and the
+reminder by mail.
+
+The feed is a private address with a random token, like the shared calendars of iCloud: whoever has it reads the
+birthdays of the account's books, nothing else. It holds every day of last year, this year and next year as single
+all-day events, so the title can carry the age ("Ruth Hollis (80)"); a calendar that keeps polling stays current.
+"""
+
+from __future__ import annotations
+
+import logging
+import secrets
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from email.message import EmailMessage
+from email.utils import formataddr
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models import Account
+from . import folk, mailer
+
+logger = logging.getLogger("nexfolk.birthdays")
+
+DEFAULTS: dict[str, Any] = {
+    "day": True,
+    "week": True,
+    "round": True,
+    "anniversaries": True,
+    "hour": "08:00",
+    "mail": False,
+}
+ROUND = {18, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95, 100}
+
+
+@dataclass
+class Occasion:
+    day: date
+    contact_id: str
+    name: str
+    kind: str
+    #: The age (or the years of an anniversary) on that day; ``None`` without a year.
+    years: int | None
+
+
+def _prefs(account: Account) -> dict[str, Any]:
+    return account.preferences if isinstance(account.preferences, dict) else {}
+
+
+def reminders_of(account: Account) -> dict[str, Any]:
+    return {**DEFAULTS, **(_prefs(account).get("reminders") or {})}
+
+
+def _parse(value: str) -> tuple[int | None, int, int] | None:
+    try:
+        if value.startswith("--"):
+            month, day = int(value[2:4]), int(value[5:7])
+            return None, month, day
+        return int(value[:4]), int(value[5:7]), int(value[8:10])
+    except (ValueError, IndexError):
+        return None
+
+
+def _on(year: int, month: int, day: int) -> date:
+    try:
+        return date(year, month, day)
+    except ValueError:  # 29 February in a year without it: the 28th
+        return date(year, month, 28)
+
+
+def occasions(db: Session, account: Account, start: date, end: date, anniversaries: bool = True) -> list[Occasion]:
+    """Birthdays (and anniversaries) between ``start`` and ``end``, both included, of every book the account sees."""
+    books = [book.id for book, _ in folk.visible_books(db, account)]
+    out: list[Occasion] = []
+    for contact in folk.contacts_out(db, account, books):
+        fields = contact["fields"]
+        name = " ".join(p for p in (fields["given"], fields["family"]) if p) or fields["org"] or fields["nickname"]
+        dates = [("Geburtstag", fields.get("birthday") or "")]
+        if anniversaries:
+            dates += [(item["kind"] or "Jahrestag", item["date"]) for item in contact["anniversaries"]]
+        for kind, value in dates:
+            parsed = _parse(value)
+            if parsed is None:
+                continue
+            born, month, day = parsed
+            for year in range(start.year, end.year + 1):
+                when = _on(year, month, day)
+                if start <= when <= end:
+                    years = year - born if born and year >= born else None
+                    out.append(Occasion(when, contact["id"], name, kind, years))
+    return sorted(out, key=lambda o: (o.day, o.name.casefold()))
+
+
+# ---- The feed ----
+
+
+def feed_of(account: Account) -> dict[str, Any]:
+    return dict(_prefs(account).get("birthday_feed") or {})
+
+
+def set_feed(db: Session, account: Account, on: bool, age: bool = True) -> dict[str, Any]:
+    row = db.get(Account, account.id)
+    assert row is not None
+    prefs = dict(_prefs(row))
+    if on:
+        current = dict(prefs.get("birthday_feed") or {})
+        prefs["birthday_feed"] = {"token": current.get("token") or secrets.token_urlsafe(24), "age": age}
+    else:
+        prefs.pop("birthday_feed", None)
+    row.preferences = prefs
+    db.commit()
+    return feed_of(row)
+
+
+def renew_feed(db: Session, account: Account) -> dict[str, Any]:
+    row = db.get(Account, account.id)
+    assert row is not None
+    prefs = dict(_prefs(row))
+    current = dict(prefs.get("birthday_feed") or {"age": True})
+    current["token"] = secrets.token_urlsafe(24)
+    prefs["birthday_feed"] = current
+    row.preferences = prefs
+    db.commit()
+    return current
+
+
+def account_of_feed(db: Session, token: str) -> Account | None:
+    if not token or len(token) < 20:
+        return None
+    for account in db.scalars(select(Account).where(Account.deleted_at.is_(None), Account.blocked_at.is_(None))):
+        feed = feed_of(account)
+        if feed.get("token") and secrets.compare_digest(str(feed["token"]), token):
+            return account
+    return None
+
+
+def _escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def ics(db: Session, account: Account, today: date) -> str:
+    feed = feed_of(account)
+    with_age = bool(feed.get("age", True))
+    start, end = date(today.year - 1, 1, 1), date(today.year + 1, 12, 31)
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//nexfolk//birthdays//EN",
+        "CALSCALE:GREGORIAN",
+        "X-WR-CALNAME:Geburtstage",
+        "X-PUBLISHED-TTL:PT6H",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+    ]
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    for occasion in occasions(db, account, start, end):
+        title = occasion.name if occasion.kind == "Geburtstag" else f"{occasion.name}: {occasion.kind}"
+        if with_age and occasion.years is not None:
+            title += f" ({occasion.years})"
+        kind = "birthday" if occasion.kind == "Geburtstag" else "anniversary"
+        uid = f"{occasion.contact_id}-{kind}-{_escape(occasion.kind)}-{occasion.day.year}@nexfolk"
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:{uid}",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART;VALUE=DATE:{occasion.day:%Y%m%d}",
+            f"DTEND;VALUE=DATE:{occasion.day + timedelta(days=1):%Y%m%d}",
+            f"SUMMARY:{_escape(title)}",
+            "TRANSP:TRANSPARENT",
+            "END:VEVENT",
+        ]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
+
+
+# ---- Reminders by mail ----
+
+WORDS = {
+    "de": {
+        "subject": "Geburtstage: {names}",
+        "today": "Heute",
+        "week": "In einer Woche",
+        "round": "In zwei Wochen, rund",
+        "turns": "wird {years}",
+        "footer": "nexfolk erinnert dich, weil du es unter Einstellungen, Erinnerungen so gewählt hast.",
+    },
+    "en": {
+        "subject": "Birthdays: {names}",
+        "today": "Today",
+        "week": "In a week",
+        "round": "In two weeks, a round one",
+        "turns": "turns {years}",
+        "footer": "nexfolk reminds you because you chose so under Settings, Reminders.",
+    },
+}
+
+
+def due(db: Session, account: Account, today: date) -> list[tuple[str, list[Occasion]]]:
+    prefs = reminders_of(account)
+    groups: list[tuple[str, list[Occasion]]] = []
+    anniversaries = bool(prefs["anniversaries"])
+    if prefs["day"]:
+        groups.append(("today", occasions(db, account, today, today, anniversaries)))
+    if prefs["week"]:
+        day = today + timedelta(days=7)
+        groups.append(("week", occasions(db, account, day, day, anniversaries)))
+    if prefs["round"]:
+        day = today + timedelta(days=14)
+        groups.append(("round", [o for o in occasions(db, account, day, day, False) if o.years in ROUND]))
+    return [(key, items) for key, items in groups if items]
+
+
+def send_due(db: Session, now: datetime) -> int:
+    """Every account whose hour has come and that wants mail gets one mail with what is due today. Once a day."""
+    if not mailer.configured(db):
+        return 0
+    sent = 0
+    today = now.date()
+    for account in db.scalars(select(Account).where(Account.deleted_at.is_(None), Account.blocked_at.is_(None))):
+        prefs = reminders_of(account)
+        if not prefs["mail"] or not account.email or _prefs(account).get("reminders_sent") == today.isoformat():
+            continue
+        if now.strftime("%H:%M") < str(prefs["hour"]):
+            continue
+        groups = due(db, account, today)
+        language = mailer.language_for(db, account)
+        words = WORDS.get(language, WORDS["en"])
+        if groups:
+            body = []
+            for key, items in groups:
+                body.append(words[key])
+                for o in items:
+                    turns = f" ({words['turns'].format(years=o.years)})" if o.years is not None else ""
+                    what = "" if o.kind == "Geburtstag" else f", {o.kind}"
+                    body.append(f"  {o.name}{what}{turns}")
+                body.append("")
+            body.append(words["footer"])
+            message = EmailMessage()
+            message["To"] = formataddr(("", account.email))
+            names = ", ".join(dict.fromkeys(o.name for _, items in groups for o in items))
+            message["Subject"] = words["subject"].format(names=names)[:200]
+            message.set_content("\n".join(body))
+            try:
+                mailer._send(db, message)
+                sent += 1
+            except Exception as exc:  # noqa: BLE001 (a mail server that fails must not stop the others)
+                logger.warning("Birthday mail not sent name=%s (%s)", account.name, type(exc).__name__)
+                continue
+        row = db.get(Account, account.id)
+        if row is not None:
+            prefs_all = dict(_prefs(row))
+            prefs_all["reminders_sent"] = today.isoformat()
+            row.preferences = prefs_all
+            db.commit()
+    return sent
+
+
+def install() -> None:
+    from . import cleanup
+
+    def job() -> None:
+        from ..db import SessionLocal
+
+        with SessionLocal() as db:
+            count = send_due(db, datetime.now().astimezone())
+        if count:
+            logger.info("Birthday mails sent count=%s", count)
+
+    cleanup.register("birthday-mails", job, every=900)

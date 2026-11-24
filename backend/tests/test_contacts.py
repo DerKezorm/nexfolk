@@ -211,11 +211,28 @@ def test_duplicates_are_found_merged_or_dismissed(client: TestClient, operator: 
     with new_client(nora) as other:
         shared = _book(other, "Familie")
         other.put(f"/api/books/{shared}/shares/{operator.id}", json={"right": "write"})
-        theirs = _contact(other, shared, {"given": "Ruth", "family": "Hollis", "phones": [{"kind": "mobile", "value": "+49 151 2345 6789"}],
-                                          "addresses": [{"kind": "home", "street": "Lindenweg 4", "postcode": "34117", "city": "Kassel"}]})
-    mine = _contact(client, own, {"given": "Ruth", "family": "Hollis", "phones": [{"kind": "mobile", "value": "0151 23456789"}],
-                                  "emails": [{"kind": "home", "value": "ruth@example.org"}], "birthday": "1946-12-12"},
-                    personal={"favorite": True, "labels": [], "ideas": [{"text": "Fotobuch"}]})
+        theirs = _contact(
+            other,
+            shared,
+            {
+                "given": "Ruth",
+                "family": "Hollis",
+                "phones": [{"kind": "mobile", "value": "+49 151 2345 6789"}],
+                "addresses": [{"kind": "home", "street": "Lindenweg 4", "postcode": "34117", "city": "Kassel"}],
+            },
+        )
+    mine = _contact(
+        client,
+        own,
+        {
+            "given": "Ruth",
+            "family": "Hollis",
+            "phones": [{"kind": "mobile", "value": "0151 23456789"}],
+            "emails": [{"kind": "home", "value": "ruth@example.org"}],
+            "birthday": "1946-12-12",
+        },
+        personal={"favorite": True, "labels": [], "ideas": [{"text": "Fotobuch"}]},
+    )
     other_contact = _contact(client, own, {"given": "Tom", "phones": [{"kind": "work", "value": "0561 1"}]})
     pairs = client.get("/api/folk").json()["duplicates"]
     assert len(pairs) == 1 and {pairs[0]["a"], pairs[0]["b"]} == {mine["id"], theirs["id"]}

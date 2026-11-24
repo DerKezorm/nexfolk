@@ -8,8 +8,8 @@ keeps for itself (favourite, labels, gift ideas) nobody else ever sees. Deleted 
 from __future__ import annotations
 
 import hashlib
-import re
 import logging
+import re
 from dataclasses import fields as dataclass_fields
 from datetime import timedelta
 from typing import Any
@@ -857,7 +857,9 @@ def dismiss(db: Session, account: Account, first: str, second: str) -> None:
     a, b = _pair(first, second)
     exists = db.scalar(
         select(DuplicateDismissal).where(
-            DuplicateDismissal.account_id == account.id, DuplicateDismissal.first_id == a, DuplicateDismissal.second_id == b
+            DuplicateDismissal.account_id == account.id,
+            DuplicateDismissal.first_id == a,
+            DuplicateDismissal.second_id == b,
         )
     )
     if exists is None:

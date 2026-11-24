@@ -1,6 +1,11 @@
 /** nexfolk's areas of the settings, in nexfolk' cards (`Card`, `Toggle`, `Select`). */
 import { ArrowLeftRight, Bell, BookUser, Cloud, Download, FileUp, Inbox, Plug, Share2, Undo2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+
+import { api } from '../api/client'
+import { copyText } from '../lib/copy'
+import { problemText } from '../lib/errors'
 
 import { Card, Select, Toggle } from '../pages/settings/ui'
 import { KONTEN } from './data'
@@ -145,36 +150,58 @@ export { DevicesArea } from './geraete'
 
 // ---- Connections (cards before the keys) --------------------------------------------------------------------------------------
 
+type Erinnern = { day: boolean; week: boolean; round: boolean; anniversaries: boolean; hour: string; mail: boolean }
+type Abo = { on: boolean; age: boolean; url: string }
+const erinnernApi = {
+  lesen: () => api<{ reminders: Erinnern; feed: Abo; mail: boolean }>('/api/folk/reminders'),
+  setzen: (body: Erinnern) => api<{ reminders: Erinnern; feed: Abo; mail: boolean }>('/api/folk/reminders', { method: 'PUT', body }),
+  abo: (on: boolean, age: boolean) => api<Abo>('/api/folk/feed', { method: 'PUT', body: { on, age } }),
+  neu: () => api<Abo>('/api/folk/feed/renew', { method: 'POST' }),
+}
+
+function useErinnern() {
+  const [stand, setStand] = useState<{ reminders: Erinnern; feed: Abo; mail: boolean } | null>(null)
+  useEffect(() => {
+    erinnernApi.lesen().then(setStand).catch((e) => notiz(problemText(e)))
+  }, [])
+  return [stand, setStand] as const
+}
+
+function Geburtstagskalender() {
+  const [stand, setStand] = useErinnern()
+  const [kopiert, setKopiert] = useState(false)
+  if (!stand) return null
+  const abo = stand.feed
+  const setzen = (neu: Promise<Abo>) => neu.then((feed) => setStand({ ...stand, feed })).catch((e) => notiz(problemText(e)))
+  return (
+    <>
+      <Toggle label="Geburtstage als Kalender-Abo" hint="Eine geheime Adresse, die nextime oder jede andere Kalender-App abonniert." checked={abo.on} onChange={(an) => setzen(erinnernApi.abo(an, abo.age))} />
+      {abo.on && (
+        <>
+          <Toggle label="Alter im Titel" hint="„Ruth Hollis (80)“" checked={abo.age} onChange={(an) => setzen(erinnernApi.abo(true, an))} />
+          <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-ink-700 bg-ink-900 px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1 font-mono text-xs break-all text-mist-200">{abo.url}</span>
+            <button type="button" className="nn-btn nn-btn-ghost h-8 px-2.5 text-xs" onClick={() => void copyText(abo.url).then(setKopiert)}>{kopiert ? 'Kopiert' : 'Kopieren'}</button>
+            <button type="button" className="nn-btn nn-btn-ghost h-8 px-2.5 text-xs" onClick={() => setzen(erinnernApi.neu())}>Neue Adresse</button>
+          </div>
+          <p className="text-xs text-mist-500">In nextime: Kalender hinzufügen › Abonnieren, diese Adresse eintragen. Wer die Adresse kennt, sieht die Geburtstage; „Neue Adresse“ macht die alte ungültig. Es kommen alle Adressbücher, die du siehst, mit Jahrestagen.</p>
+        </>
+      )}
+    </>
+  )
+}
+
 export function ConnectionCards() {
   useFolk()
-  const v = S.verbindungen
-  const knopf = (app: 'nextime' | 'nextasks' | 'nexpaper' | 'nexdiary') => (
-    <button type="button" className={v[app].an ? 'nn-btn-quiet text-[13px] text-bad-500' : 'nn-btn nn-btn-ghost h-9 px-3'} onClick={() => { v[app].an = !v[app].an; changed(); notiz(v[app].an ? `Mit ${app} verbunden. (In der Attrappe ohne Schlüssel.)` : `${app} getrennt.`) }}>
-      {v[app].an ? 'Trennen' : 'Verbinden'}
-    </button>
-  )
   return (
     <div className="space-y-6">
-      <Card icon={Plug} title="nextime" text="Geburtstage und Jahrestage als eigener Kalender „Geburtstage“. So stehen sie auch im Kalender auf dem Handy.">
-        {v.nextime.an ? (
-          <>
-            <Toggle label="Alter im Titel" hint="„Ruth Hollis (80)“" checked={v.nextime.alter} onChange={(an) => { v.nextime.alter = an; changed() }} />
-            <div className="flex flex-wrap gap-1.5">
-              {meineBuecher().map((b) => {
-                const an = v.nextime.buecher.includes(b.id)
-                return <button key={b.id} type="button" aria-pressed={an} onClick={() => { v.nextime.buecher = an ? v.nextime.buecher.filter((x) => x !== b.id) : [...v.nextime.buecher, b.id]; changed() }} className={'rounded-md px-2 py-[3px] text-[12.5px] ' + (an ? 'nn-chosen font-semibold' : 'bg-ink-800 text-mist-300')}>{b.name}</button>
-              })}
-            </div>
-          </>
-        ) : null}
-        {knopf('nextime')}
+      <Card icon={Plug} title="nextime" text="Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.">
+        <Geburtstagskalender />
       </Card>
       <Card icon={Plug} title="nexmail" text="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte ein CardDAV-Adressbuch verbinden, mit einem Gerätepasswort.">
         <Link to="/settings/devices" className="nn-btn nn-btn-ghost inline-flex w-fit">Gerätepasswort für nexmail anlegen</Link>
       </Card>
-      <Card icon={Plug} title="nextasks" text="Kontakte an Aufgaben hängen. „Klempner anrufen“ zeigt dann Nummer und Adresse.">{knopf('nextasks')}</Card>
-      <Card icon={Plug} title="nexpaper" text="Absender von Dokumenten mit Kontakten verbinden. Der Kontakt zeigt dann seine Rechnungen und Verträge.">{knopf('nexpaper')}</Card>
-      <Card icon={Plug} title="nexdiary" text="Personen im Tagebuch erwähnen. Der Kontakt zeigt keine Tage, das Tagebuch bleibt privat.">{knopf('nexdiary')}</Card>
+      <Card icon={Plug} title="nextasks, nexpaper, nexdiary" text="Kontakte an Aufgaben hängen, Absender von Dokumenten verbinden, Personen im Tagebuch erwähnen: kommt mit einer eigenen Runde, wenn die nex-Apps untereinander verbunden werden.">{null}</Card>
     </div>
   )
 }
@@ -182,21 +209,24 @@ export function ConnectionCards() {
 // ---- Reminders -------------------------------------------------------------------------------------------------------------------
 
 export function RemindersArea() {
-  useFolk()
-  const e = S.erinnern
-  const t = (k: keyof typeof e, label: string, hint?: string) => <Toggle label={label} hint={hint} checked={Boolean(e[k])} onChange={(an) => { (e as Record<string, unknown>)[k] = an; changed() }} />
+  const [stand, setStand] = useErinnern()
+  if (!stand) return null
+  const e = stand.reminders
+  const setzen = (patch: Partial<Erinnern>) =>
+    erinnernApi.setzen({ ...e, ...patch }).then(setStand).catch((err) => notiz(problemText(err)))
+  const t = (k: 'day' | 'week' | 'round' | 'anniversaries', label: string, hint?: string) => <Toggle label={label} hint={hint} checked={e[k]} onChange={(an) => void setzen({ [k]: an })} />
   return (
     <div className="space-y-6">
       <Card icon={Bell} title="Geburtstage" text="Aus allen Adressbüchern, die du siehst.">
-        {t('tag', 'Am Tag selbst', `um ${e.uhr}`)}
-        {t('woche', 'Eine Woche vorher', 'Zeit für ein Geschenk')}
-        {t('rund', 'Runde Geburtstage zwei Wochen vorher', '30, 40, 50 und so weiter, dazu der 18.')}
-        {t('tageAuch', 'Jahrestage genauso')}
-        <Select label="Uhrzeit" value={e.uhr} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(v) => { e.uhr = v; changed() }} />
+        {t('day', 'Am Tag selbst', `ab ${e.hour}`)}
+        {t('week', 'Eine Woche vorher', 'Zeit für ein Geschenk')}
+        {t('round', 'Runde Geburtstage zwei Wochen vorher', '30, 40, 50 und so weiter, dazu der 18.')}
+        {t('anniversaries', 'Jahrestage genauso')}
+        <Select label="Uhrzeit" value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(v) => void setzen({ hour: v })} />
       </Card>
-      <Card icon={Bell} title="Wie" text="Ist der Geburtstagskalender in nextime verbunden, erinnert auch dein Kalender. Dann reicht hier eines von beiden.">
-        {t('browser', 'Mitteilung im Browser und in der installierten Web-App')}
-        {t('mail', 'Mail', KONTEN[S.ich].mail)}
+      <Card icon={Bell} title="Wie" text="Ist der Geburtstagskalender abonniert (Verbindungen, nextime), erinnert auch dein Kalender. Dann reicht hier eines von beiden.">
+        <Toggle label="Mail" hint={stand.mail ? 'An die Adresse deines Kontos, einmal am Tag' : 'Dein Konto hat noch keine Mailadresse (Profil).'} checked={e.mail} onChange={(an) => void setzen({ mail: an })} />
+        <p className="text-xs text-mist-500">Mitteilungen im Browser kommen in einer späteren Runde.</p>
       </Card>
     </div>
   )

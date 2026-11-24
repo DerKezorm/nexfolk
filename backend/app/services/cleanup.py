@@ -23,7 +23,7 @@ logger = logging.getLogger("nexfolk.cleanup")
 #: How often a job runs unless it asks for less.
 INTERVAL_SECONDS = 6 * 3600
 #: How often the round looks which jobs are due.
-TICK_SECONDS = 3600
+TICK_SECONDS = 300
 
 #: Jobs of the features (the trash, the history), each called with nothing and expected to open its own session.
 _jobs: list[tuple[str, Callable[[], None]]] = []

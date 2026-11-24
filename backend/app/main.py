@@ -32,6 +32,7 @@ from .routers import settings as settings_router
 from .routers import totp as totp_router
 from .security import HashingBusy, purge_sessions
 from .services import accounts, backups, cleanup, locales, logs, mounts, oidc_store, settings_service, totp
+from .services import birthdays as birthdays_service
 from .services import folk as folk_service
 from .vendor import nexoidc
 
@@ -199,6 +200,7 @@ for module in ROUTERS + FEATURE_ROUTERS:
     app.include_router(module.router)
 
 folk_service.install()
+birthdays_service.install()
 
 # The shared sign-in module learns who it runs in before the first request (vendor/nexoidc).
 oidc_store.configure()

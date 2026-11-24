@@ -8,11 +8,13 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, Response
+from fastapi import APIRouter, Header, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..deps import Account, DbSession
-from ..services import folk
+from ..errors import error
+from ..models import Account as AccountRow
+from ..services import birthdays, folk, settings_service
 
 router = APIRouter(prefix="/api", tags=["contacts"])
 
@@ -333,3 +335,73 @@ def merge(payload: MergeIn, account: Account, db: DbSession) -> dict[str, Any]:
 @router.post("/duplicates/dismiss", status_code=204, summary="Two contacts are two people: not offered again")
 def dismiss(payload: PairIn, account: Account, db: DbSession) -> None:
     folk.dismiss(db, account, payload.a, payload.b)
+
+
+class RemindersIn(Strict):
+    day: bool = True
+    week: bool = True
+    round: bool = True
+    anniversaries: bool = True
+    hour: Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")] = "08:00"
+    mail: bool = False
+
+
+class FeedIn(Strict):
+    on: bool
+    age: bool = True
+
+
+def _feed_out(request: Request, db: Any, account: Any) -> dict[str, Any]:
+    feed = birthdays.feed_of(account)
+    if not feed.get("token"):
+        return {"on": False, "age": True, "url": ""}
+    base = settings_service.public_url(db) or str(request.base_url).rstrip("/")
+    return {"on": True, "age": bool(feed.get("age", True)), "url": f"{base}/api/birthdays/{feed['token']}.ics"}
+
+
+@router.get("/folk/reminders", summary="How the account is reminded of birthdays, and its calendar feed")
+def reminders(request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    return {
+        "reminders": birthdays.reminders_of(account),
+        "feed": _feed_out(request, db, account),
+        "mail": bool(account.email),
+    }
+
+
+@router.put("/folk/reminders", summary="Change how the account is reminded of birthdays")
+def set_reminders(payload: RemindersIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    row = db.get(AccountRow, account.id)
+    assert row is not None
+    prefs = dict(row.preferences) if isinstance(row.preferences, dict) else {}
+    prefs["reminders"] = payload.model_dump()
+    row.preferences = prefs
+    db.commit()
+    return reminders(request, row, db)
+
+
+@router.put("/folk/feed", summary="The calendar feed of the birthdays on or off")
+def set_feed(payload: FeedIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    birthdays.set_feed(db, account, payload.on, payload.age)
+    row = db.get(AccountRow, account.id)
+    return _feed_out(request, db, row)
+
+
+@router.post("/folk/feed/renew", summary="A new address for the calendar feed; the old one stops working")
+def renew_feed(request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    birthdays.renew_feed(db, account)
+    row = db.get(AccountRow, account.id)
+    return _feed_out(request, db, row)
+
+
+@router.get("/birthdays/{token}.ics", summary="The birthdays as a calendar to subscribe to (the address is the key)")
+def feed(token: str, db: DbSession) -> Response:
+    from datetime import datetime
+
+    account = birthdays.account_of_feed(db, token)
+    if account is None:
+        raise error("not_found", "Not found.", 404)
+    return Response(
+        birthdays.ics(db, account, datetime.now().astimezone().date()),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
