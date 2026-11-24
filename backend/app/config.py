@@ -108,6 +108,12 @@ class Settings(BaseSettings):
     #: The address book account (CardDAV) answers over HTTPS only, so a device password never crosses the network in
     #: the clear. For development and tests only: true lets it answer over plain HTTP too.
     dav_allow_http: bool = False
+    #: The certificate (PEM, with its chain, like a ``fullchain.pem``) and its private key (PEM) the profile for iPhone
+    #: and iPad is signed with: iOS then shows it as "Verified" with the certificate's name instead of "Not verified".
+    #: A web server's certificate of the public address will do (Let's Encrypt). Both read anew for every profile, so a
+    #: renewed certificate counts at once. Empty: the profile goes out unsigned.
+    profile_cert_file: str = ""
+    profile_key_file: str = ""
     #: The push relay the iOS app's notifications go through (NOTES-14 AC-6): it sees only what is encrypted for the
     #: device. Empty: nothing goes to iPhones and iPads.
     push_relay: str = "https://push.nexapps.dev"

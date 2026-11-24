@@ -152,7 +152,7 @@ def setup_profile(code: str, request: Request, db: DbSession) -> Response:
         books=books,
     )
     return Response(
-        content=body,
+        content=devices.sign_profile(body),
         media_type="application/x-apple-aspen-config",
         headers={"Content-Disposition": 'attachment; filename="nexfolk.mobileconfig"', "Cache-Control": "no-store"},
     )

@@ -260,3 +260,32 @@ def mobileconfig(
 </plist>
 """
     return text.encode("utf-8")
+
+
+def sign_profile(body: bytes) -> bytes:
+    """The profile signed (CMS, DER) with the operator's certificate, when one is set; else as it is. A certificate
+    that cannot be read leaves the profile unsigned and says so in the log, the setup goes on."""
+    import logging
+    from pathlib import Path
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.serialization import pkcs7
+
+    from ..config import get_settings
+
+    settings = get_settings()
+    if not settings.profile_cert_file or not settings.profile_key_file:
+        return body
+    try:
+        chain = x509.load_pem_x509_certificates(Path(settings.profile_cert_file).read_bytes())
+        key = serialization.load_pem_private_key(Path(settings.profile_key_file).read_bytes(), password=None)
+        builder = pkcs7.PKCS7SignatureBuilder().set_data(body).add_signer(chain[0], key, hashes.SHA256())  # type: ignore[arg-type]
+        for extra in chain[1:]:
+            builder = builder.add_certificate(extra)
+        return builder.sign(serialization.Encoding.DER, [pkcs7.PKCS7Options.Binary])
+    except (OSError, ValueError, TypeError) as exc:
+        logging.getLogger("nexfolk.devices").warning(
+            "Profile left unsigned: the certificate could not be used (%s)", type(exc).__name__
+        )
+        return body

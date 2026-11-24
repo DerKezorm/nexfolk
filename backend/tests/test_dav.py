@@ -190,3 +190,65 @@ def test_cards_made_on_a_phone_are_sorted_in(client: TestClient, operator: Accou
     assert client.get("/api/folk").json()["contacts"][0]["from_device"] == ""
     with SessionLocal() as db:
         assert db.get(Contact, ida["id"]).resource == "ida.vcf"
+
+
+def _certificate(tmp_path) -> tuple[str, str]:
+    """A made-up CA and a server certificate signed by it, as fullchain.pem and privkey.pem."""
+    from datetime import UTC, datetime, timedelta
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    now = datetime.now(UTC)
+    ca_key, key = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test CA")])
+    ca = (
+        x509.CertificateBuilder()
+        .subject_name(ca_name)
+        .issuer_name(ca_name)
+        .public_key(ca_key.public_key())
+        .serial_number(1)
+        .not_valid_before(now)
+        .not_valid_after(now + timedelta(days=1))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(ca_key, hashes.SHA256())
+    )
+    leaf = (
+        x509.CertificateBuilder()
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "contacts.example")]))
+        .issuer_name(ca_name)
+        .public_key(key.public_key())
+        .serial_number(2)
+        .not_valid_before(now)
+        .not_valid_after(now + timedelta(days=1))
+        .sign(ca_key, hashes.SHA256())
+    )
+    cert_file, key_file = tmp_path / "fullchain.pem", tmp_path / "privkey.pem"
+    cert_file.write_bytes(leaf.public_bytes(serialization.Encoding.PEM) + ca.public_bytes(serialization.Encoding.PEM))
+    key_file.write_bytes(
+        key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    )
+    return str(cert_file), str(key_file)
+
+
+def test_the_profile_is_signed_with_the_operators_certificate(
+    client: TestClient, operator: Account, monkeypatch, tmp_path
+) -> None:
+    from cryptography.hazmat.primitives.serialization import pkcs7
+
+    from app.config import get_settings
+
+    _book(client, "Familie")
+    cert_file, key_file = _certificate(tmp_path)
+    monkeypatch.setattr(get_settings(), "profile_cert_file", cert_file)
+    monkeypatch.setattr(get_settings(), "profile_key_file", key_file)
+    signed = client.get(f"/api/device-setup/{_device(client)['code']}/profile").content
+    assert signed[:1] == b"\x30" and b"com.apple.carddav.account" in signed
+    names = [c.subject.rfc4514_string() for c in pkcs7.load_der_pkcs7_certificates(signed)]
+    assert "CN=contacts.example" in names and "CN=Test CA" in names
+    # A certificate that cannot be read: the profile goes out unsigned, the setup does not break.
+    monkeypatch.setattr(get_settings(), "profile_key_file", str(tmp_path / "missing.pem"))
+    plain = client.get(f"/api/device-setup/{_device(client)['code']}/profile").content
+    assert plain.startswith(b"<?xml")
