@@ -72,7 +72,7 @@ export type Kontakt = {
 
 export type Etikett = { id: string; name: string; farbe: string }
 
-export type Geraet = { id: string; name: string; art: 'iphone' | 'ipad' | 'mac' | 'android' | 'thunderbird' | 'outlook' | 'andere'; buecher: string[]; zuletzt: string; besitzer: KontoId }
+export type Geraet = { id: string; name: string; art: 'iphone' | 'ipad' | 'mac' | 'android' | 'thunderbird' | 'outlook' | 'andere'; buecher: string[]; zuletzt: string; besitzer: KontoId; alle?: boolean; programm?: string }
 export type QuelleKonto = { id: string; art: 'icloud' | 'google' | 'carddav'; konto: string; modus: 'umgezogen' | 'mitlesen'; buch: string; text: string; besitzer: KontoId; neu?: number }
 
 // The real app starts empty: everything below comes from the server (from stage 2 on).

@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from ..db import sort_key
 from ..errors import error
 from ..models import Account, utcnow
-from ..models_folk import RIGHT_WRITE, RIGHTS, AddressBook, BookShare, Contact, ContactPersonal, Label
+from ..models_folk import RIGHT_WRITE, RIGHTS, AddressBook, BookShare, CardChange, Contact, ContactPersonal, Label
 from . import vcard
 
 logger = logging.getLogger("nexfolk.contacts")
@@ -272,8 +272,10 @@ def _sort_name(fields: vcard.Fields) -> str:
     return sort_key(fields.org or fields.nickname)
 
 
-def _bump(book: AddressBook) -> None:
+def _changed(db: Session, book: AddressBook, resource: str, gone: bool = False) -> None:
+    """A card of the book changed (or left it): the book counts up, and the phones learn it at their next sync."""
     book.revision = (book.revision or 0) + 1
+    db.add(CardChange(book_id=book.id, revision=book.revision, resource=resource, gone=gone))
 
 
 def _personal(db: Session, account: Account, ids: list[str]) -> dict[str, ContactPersonal]:
@@ -392,7 +394,7 @@ def create_contact(db: Session, account: Account, book_id: str, data: dict[str, 
     db.add(contact)
     db.flush()
     _set_personal(db, account, contact.id, data.get("personal"))
-    _bump(book)
+    _changed(db, book, contact.resource)
     db.commit()
     return contact
 
@@ -433,7 +435,7 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
         contact.updated_by = account.id
         book = db.get(AddressBook, contact.book_id)
         if book is not None:
-            _bump(book)
+            _changed(db, book, contact.resource)
     if "personal" in data:
         _set_personal(db, account, contact.id, data["personal"])
     db.commit()
@@ -443,6 +445,7 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
 def _move(db: Session, account: Account, contact: Contact, target_id: str) -> None:
     source = writable(db, account, contact.book_id)
     target = writable(db, account, target_id)
+    old_resource = contact.resource
     if db.scalar(
         select(Contact.id).where(Contact.book_id == target.id, Contact.uid == contact.uid, Contact.id != contact.id)
     ):
@@ -455,8 +458,8 @@ def _move(db: Session, account: Account, contact: Contact, target_id: str) -> No
     contact.book_id = target.id
     contact.resource = contact.uid + ".vcf"
     contact.from_device = ""
-    _bump(source)
-    _bump(target)
+    _changed(db, source, old_resource, gone=True)
+    _changed(db, target, contact.resource)
 
 
 def move_contacts(db: Session, account: Account, ids: list[str], target_id: str) -> int:
@@ -564,7 +567,7 @@ def delete_contacts(db: Session, account: Account, ids: list[str]) -> int:
         contact.deleted_at, contact.deleted_by = now, account.id
         book = db.get(AddressBook, contact.book_id)
         if book is not None:
-            _bump(book)
+            _changed(db, book, contact.resource, gone=True)
         gone += 1
     db.commit()
     return gone
@@ -600,7 +603,7 @@ def restore(db: Session, account: Account, contact_id: str) -> Contact:
     contact.deleted_at = contact.deleted_by = None
     book = db.get(AddressBook, contact.book_id)
     if book is not None:
-        _bump(book)
+        _changed(db, book, contact.resource)
     db.commit()
     return contact
 
@@ -694,3 +697,100 @@ def install() -> None:
     content.register_counter(counter)
     content.on_purged(purged)
     cleanup.register("contacts-trash", expired)
+
+    def setups() -> None:
+        from ..db import SessionLocal
+        from . import devices
+
+        with SessionLocal() as db:
+            devices.forget_expired(db)
+
+    cleanup.register("device-setups", setups)
+
+
+# ---- What phones write (CardDAV) ----
+
+MAX_CARD_BYTES = 1024 * 1024
+
+
+def books_for_device(db: Session, account: Account, chosen: list[str] | None) -> list[tuple[AddressBook, str]]:
+    """The books a device gets: those the account sees, narrowed to the device's choice when it made one."""
+    books = visible_books(db, account)
+    if chosen is None:
+        return books
+    wanted = set(chosen)
+    return [(book, right) for book, right in books if book.id in wanted]
+
+
+def card_of(db: Session, book_id: str, resource: str) -> Contact | None:
+    return db.scalar(
+        select(Contact).where(Contact.book_id == book_id, Contact.resource == resource, Contact.deleted_at.is_(None))
+    )
+
+
+def put_card(
+    db: Session, account: Account, book: AddressBook, resource: str, text: str, device: str
+) -> tuple[Contact, bool]:
+    """A card as a phone sends it: kept as it is, the standard fields read out of it. Answers the contact and whether
+    it is new. A new card counts as made on that phone until somebody sorts it in ("Neu vom Handy")."""
+    lines, fields = vcard.parse(text)
+    birthday = fields.birthday
+    contact = card_of(db, book.id, resource)
+    created = contact is None
+    if contact is None:
+        uid = vcard.uid_of(lines)
+        if not uid:
+            uid = vcard.new_uid()
+            text = vcard.write(lines, fields, fields, uid)
+        contact = Contact(book_id=book.id, uid=uid[:255], resource=resource, from_device=device[:100], extra={})
+        db.add(contact)
+    old_extra = contact.extra if isinstance(contact.extra, dict) else {}
+    extra = dict(old_extra)
+    # A birthday without its year from the phone (Apple's way) lies beside the card; one with its year replaces it.
+    if birthday.startswith("--"):
+        extra["birthday"] = birthday
+    elif birthday:
+        extra["birthday"] = ""
+    contact.extra = extra
+    contact.vcard = text
+    contact.fields = _stored_fields(fields)
+    contact.has_photo = bool(fields.photo)
+    contact.etag = etag_of(text)
+    contact.sort_name = _sort_name(fields)
+    contact.updated_at = utcnow()
+    contact.updated_by = account.id
+    db.flush()
+    _changed(db, book, resource)
+    db.commit()
+    return contact, created
+
+
+def delete_card(db: Session, account: Account, book: AddressBook, contact: Contact) -> None:
+    """Deleted on a phone: into the trash like any other, for 30 days."""
+    contact.deleted_at, contact.deleted_by = utcnow(), account.id
+    _changed(db, book, contact.resource, gone=True)
+    db.commit()
+
+
+def changes_since(db: Session, book: AddressBook, since: int) -> list[tuple[str, bool]]:
+    """The cards changed after revision ``since``, each once with its last state: gone or there."""
+    rows = db.execute(
+        select(CardChange.resource, CardChange.gone, CardChange.revision)
+        .where(CardChange.book_id == book.id, CardChange.revision > since)
+        .order_by(CardChange.revision)
+    ).all()
+    last: dict[str, bool] = {}
+    for resource, gone, _ in rows:
+        last[resource] = gone
+    present = (
+        set(
+            db.scalars(
+                select(Contact.resource).where(
+                    Contact.book_id == book.id, Contact.deleted_at.is_(None), Contact.resource.in_(list(last))
+                )
+            )
+        )
+        if last
+        else set()
+    )
+    return [(resource, resource not in present) for resource in last]

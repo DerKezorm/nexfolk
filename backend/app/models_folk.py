@@ -97,3 +97,51 @@ class Label(Base):
     name: Mapped[str] = mapped_column(String(60))
     color: Mapped[str] = mapped_column(String(9), default="#7a6f78")
     position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Device(Base):
+    """A phone or program with the address books (CardDAV): its own password, of which only the hash is kept, and
+    the books it gets."""
+
+    __tablename__ = "devices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    password_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    #: The ids of the books the device gets; ``None``: every book the account sees.
+    books: Mapped[Any] = mapped_column(JSON, nullable=True)
+    #: The program, from what it calls itself ("iPhone", "DAVx5"); empty until it first synced.
+    client: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+
+
+class DeviceSetup(Base):
+    """The link behind the QR code: ten minutes, until the device first signs in. Until then it carries the device's
+    password encrypted with the server's key, for the profile; used or run out, the password goes."""
+
+    __tablename__ = "device_setups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    password_enc: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+
+
+class CardChange(Base):
+    """One change of a card in a book, numbered by the book's ``revision``: what a phone asks for since its last
+    sync (``sync-collection``). A card that left the book (deleted, moved away) is a change with ``gone``."""
+
+    __tablename__ = "card_changes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    book_id: Mapped[str] = mapped_column(ForeignKey("address_books.id", ondelete="CASCADE"), index=True)
+    revision: Mapped[int] = mapped_column(Integer, index=True)
+    resource: Mapped[str] = mapped_column(String(255))
+    gone: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)

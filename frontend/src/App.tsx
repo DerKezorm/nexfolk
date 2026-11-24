@@ -6,6 +6,7 @@ import { NotFoundPage } from './components/NotFound'
 import { InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages'
 import { FormerAboutAddress, SettingsPage } from './pages/SettingsPage'
 import { FEATURE_ROUTES, LIST_LAYOUT, type FeatureRoute } from './extensions'
+import { SetupLinkPage } from './folk/geraete'
 import { useAuth } from './state/auth'
 
 /**
@@ -40,6 +41,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="setup" element={<SetupPage />} />
+      {/* A phone sets itself up from the QR code here, without signing in. */}
+      <Route path="setup/:code" element={<SetupLinkPage />} />
       <Route path="login" element={<LoginPage />} />
       <Route path="invite/:token" element={<InvitePage />} />
       <Route path="reset/:token" element={<ResetPage />} />

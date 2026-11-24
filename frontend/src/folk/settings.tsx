@@ -1,10 +1,10 @@
 /** nexfolk's areas of the settings, in nexfolk' cards (`Card`, `Toggle`, `Select`). */
-import { ArrowLeftRight, Bell, BookUser, Cloud, Download, FileUp, Inbox, Plug, Share2, Smartphone, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, Bell, BookUser, Cloud, Download, FileUp, Inbox, Plug, Share2, Undo2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Card, Select, Toggle } from '../pages/settings/ui'
 import { KONTEN } from './data'
-import { buchHinzu, GERAET_ART, geraetDialog, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
+import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
 import {
   standardSetzen, buch, changed, meineBuecher, quellName, recht, S, schreibbareBuecher, useFolk, vorname, zaehle } from './store'
@@ -138,87 +138,9 @@ export function SharesArea() {
   )
 }
 
-// ---- On iPhone and more ----------------------------------------------------------------------------------------------------
+// ---- On iPhone and more: `geraete.tsx` ----
 
-export function DevicesArea() {
-  useFolk()
-  const bz = meineBuecher()
-  const gs = S.geraete.filter((g) => g.besitzer === S.ich)
-  const umgezogen = S.quellen.some((q) => q.besitzer === S.ich && q.modus === 'umgezogen')
-  return (
-    <div className="space-y-6">
-      {umgezogen && !S.einrichtung.schritte.icloudAus && (
-        <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-warn-500/40 bg-[rgb(251_146_60/0.10)] px-4 py-3 text-sm text-mist-200">
-          <span className="min-w-0 flex-1"><strong>Nach dem Umzug aus iCloud:</strong> Wenn nexfolk auf dem iPhone alles zeigt, schalte dort die iCloud-Kontakte aus (Einstellungen › [dein Name] › iCloud › Kontakte, „Vom iPhone löschen“). Sonst steht jeder Kontakt zweimal da.</span>
-          <button type="button" className="nn-btn nn-btn-ghost h-9 px-3" onClick={() => { S.einrichtung.schritte.icloudAus = true; changed() }}>Erledigt</button>
-        </div>
-      )}
-      <Card icon={Smartphone} title="Geräte" text="Jedes Gerät bekommt ein eigenes Passwort und nur die Adressbücher, die du hier wählst. Aufs Gerät kommen nur die Felder, die jedes Gerät versteht.">
-        <div className="space-y-2">
-          {gs.map((g) => (
-            <div key={g.id} className={ZEILE}>
-              <Smartphone className="h-4 w-4 shrink-0 text-accent-400" aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-mist-100">{g.name}</span>
-                <span className="block text-xs text-mist-500">{GERAET_ART[g.art]} · zuletzt abgeglichen {g.zuletzt}</span>
-                <span className="mt-1.5 flex flex-wrap gap-1">{g.buecher.map((id) => (buch(id) ? <span key={id} className="inline-flex items-center gap-1 rounded-md bg-ink-800 px-1.5 py-0.5 text-[11.5px] text-mist-300"><BuchMark b={buch(id)!} size={11} />{buch(id)!.name}</span> : null))}</span>
-              </span>
-              <span className="flex gap-2">
-                <button type="button" className="nn-btn nn-btn-ghost h-9 px-3" onClick={() => geraetDialog(g)}>Adressbücher</button>
-                <button type="button" className="nn-btn nn-btn-ghost h-9 px-3 text-bad-500" onClick={() => { S.geraete = S.geraete.filter((x) => x !== g); changed(); notiz(`„${g.name}“ entfernt. Sein Passwort gilt nicht mehr.`) }}>Entfernen</button>
-              </span>
-            </div>
-          ))}
-          {gs.length === 0 && <p className="text-sm text-mist-500">Noch kein Gerät.</p>}
-        </div>
-        <button type="button" className="nn-btn nn-btn-accent" onClick={() => geraetDialog()}>Gerät hinzufügen</button>
-      </Card>
-      <Card icon={BookUser} title="Ein Weg je Adressbuch" text="Jedes Adressbuch kommt auf genau einem Weg auf ein Gerät. Was nexfolk aus Google oder iCloud nur mitliest, holt das Handy direkt von dort.">
-        <div className="overflow-x-auto rounded-[12px] border border-ink-700">
-          <table className="w-full min-w-[520px] text-sm">
-            <thead>
-              <tr className="border-b border-ink-700 text-left text-xs text-mist-500">
-                <th className="px-3 py-2 font-medium">Adressbuch</th>
-                {gs.map((g) => <th key={g.id} className="px-3 py-2 font-medium">{g.name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {bz.map((b) => (
-                <tr key={b.id} className="border-b border-ink-700/60 last:border-0">
-                  <td className="px-3 py-2 whitespace-nowrap text-mist-100"><span className="inline-flex items-center gap-1.5"><BuchMark b={b} />{b.name}</span></td>
-                  {gs.map((g) =>
-                    b.mitlesen ? (
-                      <td key={g.id} className="px-3 py-2 text-xs text-mist-500">direkt von {quellName(b)}</td>
-                    ) : (
-                      <td key={g.id} className="px-3 py-2">
-                        <input
-                          type="checkbox"
-                          className="h-5 w-5 accent-[var(--color-accent-500)]"
-                          aria-label={`${b.name} auf ${g.name}`}
-                          checked={g.buecher.includes(b.id)}
-                          onChange={(e) => { g.buecher = e.target.checked ? [...g.buecher, b.id] : g.buecher.filter((x) => x !== b.id); changed() }}
-                        />
-                      </td>
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-      <Card icon={Smartphone} title="Gut zu wissen">
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-mist-300">
-          <li><strong className="text-mist-100">Neue Kontakte vom Handy</strong> landen im Standardaccount des Handys. Was falsch landet, sortierst du unter „Neu vom Handy“ um.</li>
-          <li><strong className="text-mist-100">iPhone, iPad, Mac:</strong> Das Profil legt je Adressbuch ein Kontaktkonto an. In der Kontakte-App stehen sie unter „Listen“ einzeln, unter „Alle Kontakte“ zusammen.</li>
-          <li><strong className="text-mist-100">Android</strong> braucht die App DAVx5. Wie die Kontakte dort aussehen, hängt von der Kontakte-App ab (Google, Samsung); da sind sie überall.</li>
-          <li><strong className="text-mist-100">Outlook unter Windows</strong> braucht das kostenlose Zusatzprogramm „CalDav Synchronizer“. Thunderbird kann es von sich aus.</li>
-          <li><strong className="text-mist-100">Ohne Netz</strong> hat jedes Gerät seine Kopie und schickt Änderungen, sobald es nexfolk wieder erreicht.</li>
-        </ul>
-      </Card>
-    </div>
-  )
-}
+export { DevicesArea } from './geraete'
 
 // ---- Connections (cards before the keys) --------------------------------------------------------------------------------------
 

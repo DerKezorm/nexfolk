@@ -4,11 +4,11 @@ import { useState, type ReactNode } from 'react'
 
 import { Check } from '../components/Check'
 import { Dialog } from '../components/Dialog'
-import { KONTEN, type Buch, type Etikett, type Geraet, type KontoId, type Recht } from './data'
+import { KONTEN, type Buch, type Etikett, type KontoId, type Recht } from './data'
 import { notiz, oeffnen } from './host'
 import {
   anzeigeName, buch, buchAendern, buchAnlegen, changed, eigeneBuecher, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher, neueId,
-  passt, quellName, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle, type Filter,
+  passt, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle, type Filter,
 } from './store'
 import { BuchMark } from './ui'
 
@@ -608,97 +608,5 @@ export const nachholenDialog = (quelleId: string) => oeffnen((zu) => <Nachholen 
 
 // ---- A device for the contacts account -----------------------------------------------------------------------------------
 
-export const GERAET_ART: Record<Geraet['art'], string> = { iphone: 'iPhone', ipad: 'iPad', mac: 'Mac', android: 'Android mit DAVx5', thunderbird: 'Thunderbird', outlook: 'Outlook mit CalDav Synchronizer', andere: 'Anderes Programm' }
-
-function GeraetForm({ g, zu }: { g?: Geraet; zu: () => void }) {
-  const [name, setName] = useState(g?.name ?? '')
-  const [art, setArt] = useState<Geraet['art']>(g?.art ?? 'iphone')
-  const [welche, setWelche] = useState<string[]>(g?.buecher ?? meineBuecher().filter((b) => !b.mitlesen).map((b) => b.id))
-  const [fertig, setFertig] = useState<Geraet | null>(null)
-  if (fertig) {
-    const apple = ['iphone', 'ipad', 'mac'].includes(fertig.art)
-    return (
-      <Dialog title={`${fertig.name} einrichten`} onClose={zu} medium>
-        <div className="space-y-3 text-sm">
-          {apple ? (
-            <div className="flex flex-wrap items-start gap-4">
-              <div className="h-40 w-40 shrink-0 rounded-[9px] bg-white p-2" aria-label="QR-Code (Beispiel)">
-                <svg viewBox="0 0 25 25" className="h-full w-full" fill="#14141a">
-                  {Array.from({ length: 220 }, (_, i) => ((i * 7919) % 13 > 6 ? <rect key={i} x={(i * 7) % 25} y={Math.floor((i * 7) / 25) % 25} width="1" height="1" /> : null))}
-                  {[[0, 0], [18, 0], [0, 18]].map(([x, y]) => <g key={`${x}${y}`}><rect x={x} y={y} width="7" height="7" /><rect x={x + 1} y={y + 1} width="5" height="5" fill="#fff" /><rect x={x + 2} y={y + 2} width="3" height="3" /></g>)}
-                </svg>
-              </div>
-              <ol className="min-w-0 flex-1 list-decimal space-y-1.5 pl-4 text-mist-200">
-                <li>QR-Code mit der Kamera scannen oder den Link auf dem Gerät öffnen.</li>
-                <li>„Profil laden“, dann in den Einstellungen installieren. Es legt {fertig.buecher.length} Kontaktkonten an, je Adressbuch eins.</li>
-                <li>Einstellungen › Apps › Kontakte › Standardaccount: wohin neue Kontakte vom Handy gehen.</li>
-              </ol>
-            </div>
-          ) : (
-            <>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
-                <dt className="text-mist-500">Adresse</dt><dd className="font-mono text-mist-100">https://folk.hollis.example/dav/</dd>
-                <dt className="text-mist-500">Benutzername</dt><dd className="font-mono text-mist-100">{S.ich}</dd>
-                <dt className="text-mist-500">Gerätepasswort</dt><dd className="font-mono text-mist-100">hk4t-92mz-x7pq-c3wd</dd>
-              </dl>
-              <ol className="list-decimal space-y-1.5 pl-4 text-mist-200">
-                {fertig.art === 'android' && <><li>DAVx5 installieren (F-Droid oder Play Store).</li><li>„Mit URL und Benutzername anmelden“, die drei Angaben eintragen.</li><li>Unter CardDAV die Adressbücher anhaken. Gruppen-Einstellung: „Gruppen sind eigene vCards“.</li></>}
-                {fertig.art === 'outlook' && <><li>Das kostenlose Zusatzprogramm „CalDav Synchronizer“ installieren.</li><li>Neues Profil „CardDAV“, die drei Angaben eintragen, je Adressbuch ein Outlook-Kontaktordner.</li></>}
-                {['thunderbird', 'andere'].includes(fertig.art) && <><li>Im Programm ein CardDAV-Adressbuch hinzufügen.</li><li>Adresse, Benutzername und Gerätepasswort eintragen.</li></>}
-              </ol>
-              <p className="text-xs text-mist-500">Das Gerätepasswort siehst du nur jetzt. Es gilt nur für die Kontakte, nicht für die Anmeldung in nexfolk.</p>
-            </>
-          )}
-        </div>
-        <Knoepfe><button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button></Knoepfe>
-      </Dialog>
-    )
-  }
-  return (
-    <Dialog title={g ? g.name : 'Gerät hinzufügen'} onClose={zu} medium>
-      <div className="space-y-4 text-sm">
-        {!g && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Feld label="Name"><input className="nn-field" value={name} placeholder="iPhone von Sam" onChange={(e) => setName(e.target.value)} autoFocus /></Feld>
-            <Feld label="Art"><select className="nn-field" value={art} onChange={(e) => setArt(e.target.value as Geraet['art'])}>{Object.entries(GERAET_ART).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Feld>
-          </div>
-        )}
-        <div className="space-y-1.5">
-          <p className="font-medium text-mist-100">Diese Adressbücher kommen aufs Gerät</p>
-          {meineBuecher().map((b) => (
-            <label key={b.id} className={'flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-2.5 ' + (b.mitlesen ? 'opacity-60' : '')}>
-              <span className="flex items-center gap-2 text-mist-100"><BuchMark b={b} />{b.name}{b.mitlesen && <span className="text-xs text-mist-500">kommt direkt von {quellName(b)}</span>}{b.besitzer !== S.ich && <span className="text-xs text-mist-500">von {vorname(b.besitzer)}</span>}</span>
-              <Check checked={!b.mitlesen && welche.includes(b.id)} disabled={Boolean(b.mitlesen)} onChange={(an) => setWelche(an ? [...welche, b.id] : welche.filter((x) => x !== b.id))} aria-label={b.name} />
-            </label>
-          ))}
-        </div>
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button
-          type="button"
-          className="nn-btn nn-btn-accent"
-          disabled={!welche.length}
-          onClick={() => {
-            if (g) {
-              g.buecher = welche
-              changed()
-              zu()
-              notiz('Das Gerät holt die Änderung beim nächsten Abgleich.')
-              return
-            }
-            const neu: Geraet = { id: neueId('g'), name: name.trim() || GERAET_ART[art], art, buecher: welche, zuletzt: 'noch nie', besitzer: S.ich }
-            S.geraete.push(neu)
-            changed()
-            setFertig(neu)
-          }}
-        >
-          {g ? 'Sichern' : 'Weiter'}
-        </button>
-      </Knoepfe>
-    </Dialog>
-  )
-}
-export const geraetDialog = (g?: Geraet) => oeffnen((zu) => <GeraetForm g={g} zu={zu} />)
 
 export { BookUser, Link2 }

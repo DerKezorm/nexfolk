@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     #: Addresses or networks the operator's settings may be changed from, comma separated (e.g. 192.168.0.0/16).
     #: Empty: from anywhere. Behind a reverse proxy only with ``trusted_proxies`` set.
     operator_networks: str = ""
+    #: The address book account (CardDAV) answers over HTTPS only, so a device password never crosses the network in
+    #: the clear. For development and tests only: true lets it answer over plain HTTP too.
+    dav_allow_http: bool = False
     #: The push relay the iOS app's notifications go through (NOTES-14 AC-6): it sees only what is encrypted for the
     #: device. Empty: nothing goes to iPhones and iPads.
     push_relay: str = "https://push.nexapps.dev"

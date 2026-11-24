@@ -9,6 +9,7 @@ from collections.abc import Iterator
 _DATA = tempfile.mkdtemp(prefix="nexfolk-tests-")
 os.environ["NEXFOLK_DATA_DIR"] = _DATA
 os.environ["NEXFOLK_DISABLE_BACKGROUND"] = "1"
+os.environ["NEXFOLK_DAV_ALLOW_HTTP"] = "1"
 os.environ["NEXFOLK_FRONTEND_DIST"] = os.path.join(_DATA, "no-frontend")
 # Set, not removed: a value in the environment wins over a .env file in the project, a removed one does not.
 os.environ["NEXFOLK_LOCALES_DIR"] = os.path.join(_DATA, "locales")
