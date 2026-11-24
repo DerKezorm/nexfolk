@@ -8,6 +8,7 @@ keeps for itself (favourite, labels, gift ideas) nobody else ever sees. Deleted 
 from __future__ import annotations
 
 import hashlib
+import re
 import logging
 from dataclasses import fields as dataclass_fields
 from datetime import timedelta
@@ -796,3 +797,116 @@ def changes_since(db: Session, book: AddressBook, since: int) -> list[tuple[str,
         else set()
     )
     return [(resource, resource not in present) for resource in last]
+
+
+# ---- Duplicates ----
+
+
+def _phone_key(number: str) -> str:
+    """A number as digits a reader would call the same: ``+49 561 1``, ``0049 5611`` and ``0561 1`` meet."""
+    digits = re.sub(r"\D", "", number)
+    if number.strip().startswith("+"):
+        digits = "00" + digits
+    if digits.startswith("0049"):
+        digits = "0" + digits[4:]
+    return digits if len(digits) >= 6 else ""
+
+
+def _pair(a: str, b: str) -> tuple[str, str]:
+    return (a, b) if a < b else (b, a)
+
+
+def duplicates(db: Session, account: Account, contacts: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Pairs among the contacts the account sees that look like the same person: the same number, the same mail
+    address, or the same name with the same company. Pairs the account called two people stay out."""
+    from ..models_folk import DuplicateDismissal
+
+    dismissed = {
+        (row.first_id, row.second_id)
+        for row in db.scalars(select(DuplicateDismissal).where(DuplicateDismissal.account_id == account.id))
+    }
+    seen: dict[str, str] = {}
+    pairs: dict[tuple[str, str], str] = {}
+
+    def meet(key: str, contact_id: str, reason: str) -> None:
+        if not key:
+            return
+        other = seen.setdefault(key, contact_id)
+        if other != contact_id:
+            pair = _pair(other, contact_id)
+            if pair not in dismissed:
+                pairs.setdefault(pair, reason)
+
+    for contact in contacts:
+        fields = contact["fields"]
+        for phone in fields.get("phones") or []:
+            meet("tel:" + _phone_key(phone["value"]), contact["id"], f"Gleiche Nummer {phone['value']}")
+        for mail in fields.get("emails") or []:
+            meet("mail:" + mail["value"].strip().casefold(), contact["id"], f"Gleiche Mailadresse {mail['value']}")
+        name = f"{fields.get('given', '')} {fields.get('family', '')}".strip().casefold()
+        if name:
+            meet(f"name:{name}|{(fields.get('org') or '').strip().casefold()}", contact["id"], "Gleicher Name")
+    return [{"a": a, "b": b, "reason": reason} for (a, b), reason in pairs.items()]
+
+
+def dismiss(db: Session, account: Account, first: str, second: str) -> None:
+    from ..models_folk import DuplicateDismissal
+
+    for contact_id in (first, second):
+        visible_contact(db, account, contact_id)
+    a, b = _pair(first, second)
+    exists = db.scalar(
+        select(DuplicateDismissal).where(
+            DuplicateDismissal.account_id == account.id, DuplicateDismissal.first_id == a, DuplicateDismissal.second_id == b
+        )
+    )
+    if exists is None:
+        db.add(DuplicateDismissal(account_id=account.id, first_id=a, second_id=b))
+        db.commit()
+
+
+def _union(first: list[dict[str, Any]], second: list[dict[str, Any]], key: Any) -> list[dict[str, Any]]:
+    keys = {key(item) for item in first}
+    return first + [item for item in second if key(item) not in keys]
+
+
+def merge(db: Session, account: Account, keep_id: str, drop_id: str) -> Contact:
+    """``drop`` into ``keep``: what ``keep`` lacks comes from ``drop`` (numbers, addresses, birthday, empty fields,
+    relations, anniversaries, the account's own labels and ideas); then ``drop`` goes into the trash when the account
+    may change its book, else it stays where it is."""
+    keep, keep_right = visible_contact(db, account, keep_id)
+    drop, drop_right = visible_contact(db, account, drop_id)
+    if keep_right not in (OWN, RIGHT_WRITE):
+        raise error("book_read_only", "You may only read this address book.", 403)
+    mine = _personal(db, account, [keep.id, drop.id])
+    a, b = contact_out(keep, mine.get(keep.id)), contact_out(drop, mine.get(drop.id))
+    fields = dict(a["fields"])
+    other = b["fields"]
+    for name in ("prefix", "given", "middle", "family", "suffix", "nickname", "org", "department", "title", "birthday"):
+        if not fields.get(name) and other.get(name):
+            fields[name] = other[name]
+    if other.get("note") and other["note"] not in (fields.get("note") or ""):
+        fields["note"] = (fields.get("note") + "\n" if fields.get("note") else "") + other["note"]
+    fields["phones"] = _union(fields["phones"], other["phones"], lambda p: _phone_key(p["value"]) or p["value"])
+    fields["emails"] = _union(fields["emails"], other["emails"], lambda m: m["value"].casefold())
+    fields["urls"] = _union(fields["urls"], other["urls"], lambda u: u["value"].casefold())
+    fields["addresses"] = _union(
+        fields["addresses"], other["addresses"], lambda x: (x["street"].casefold(), x["postcode"], x["city"].casefold())
+    )
+    data = {
+        "fields": fields,
+        "relations": _union(a["relations"], b["relations"], lambda r: (r["kind"], r["contact"])),
+        "anniversaries": _union(a["anniversaries"], b["anniversaries"], lambda t: (t["kind"], t["date"])),
+        "account": a["account"] or b["account"],
+        "personal": {
+            "favorite": a["personal"]["favorite"] or b["personal"]["favorite"],
+            "labels": list(dict.fromkeys(a["personal"]["labels"] + b["personal"]["labels"])),
+            "ideas": a["personal"]["ideas"] + [i for i in b["personal"]["ideas"] if i not in a["personal"]["ideas"]],
+        },
+    }
+    update_contact(db, account, keep.id, data, None)
+    if drop_right in (OWN, RIGHT_WRITE):
+        delete_contacts(db, account, [drop.id])
+    else:
+        dismiss(db, account, keep.id, drop.id)
+    return keep

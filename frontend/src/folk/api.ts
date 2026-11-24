@@ -28,7 +28,7 @@ export type ApiBook = {
   shares: { account: number; right: 'read' | 'write' }[]
 }
 export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
-export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[] }
+export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string }[] }
 
 const TEL_IN: Record<PhoneKind, TelArt> = { mobile: 'handy', home: 'privat', work: 'arbeit', home_fax: 'fax-privat', work_fax: 'fax-arbeit', pager: 'pager' }
 const TEL_OUT = Object.fromEntries(Object.entries(TEL_IN).map(([k, v]) => [v, k])) as Record<TelArt, PhoneKind>
@@ -118,6 +118,8 @@ export const folkApi = {
   restore: (id: string) => api<ApiContact>(`/api/trash/${id}/restore`, { method: 'POST' }),
   purge: (id: string) => api<void>(`/api/trash/${id}`, { method: 'DELETE' }),
   empty: () => api<{ deleted: number }>('/api/trash', { method: 'DELETE' }),
+  merge: (keep: string, drop: string) => api<ApiContact>('/api/contacts/merge', { method: 'POST', body: { keep, drop } }),
+  dismiss: (a: string, b: string) => api<void>('/api/duplicates/dismiss', { method: 'POST', body: { a, b } }),
   createLabel: (name: string, color: string) => api<{ id: string; name: string; color: string }>('/api/labels', { method: 'POST', body: { name, color } }),
   updateLabel: (id: string, body: { name?: string; color?: string }) => api<void>(`/api/labels/${id}`, { method: 'PATCH', body }),
   deleteLabel: (id: string) => api<void>(`/api/labels/${id}`, { method: 'DELETE' }),

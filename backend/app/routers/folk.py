@@ -152,13 +152,15 @@ def _contact(db: Any, account: Any, contact_id: str) -> dict[str, Any]:
 @router.get("/folk", summary="Everything the contacts page shows: books, contacts, labels, accounts, the default book")
 def everything(account: Account, db: DbSession) -> dict[str, Any]:
     books = folk.books_out(db, account)
+    contacts = folk.contacts_out(db, account, [b["id"] for b in books])
     return {
         "me": account.id,
         "people": folk.people(db),
         "books": books,
         "default_book": folk.default_book(db, account, books),
         "labels": folk.labels_out(db, account),
-        "contacts": folk.contacts_out(db, account, [b["id"] for b in books]),
+        "contacts": contacts,
+        "duplicates": folk.duplicates(db, account, contacts),
     }
 
 
@@ -310,3 +312,24 @@ def update_label(label_id: str, payload: LabelPatch, account: Account, db: DbSes
 @router.delete("/labels/{label_id}", status_code=204, summary="Delete a label; the contacts stay")
 def delete_label(label_id: str, account: Account, db: DbSession) -> None:
     folk.delete_label(db, account, label_id)
+
+
+class MergeIn(Strict):
+    keep: Id
+    drop: Id
+
+
+class PairIn(Strict):
+    a: Id
+    b: Id
+
+
+@router.post("/contacts/merge", summary="Two contacts that are one person: the second goes into the first")
+def merge(payload: MergeIn, account: Account, db: DbSession) -> dict[str, Any]:
+    folk.merge(db, account, payload.keep, payload.drop)
+    return _contact(db, account, payload.keep)
+
+
+@router.post("/duplicates/dismiss", status_code=204, summary="Two contacts are two people: not offered again")
+def dismiss(payload: PairIn, account: Account, db: DbSession) -> None:
+    folk.dismiss(db, account, payload.a, payload.b)

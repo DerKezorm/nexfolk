@@ -203,3 +203,32 @@ def test_a_contact_as_a_vcf_file(client: TestClient, operator: Account) -> None:
     assert answer.status_code == 200 and answer.headers["content-type"].startswith("text/vcard")
     assert 'filename="Hollis.vcf"' in answer.headers["content-disposition"]
     assert "FN:Ruth Hollis" in answer.text
+
+
+def test_duplicates_are_found_merged_or_dismissed(client: TestClient, operator: Account) -> None:
+    nora = make_account("nora")
+    own, shared = _book(client, "Privat"), None
+    with new_client(nora) as other:
+        shared = _book(other, "Familie")
+        other.put(f"/api/books/{shared}/shares/{operator.id}", json={"right": "write"})
+        theirs = _contact(other, shared, {"given": "Ruth", "family": "Hollis", "phones": [{"kind": "mobile", "value": "+49 151 2345 6789"}],
+                                          "addresses": [{"kind": "home", "street": "Lindenweg 4", "postcode": "34117", "city": "Kassel"}]})
+    mine = _contact(client, own, {"given": "Ruth", "family": "Hollis", "phones": [{"kind": "mobile", "value": "0151 23456789"}],
+                                  "emails": [{"kind": "home", "value": "ruth@example.org"}], "birthday": "1946-12-12"},
+                    personal={"favorite": True, "labels": [], "ideas": [{"text": "Fotobuch"}]})
+    other_contact = _contact(client, own, {"given": "Tom", "phones": [{"kind": "work", "value": "0561 1"}]})
+    pairs = client.get("/api/folk").json()["duplicates"]
+    assert len(pairs) == 1 and {pairs[0]["a"], pairs[0]["b"]} == {mine["id"], theirs["id"]}
+    assert pairs[0]["reason"].startswith("Gleiche Nummer")
+    merged = client.post("/api/contacts/merge", json={"keep": theirs["id"], "drop": mine["id"]}).json()
+    assert merged["book"] == shared and merged["fields"]["birthday"] == "1946-12-12"
+    assert merged["fields"]["emails"][0]["value"] == "ruth@example.org" and len(merged["fields"]["phones"]) == 1
+    assert merged["fields"]["addresses"][0]["street"] == "Lindenweg 4"
+    assert merged["personal"]["favorite"] is True and merged["personal"]["ideas"][0]["text"] == "Fotobuch"
+    state = client.get("/api/folk").json()
+    assert state["duplicates"] == [] and {c["id"] for c in state["contacts"]} == {theirs["id"], other_contact["id"]}
+    # Two people with the same name: dismissed, never offered again.
+    twin = _contact(client, own, {"given": "Tom", "org": ""})
+    assert len(client.get("/api/folk").json()["duplicates"]) == 1
+    assert client.post("/api/duplicates/dismiss", json={"a": twin["id"], "b": other_contact["id"]}).status_code == 204
+    assert client.get("/api/folk").json()["duplicates"] == []

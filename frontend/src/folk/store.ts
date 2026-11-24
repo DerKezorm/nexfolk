@@ -198,6 +198,7 @@ export function laden(): Promise<void> {
       S.etiketten = { [st.me]: st.labels.map(etikettVon) }
       S.kontakte = st.contacts.map((c) => kontaktVon(c, st.me))
       S.standardBuch = { [st.me]: st.default_book }
+      S.doppelte = st.duplicates.map((d) => ({ a: d.a, b: d.b, grund: d.reason }))
       S.probe.leer = S.kontakte.length === 0
       S.einrichtung.schritte.geteilt = S.buecher.some((b) => b.besitzer === st.me && b.freigaben.length > 0)
       S.geladen = true
@@ -303,11 +304,18 @@ export const wiederherstellen = (id: string) => tun(async () => { await folkApi.
 export const endgueltig = (id: string) => tun(async () => { await folkApi.purge(id); await papierkorbLaden() })
 export const leeren = () => tun(async () => { await folkApi.empty(); await papierkorbLaden() })
 
-export function zusammenfuehren(d: { a: string; b: string }): Kontakt | undefined {
-  // Duplicates come in stage 5; until then there are none to merge.
-  S.doppelte = S.doppelte.filter((x) => x !== d)
-  changed()
-  return kontakt(d.a)
+/** Two contacts that are one person: the one in a book the account may change stays, the other goes into it. */
+export async function zusammenfuehren(d: { a: string; b: string }): Promise<Kontakt | undefined> {
+  const a = kontakt(d.a)
+  const b = kontakt(d.b)
+  if (!a || !b) return undefined
+  const ziel = recht(buch(b.buch)) !== 'lesen' && recht(buch(a.buch)) === 'lesen' ? b : a
+  const weg = ziel === a ? b : a
+  const ok = await tun(() => folkApi.merge(ziel.id, weg.id))
+  return ok ? kontakt(ziel.id) : undefined
 }
+
+/** Two contacts that are two people: not offered again. */
+export const verschiedene = (d: { a: string; b: string }) => tun(() => folkApi.dismiss(d.a, d.b))
 
 export type { Persoenlich }

@@ -10,7 +10,7 @@ import { bestaetigen, buchHinzu, quelleDialog, teilenDialog } from './dialogs'
 import { notiz } from './host'
 import {
   abstand, alterAm, anzeigeName, buch, changed, datumLesen, doppelteSichtbar, eigeneBuecher, etikett, JETZT, kontakt, kontakteSichtbar, meineBuecher, MON,
-  leeren, naechster, papierkorbLaden, pers, recht, S, sortName, suche, tageBis, useFolk, wiederherstellen, WT, zusammenfuehren,
+  leeren, naechster, papierkorbLaden, pers, recht, S, sortName, suche, tageBis, useFolk, verschiedene, wiederherstellen, WT, zusammenfuehren,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
 
@@ -162,7 +162,7 @@ export function DuplicatesPage() {
     <Seite
       titel="Doppelte"
       text="Dieselbe Person in zwei Adressbüchern steht auf jedem Handy, das beide hat, zweimal. nexfolk erkennt das an gleicher Nummer, gleicher Mailadresse oder gleichem Namen mit gleicher Firma."
-      rechts={ds.length > 1 ? <button type="button" className="nn-btn nn-btn-ghost" disabled={S.probe.offline} onClick={() => { const n = ds.length; ds.forEach(zusammenfuehren); notiz(`${n} Kontakte zusammengeführt.`) }}>Alle zusammenführen</button> : null}
+      rechts={ds.length > 1 ? <button type="button" className="nn-btn nn-btn-ghost" disabled={S.probe.offline} onClick={async () => { const n = ds.length; for (const d of ds) await zusammenfuehren(d); notiz(`${n} Kontakte zusammengeführt.`) }}>Alle zusammenführen</button> : null}
     >
       {ds.length === 0 && <p className="rounded-[12px] border border-dashed border-ink-600 px-6 py-8 text-center text-sm text-mist-400">Keine Doppelten. Jeder Kontakt steht nur einmal in deinen Adressbüchern.</p>}
       <div className="space-y-4">
@@ -207,8 +207,8 @@ export function DuplicatesPage() {
               </div>
               <p className="mt-3 text-xs text-mist-500">{kannWeg ? `Zusammenführen behält den Kontakt in „${buch(ziel.buch)?.name}“, ergänzt fehlende Nummern und Adressen aus „${buch(weg.buch)?.name}“ und nimmt ihn dort heraus.` : `„${buch(weg.buch)?.name}“ darfst du nicht ändern. Fehlendes kommt nach „${buch(ziel.buch)?.name}“.`}</p>
               <div className="mt-3 flex flex-wrap justify-end gap-2">
-                <button type="button" className="nn-btn nn-btn-ghost" onClick={() => { S.doppelte = S.doppelte.filter((x) => x !== d); if (!doppelteSichtbar().length) S.freigabeNeu = 0; changed(); notiz('Gemerkt. nexfolk schlägt die beiden nicht wieder vor.') }}>Sind zwei Verschiedene</button>
-                <button type="button" className="nn-btn nn-btn-accent" disabled={S.probe.offline} onClick={() => { const z = zusammenfuehren(d); if (z) notiz(`${anzeigeName(z)} steht jetzt nur noch in „${buch(z.buch)?.name}“.`) }}>{kannWeg ? 'Zusammenführen' : 'Fehlendes übernehmen'}</button>
+                <button type="button" className="nn-btn nn-btn-ghost" onClick={async () => { if ((await verschiedene(d)) !== undefined) notiz('Gemerkt. nexfolk schlägt die beiden nicht wieder vor.') }}>Sind zwei Verschiedene</button>
+                <button type="button" className="nn-btn nn-btn-accent" onClick={async () => { const z = await zusammenfuehren(d); if (z) notiz(`${anzeigeName(z)} steht jetzt nur noch in „${buch(z.buch)?.name}“.`) }}>{kannWeg ? 'Zusammenführen' : 'Fehlendes übernehmen'}</button>
               </div>
             </section>
           )
