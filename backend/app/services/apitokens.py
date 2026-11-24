@@ -32,7 +32,7 @@ logger = logging.getLogger("nexfolk.api")
 
 KINDS = (TOKEN_DEVICE, TOKEN_MCP, TOKEN_DASHBOARD, TOKEN_API)
 LEVELS = ("read", "write")
-PREFIXES = {TOKEN_DEVICE: "nnd_", TOKEN_MCP: "nn_mcp_", TOKEN_DASHBOARD: "nn_deck_", TOKEN_API: "nn_api_"}
+PREFIXES = {TOKEN_DEVICE: "nfd_", TOKEN_MCP: "nf_mcp_", TOKEN_DASHBOARD: "nf_deck_", TOKEN_API: "nf_api_"}
 #: ``last_used_at`` is written at most this often.
 USED_EVERY = timedelta(minutes=1)
 #: API tokens an account may hold, the older MCP and card keys counted with them (NOTES-25 EC-11). Devices and
