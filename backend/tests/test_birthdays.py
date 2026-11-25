@@ -96,3 +96,52 @@ def test_no_reminder_to_an_address_waiting_for_its_link(client: TestClient, oper
         row.email, row.email_confirmed = "tester@example.com", False
         db.commit()
         assert birthdays.send_due(db, datetime(2026, 12, 12, 8, 5, tzinfo=UTC)) == 0
+
+
+def test_the_reminder_is_a_letter_of_the_post_module_taken_once_a_day(
+    client: TestClient, operator: Account, smtp: type[FakeSmtp]  # noqa: F811
+) -> None:
+    """post 1.1.0: the reminder comes in the module's frame (nexfolk's logo, the account's language named) and its key
+    lets the outbox take it only once a day, even when ``reminders_sent`` were lost."""
+    client.put("/api/settings", json=MAIL)
+    _setup(client)
+    client.put(
+        "/api/folk/reminders",
+        json={"day": True, "week": True, "round": True, "anniversaries": True, "hour": "08:00", "mail": True},
+    )
+    with SessionLocal() as db:
+        row = db.get(Account, operator.id)
+        row.email, row.language = "tester@example.com", "de"
+        db.commit()
+        assert birthdays.send_due(db, datetime(2026, 12, 12, 8, 5, tzinfo=UTC)) == 1
+        row = db.get(Account, operator.id)
+        row.preferences = {key: value for key, value in (row.preferences or {}).items() if key != "reminders_sent"}
+        db.commit()
+        birthdays.send_due(db, datetime(2026, 12, 12, 8, 30, tzinfo=UTC))
+    post_store.run_due()
+    assert len(smtp.sent) == 1, "one mail a day, whatever happened to reminders_sent"
+    message = smtp.sent[0]
+    assert message["Content-Language"] == "de" and message["Subject"].startswith("Geburtstage: ")
+    html = message.get_body(("html",)).get_content()
+    assert 'src="cid:logo"' in html and "<strong>Heute</strong>" in html
+    assert "Einstellungen, Benachrichtigungen" in message.get_body(("plain",)).get_content()
+
+
+def test_a_mail_the_outbox_of_before_holds_goes_out(smtp: type[FakeSmtp]) -> None:  # noqa: F811
+    """A letter the outbox of konten 1.0.0 stored (``Letter.__dict__`` as JSON, without headers and key) goes out
+    after the update as it was."""
+    import json
+
+    from app.models import utcnow
+    from app.models_accounts import MailOutbox
+    from app.services import settings_service
+
+    with SessionLocal() as db:
+        settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "folk@example.com"})
+        old = {"to": "kim@example.com", "subject": "Birthdays: Ruth", "text": "Today\n  Ruth\n", "html": "",
+               "kind": "birthdays"}
+        db.add(MailOutbox(letter=json.dumps(old), created_at=utcnow(), next_at=utcnow()))
+        db.commit()
+    assert post_store.run_due() == 1
+    (message,) = smtp.sent
+    assert message["To"] == "kim@example.com" and message["Subject"] == "Birthdays: Ruth"

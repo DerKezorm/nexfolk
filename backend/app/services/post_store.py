@@ -12,19 +12,21 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, event, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..models import utcnow
 from ..models_accounts import MailOutbox
 from ..security import decrypt_secret, encrypt_secret
 from ..vendor import nexpost
-from ..vendor.nexpost import Letter, MailSettings, MailStatus, OutboxItem
+from ..vendor.nexpost import Letter, MailSettings, MailStatus, OutboxItem, Recipient
 from . import settings_service
 
 logger = logging.getLogger("nexfolk.mail")
@@ -42,8 +44,13 @@ def _logo() -> bytes | None:
 
 
 def configure() -> None:
+    """The module set up for nexfolk. A queued mail nudges the round of the outbox right after its commit (post
+    1.1.0); while the background is off (the tests) it waits for the minute loop."""
+    from ..config import get_settings
+
+    runner = None if get_settings().disable_background else run_due
     nexpost.configure(nexpost.AppConfig(app_name="nexfolk", display_name="nexfolk", logo=_logo(),
-                                        logger_name="nexfolk.mail"))
+                                        logger_name="nexfolk.mail", outbox_runner=runner))
 
 
 configure()
@@ -67,6 +74,8 @@ class PostStore:
 
     def __init__(self, db: Session) -> None:
         self.db = db
+        self._pending: list[Callable[[], None]] = []
+        self._listening = False
 
     def mail_settings(self) -> MailSettings:
         values = settings_service.get_all(self.db)
@@ -93,17 +102,36 @@ class PostStore:
             changes["smtp_password_enc"] = encrypt_secret(password) if password else ""
         settings_service.save(self.db, changes, commit=False)
 
+    def _keyed(self, key: str) -> int | None:
+        return self.db.scalar(select(MailOutbox.id).where(MailOutbox.key == key))
+
     def add_to_outbox(self, letter: Letter, now: datetime) -> int:
-        row = MailOutbox(letter=json.dumps(letter.__dict__), created_at=now, next_at=now)
-        self.db.add(row)
-        self.db.flush()
+        """The letter as JSON (``letter_data``: with its headers and key since post 1.1.0); a letter whose key is in
+        the outbox already is not taken twice."""
+        if letter.key:
+            held = self._keyed(letter.key)
+            if held is not None:
+                return held
+        row = MailOutbox(letter=json.dumps(nexpost.model.letter_data(letter)), created_at=now, next_at=now,
+                         key=letter.key or None)
+        try:
+            # Two requests with the same key at once: the unique index lets one in, the other takes its row.
+            with self.db.begin_nested():
+                self.db.add(row)
+                self.db.flush()
+        except IntegrityError:
+            held = self._keyed(letter.key) if letter.key else None
+            if held is None:
+                raise
+            return held
         return row.id
 
     @staticmethod
     def _item(row: MailOutbox) -> OutboxItem:
         return OutboxItem(
             id=row.id,
-            letter=Letter(**json.loads(row.letter)),
+            # The JSON of 0.1.0 (``Letter.__dict__``, without headers and key) reads as well.
+            letter=nexpost.model.letter_from(json.loads(row.letter)),
             created_at=_aware(row.created_at) or utcnow(),
             next_at=_aware(row.next_at) or utcnow(),
             attempts=row.attempts,
@@ -151,6 +179,44 @@ class PostStore:
             last_error=str(values.get("mail_last_error") or ""),
             last_error_at=_moment(values.get("mail_last_error_at")),
         )
+
+    def waiting(self) -> int:
+        """Mails that still wait to go out (not sent, not given up)."""
+        return int(
+            self.db.scalar(
+                select(func.count()).select_from(MailOutbox)
+                .where(MailOutbox.sent_at.is_(None), MailOutbox.next_at.is_not(None))
+            )
+            or 0
+        )
+
+    def on_commit(self, callback: Callable[[], None]) -> None:
+        """Once, after this transaction's commit; a rollback drops it. The listeners stay on the session (removing a
+        listener while SQLAlchemy runs its listeners breaks the commit); what they call waits in ``_pending``."""
+        if not self._listening:
+            event.listen(self.db, "after_commit", self._committed)
+            event.listen(self.db, "after_soft_rollback", self._rolled_back)
+            self._listening = True
+        self._pending.append(callback)
+
+    def _committed(self, session: Session) -> None:
+        pending, self._pending = self._pending, []
+        for callback in pending:
+            callback()
+
+    def _rolled_back(self, session: Session, previous: Any) -> None:
+        if not getattr(previous, "nested", False):  # a savepoint's rollback leaves the transaction alive
+            self._pending = []
+
+    def recipient(self, account: object) -> Recipient | None:
+        """Where a letter to an account goes: its address that counts, its language ("" for the operator's; nexfolk's
+        own letters pick theirs with ``mailer.language_for``) and its name; nexfolk keeps no time zone per account."""
+        from ..models import Account
+
+        row = self.db.get(Account, int(account)) if str(account).isdigit() else None  # type: ignore[call-overload]
+        if row is None or not row.email or not row.email_confirmed:
+            return None
+        return Recipient(row.email, row.language or "", row.display_name or row.name, "")
 
     def commit(self) -> None:
         self.db.commit()

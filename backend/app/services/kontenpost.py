@@ -48,17 +48,14 @@ def send_now(db: Session, mail: nexkonten.Mail | None) -> bool:
         return False
     account = db.get(Account, int(mail.account_id)) if str(mail.account_id).isdigit() else None
     language = mailer.language_for(db, account)
-    store = PostStore(db)
     try:
         letter = nexpost.letters.from_account_mail(mail, language=language, link=link_for(db, mail))
-        nexpost.send.deliver(store.mail_settings(), letter)
+        # At once, with its result on the operator's page (post 1.1.0, ``outbox.deliver_now``).
+        nexpost.outbox.deliver_now(PostStore(db), letter)
     except (nexpost.MailError, ValueError) as exc:
         logger.warning("Mail not sent kind=%s reason=%s", mail.kind, type(exc).__name__)
-        nexpost.outbox._note(store, ok=False, error=getattr(exc, "code", "mail_failed"))
         db.commit()
         return False
-    nexpost.outbox._note(store, ok=True)
-    db.commit()
     return True
 
 

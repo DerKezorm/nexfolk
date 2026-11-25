@@ -89,3 +89,5 @@ class MailOutbox(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     error: Mapped[str] = mapped_column(String(500), default="")
+    #: Since post 1.1.0: a letter the outbox takes only once (``birthdays:<account>:<day>``); empty for every other.
+    key: Mapped[str | None] = mapped_column(String(120), nullable=True, unique=True, index=True)

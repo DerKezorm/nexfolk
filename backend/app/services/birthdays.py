@@ -8,6 +8,7 @@ all-day events, so the title can carry the age ("Ruth Hollis (80)"); a calendar 
 
 from __future__ import annotations
 
+import html
 import logging
 import secrets
 from dataclasses import dataclass
@@ -183,7 +184,7 @@ WORDS = {
         "week": "In einer Woche",
         "round": "In zwei Wochen, rund",
         "turns": "wird {years}",
-        "footer": "nexfolk erinnert dich, weil du es unter Einstellungen, Erinnerungen so gewählt hast.",
+        "footer": "nexfolk erinnert dich, weil du es unter Einstellungen, Benachrichtigungen so gewählt hast.",
     },
     "en": {
         "subject": "Birthdays: {names}",
@@ -191,7 +192,7 @@ WORDS = {
         "week": "In a week",
         "round": "In two weeks, a round one",
         "turns": "turns {years}",
-        "footer": "nexfolk reminds you because you chose so under Settings, Reminders.",
+        "footer": "nexfolk reminds you because you chose so under Settings, Notifications.",
     },
 }
 
@@ -214,7 +215,9 @@ def due(db: Session, account: Account, today: date) -> list[tuple[str, list[Occa
 def send_due(db: Session, now: datetime) -> int:
     """Every account whose hour has come and that wants mail gets one mail with what is due today. Once a day. Only to
     an address that counts (``email_confirmed``, the shared account module): an address waiting for its confirmation
-    link gets nothing. The mail goes into the outbox of the shared post module, which sends it and tries again."""
+    link gets nothing. The mail is a letter of the shared post module (its frame with nexfolk's logo, in the account's
+    language) and goes into its outbox, which sends it and tries again; its key (``birthdays:<account>:<day>``) lets
+    the outbox take it only once a day, beside ``reminders_sent``."""
     if not mailer.configured(db):
         return 0
     sent = 0
@@ -234,22 +237,28 @@ def send_due(db: Session, now: datetime) -> int:
         language = mailer.language_for(db, account)
         words = WORDS.get(language, WORDS["en"])
         if groups:
-            body = []
+            body: list[str] = []
+            blocks: list[str] = []
             for key, items in groups:
                 body.append(words[key])
+                lines: list[str] = []
                 for o in items:
                     turns = f" ({words['turns'].format(years=o.years)})" if o.years is not None else ""
                     what = "" if o.kind == "Geburtstag" else f", {o.kind}"
-                    body.append(f"  {o.name}{what}{turns}")
+                    lines.append(f"{o.name}{what}{turns}")
+                    body.append(f"  {lines[-1]}")
                 body.append("")
+                blocks.append(
+                    f'<p style="margin:0 0 14px 0"><strong>{html.escape(words[key])}</strong><br>'
+                    + "<br>".join(html.escape(line) for line in lines) + "</p>"
+                )
             body.append(words["footer"])
             names = ", ".join(dict.fromkeys(o.name for _, items in groups for o in items))
             try:
-                letter = nexpost.Letter(
-                    to=nexpost.letters.check_address(account.email),
-                    subject=nexpost.letters.one_line(words["subject"].format(names=names)),
-                    text="\n".join(body),
-                    kind="birthdays",
+                letter = nexpost.app_letters.write(
+                    account.email, kind="birthdays", language=language,
+                    subject=words["subject"].format(names=names), text="\n".join(body), body_html="".join(blocks),
+                    paragraphs=(), footer=words["footer"], key=f"birthdays:{account.id}:{today.isoformat()}",
                 )
                 nexpost.outbox.queue(PostStore(db), letter)
                 sent += 1

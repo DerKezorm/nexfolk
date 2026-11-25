@@ -106,3 +106,26 @@ class Adapter(StandardAdapter):
             answer = browser.post("/api/auth/login", json={"name": "new-sign-in", "password": password})
             assert answer.status_code == 200, answer.text
         return next(letter for letter in caught.letters if letter.kind == "new_sign_in")
+
+    # --- post 1.1.0 --------------------------------------------------------------------------------------------------
+
+    def account(self, address: str, *, language: str, name: str, confirmed: bool) -> Any:
+        from app.db import SessionLocal
+        from app.models import MEMBER, SIGN_IN_PASSWORD, Account
+        from app.security import hash_password
+
+        with SessionLocal() as db:
+            row = Account(name=f"post-{name.lower()}", display_name=name, email=address, email_confirmed=confirmed,
+                          language=language, role=MEMBER, sign_in=SIGN_IN_PASSWORD,
+                          password_hash=hash_password("A-long-enough-password"))
+            db.add(row)
+            db.commit()
+            return row.id
+
+    def client(self, role: str) -> Any:
+        from app.models import MEMBER, OPERATOR
+        from tests.conftest import make_account, new_client
+
+        if role == "anonymous":
+            return new_client()
+        return new_client(make_account(f"post-{role}", OPERATOR if role == "operator" else MEMBER))

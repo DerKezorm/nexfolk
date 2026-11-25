@@ -26,7 +26,8 @@ from ..security import MIN_PASSWORD, SESSION_COOKIE, brake, hash_token, session_
 from ..services import accounts, kontenpost, mailer, settings_service
 from ..services.accounts import AccountError
 from ..services.konten_store import KontenStore
-from ..vendor import nexkonten
+from ..services.post_store import PostStore
+from ..vendor import nexkonten, nexpost
 from ..vendor.nexkonten import invites, resets
 from .auth import check_confirm, check_password, fail, sign_in
 
@@ -129,16 +130,25 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
     if payload.send:
         try:
             language = mailer.language_for(db, None, *mailer.languages(operator, payload.language))
-            mailer.send_invite(db, email, link, by=operator.shown_name, until=row.expires_at.date(),
-                               language=language, days=payload.days)
+            # At once (the page shows the server's answer): the shared post module's letter in the receiver's language.
+            letter = nexpost.letters.compose(
+                "invite", email, language=language,
+                values={"by": mailer.one_line(operator.shown_name),
+                        "valid": nexpost.letters.validity(language, days=payload.days) if payload.days else ""},
+                link=link,
+            )
+            nexpost.outbox.deliver_now(PostStore(db), letter)
             sent = True
             # Whoever comes through this link proved the address.
             row.mailed = True
             db.commit()
-        except mailer.MailError as exc:
+        except nexpost.MailError as exc:
+            logger.warning("Invitation mail not sent code=%s", exc.code)
             db.delete(row)
             db.commit()
-            raise error(exc.code, str(exc), 409 if exc.code == "mail_off" else 502) from exc
+            code = {"mail_off": "mail_off", "mail_address_invalid": "invalid_email"}.get(exc.code, "mail_failed")
+            raise error(code, "The mail server did not take the mail.", 409 if code == "mail_off" else (
+                422 if code == "invalid_email" else 502)) from exc
     logger.info("Invitation made by=%s mailed=%s", operator.name, sent)
     return {**_view(row, db), "link": link, "sent": sent}
 

@@ -157,12 +157,15 @@ def test_a_failing_mail_server_says_so_without_its_answer(
     assert client.post("/api/settings/mail-test", json={"to": "not an address"}).status_code == 422
 
 
-def test_mail_off_without_a_server() -> None:
+def test_mail_off_without_a_server(client: TestClient, operator: Account) -> None:
+    """Without a mail server the test mail says so, on the way of before and on the shared post module's (post
+    1.1.0, Server › Mail): no gateway error."""
     with SessionLocal() as db:
         assert mailer.configured(db) is False
-        with pytest.raises(mailer.MailError) as caught:
-            mailer.send_test(db, "dora@example.com")
-    assert caught.value.code == "mail_off"
+    old = client.post("/api/settings/mail-test", json={"to": "dora@example.com"})
+    assert old.status_code == 409 and old.json()["detail"]["code"] == "mail_off"
+    new = client.post("/api/server/mail/test", json={"to": "dora@example.com", "language": "de"})
+    assert new.status_code == 409 and new.json()["detail"]["code"] == "mail_off"
 
 
 def test_a_backup_keeps_the_secret_key_and_a_restore_signs_everybody_out(
