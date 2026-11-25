@@ -22,7 +22,20 @@ from .config import get_settings
 from .db import SessionLocal, init_db
 from .errors import detail
 from .middleware import ForwardedProtoMiddleware, GuardMiddleware, RequestContextMiddleware, unhandled_error
-from .routers import about, auth, dav, devices, folk, health, invites, oidc, server_mail, server_signin, sources
+from .routers import (
+    about,
+    auth,
+    connections,
+    dav,
+    devices,
+    folk,
+    health,
+    invites,
+    oidc,
+    server_mail,
+    server_signin,
+    sources,
+)
 from .routers import accounts as accounts_router
 from .routers import avatars as avatars_router
 from .routers import backups as backups_router
@@ -46,7 +59,7 @@ logger = logging.getLogger("nexfolk")
 #: The frame's routers. The note features add theirs here (``FEATURE_ROUTERS``), each a module with ``router``.
 ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, passkeys_router, oidc, accounts_router, invites,
-    settings_router, server_signin, server_mail,
+    settings_router, server_signin, server_mail, connections,
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.
