@@ -14,9 +14,15 @@ eingerichtete Gerät ausgesperrt.
 
 ## 0. Stand
 
-Stand 25.11.2026 abends, Zweig `konten`. **Gebaut.** Module aus `bauplaene` (Zweig `konten`, `4f714a8`), kopiert mit
-`tools/sync.py copy`, `check` grün: `konten` 0.3.10, `oidc` 1.1.1, `post` 0.1.2, `ui` 0.1.2 (zuerst 0.3.9 aus dem festen
-Abzug `bauplaene-0.3.9`, dann nachgezogen nach `nachziehen-0.3.10.md`). Vorlage war nexnotes 1.1.0
+Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig
+`konten`, `3c55402`), kopiert mit `tools/sync.py copy`, `check` grün: `konten` 1.0.0, `oidc` 1.1.2, `post` 1.0.0, `ui`
+1.0.0 (zuerst 0.3.9 aus dem festen Abzug `bauplaene-0.3.9`, dann 0.3.10, dann 1.0.0). Mit 1.0.0 dazu: die Mail „Neue
+Anmeldung“ verlinkt die Seite Sicherheit (`kontenpost.SECURITY_PAGE`, öffentliche Adresse + `/settings/security`,
+keine Netzadresse, Zeitzone des Servers: nexfolk führt keine je Person); der Vertragsadapter hat `forgot_through_route`
+und `picture_status` (über `/api/auth/forgot` und `/api/avatars/{id}`), der Post-Adapter `new_sign_in_letter` (über
+die echte Anmeldung); die vitest-Vorlage mit dem Abschnitt „Helpers“. `tests/bestand/faktor.py` bleibt: der
+Vertragstest des Faktors würde ohne ihn jetzt überspringen, mit ihm prüft er einen echten zweiten Faktor von 0.1.0. Die
+Post-Fixture des Bestands bleibt der eigene Fänger (`nexpost.testing.catch_mail` wäre gleichwertig). Vorlage war nexnotes 1.1.0
 (dessen Änderungen gegen 1.0.1 Datei für Datei dreiseitig auf nexfolk gelegt: Basis nexnotes `v1.0.1`, Ziel nexnotes
 `main`), für die Kontenliste 0.3.9 und CardDAV nextime (`nextime-wt-konten`). App-Fassung unverändert 0.1.0.
 

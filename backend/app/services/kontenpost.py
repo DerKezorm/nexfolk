@@ -22,9 +22,14 @@ PAGES = {
     nexkonten.MAIL_RESET: "/reset/",
     nexkonten.MAIL_CONFIRM_EMAIL: "/email/",
 }
+#: The page "Security" with the signed-in devices: the button of the mail "New sign-in" (post 1.0.0), no token.
+SECURITY_PAGE = "/settings/security"
 
 
 def link_for(db: Session, mail: nexkonten.Mail) -> str:
+    if mail.kind == nexkonten.MAIL_NEW_SIGN_IN:
+        public = settings_service.public_url(db)
+        return f"{public}{SECURITY_PAGE}" if public else ""
     page = PAGES.get(mail.kind)
     if not page or not mail.token:
         return ""

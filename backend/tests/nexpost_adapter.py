@@ -76,3 +76,33 @@ class Adapter(StandardAdapter):
             ),
             queued=0,
         )
+
+    def new_sign_in_letter(self, where: str, sender: str) -> Any:
+        """Since post 1.0.0: the letter of the mail "New sign-in" as nexfolk writes it, after a real sign-in through
+        ``POST /api/auth/login`` from a browser the account does not know (User-Agent ``where``, address ``sender``),
+        caught with ``nexpost.testing.catch_mail``."""
+        from fastapi.testclient import TestClient
+
+        from app.db import SessionLocal
+        from app.main import app
+        from app.models import MEMBER, SIGN_IN_PASSWORD, Account
+        from app.security import brake, hash_password
+        from app.services import settings_service
+        from app.vendor.nexpost import testing
+
+        password = "A-long-enough-password"
+        with SessionLocal() as db:
+            settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "folk@example.com",
+                                       "public_url": "https://folk.example.com"})
+            row = Account(name="new-sign-in", display_name="New Sign-in", email="new-sign-in@example.com",
+                          email_confirmed=True, role=MEMBER, sign_in=SIGN_IN_PASSWORD,
+                          password_hash=hash_password(password))
+            db.add(row)
+            db.commit()
+        brake.forget()
+        browser = TestClient(app, base_url="https://folk.example.com", client=(sender, 50000),
+                             headers={"X-Nexfolk-Client": "tab-contract", "User-Agent": where})
+        with testing.catch_mail() as caught:
+            answer = browser.post("/api/auth/login", json={"name": "new-sign-in", "password": password})
+            assert answer.status_code == 200, answer.text
+        return next(letter for letter in caught.letters if letter.kind == "new_sign_in")
