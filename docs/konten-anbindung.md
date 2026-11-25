@@ -74,7 +74,7 @@ einmal am Tag mit Mutationsprobe, alte Outbox-Zeile geht raus), Adapter `nexlog_
 
 **Läufe** (`einst-werkzeug/reihe.sh nexfolk`): Ausgang (`basis`) pytest 713 grün, 3 übersprungen, vitest 61 in 8
 Dateien. Endlauf (`ende`, 26.11.2026): ruff sauber, pytest 815 grün, 4 übersprungen (neu: der Bereichstest der
-Schlüssel, nexfolk hat keine Bereiche), lint und `tsc -b` sauber, vitest 165 grün in 16 Dateien, build sauber.
+Schlüssel, nexfolk hat keine Bereiche), lint und `tsc -b` sauber, vitest 166 grün in 16 Dateien, build sauber (nach E31 und den Vorlagen aus `5caffab`).
 Playwright: nexfolk hat keine Reihe.
 
 ### Vor dem Durchgang „Einstellungen“
