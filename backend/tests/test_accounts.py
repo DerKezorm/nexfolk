@@ -88,12 +88,16 @@ def test_an_expired_session_is_gone(client: TestClient) -> None:
 
 def test_the_brake_holds_a_guesser_back(client: TestClient) -> None:
     make_account("anna")
-    # The shared account module's brake: five failures free at the account, the sixth starts the wait.
-    for _ in range(6):
+    # The shared account module's brake: five failures free at the account (exactly five since konten 0.3.10), the
+    # fifth starts the wait.
+    for _ in range(5):
         assert client.post("/api/auth/login", json={"name": "anna", "password": "wrong password"}).status_code == 401
     held = client.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
-    # Even the right password waits: otherwise the brake would tell when a guess was right.
-    assert held.status_code == 429 and int(held.headers["Retry-After"]) > 0
+    # Even the right password waits, and while only the account's count waits the answer is the one of a wrong
+    # password (401, konten 0.3.10): otherwise the brake would tell when a guess was right, or that the name exists.
+    assert held.status_code == 401
+    assert held.json()["detail"]["code"] == client.post(
+        "/api/auth/login", json={"name": "anna", "password": "wrong password"}).json()["detail"]["code"]
 
 
 def test_the_account_locks_after_ten_failures_from_anywhere(client: TestClient) -> None:

@@ -158,9 +158,10 @@ def test_a5_a_stranger_guessing_that_very_name_does_not_keep_its_known_browser_o
         make_account(name)
     own = _known(name)
     brake.forget()
-    assert 429 in _spray_name(name)
+    # The name's count waits after five guesses; the answer stays the one of a wrong password (konten 0.3.10).
+    assert set(_spray_name(name)) == {401}
     without = _browser().post("/api/auth/login", json={"name": name, "password": PASSWORD})
-    assert without.status_code == 429, "without the cookie the sender waits"
+    assert without.status_code == 401, "without the cookie the name's count holds the right password back too"
     assert own.post("/api/auth/login", json={"name": name, "password": PASSWORD}).status_code == 200
 
 
@@ -353,7 +354,7 @@ def test_g12_a_test_mail_without_a_mail_server_is_409_and_no_error_in_the_log(
     client: TestClient, operator: Account, caplog: pytest.LogCaptureFixture
 ) -> None:
     with SessionLocal() as db:
-        settings_service.save(db, {"public_url": "https://notes.example.com"})
+        settings_service.save(db, {"public_url": "https://folk.example.com"})
     with caplog.at_level(logging.INFO):
         tested = client.post("/api/settings/mail-test", json={"to": "anna@example.com"})
         operator_invite = client.post("/api/invites", json={"email": "anna@example.com", "send": True})

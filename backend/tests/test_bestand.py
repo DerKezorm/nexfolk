@@ -122,11 +122,12 @@ def anbieter():
 
 
 class Postfach:
-    """The system mail that went into the outbox during the test (the shared post module sends it from there), as a
-    list of ``{"an"}``."""
+    """The system mail of the test, as a list of ``{"an"}``: what went into the outbox (the shared post module sends it
+    from there) and what went out at once ("Forgot your password?" since konten 0.3.10, never through the outbox)."""
 
     def __init__(self) -> None:
         self.start = self._last()
+        self.sofort: list[dict] = []
 
     @staticmethod
     def _last() -> int:
@@ -142,7 +143,7 @@ class Postfach:
 
         with SessionLocal() as db:
             rows = db.scalars(select(MailOutbox).where(MailOutbox.id > self.start).order_by(MailOutbox.id))
-            return [{"an": json.loads(row.letter)["to"]} for row in rows]
+            return self.sofort + [{"an": json.loads(row.letter)["to"]} for row in rows]
 
     def __iter__(self):
         return iter(self._mails())
@@ -156,11 +157,14 @@ def post(monkeypatch):
     """A mail server counts as set up; what is mailed is read from the outbox (the shared post module sends it from
     there). "Forgot your password?" does its work before the answer here (it runs after the answer otherwise)."""
     from app.routers import auth as auth_router
+    from app.vendor.nexpost import send
 
     monkeypatch.setattr(auth_router, "FORGOT_AT_ONCE", True)
     with SessionLocal() as db:
         settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "folk@example.com"})
-    return Postfach()
+    postfach = Postfach()
+    monkeypatch.setattr(send, "deliver", lambda _settings, letter: postfach.sofort.append({"an": letter.to}))
+    return postfach
 
 
 def browser() -> TestClient:

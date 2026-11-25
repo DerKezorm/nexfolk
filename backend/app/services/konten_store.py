@@ -179,6 +179,8 @@ class KontenStore:
             # "No, thanks" of the module (0.3.4) is nexfolk's ``provider_email_off`` of 0.1.0: the same address stays
             # declined.
             declined_email=row.provider_email_off or "",
+            # Since konten 0.3.10: "Last changed on …" in the box Password (0.1.0 kept the column already).
+            password_changed_at=_aware(row.password_changed_at) if row.password_changed_at else None,
         )
 
     @staticmethod
@@ -406,15 +408,19 @@ class KontenStore:
             .order_by(ApiToken.created_at)
         )
         found = [
-            Access(row.id, "device" if row.kind == TOKEN_DEVICE else "api_key", row.name, row.last_used_at)
+            Access(row.id, nexkonten.ACCESS_DEVICE if row.kind == TOKEN_DEVICE else nexkonten.ACCESS_API_KEY, row.name,
+                   row.last_used_at)
             for row in tokens
         ]
         found += [
-            Access(f"contacts-{row.id}", "contacts", row.name, row.last_used_at)
+            Access(f"contacts-{row.id}", nexkonten.ACCESS_CONTACTS, row.name, row.last_used_at)
             for row in self.db.scalars(select(Device).where(Device.account_id == int(account_id))
                                        .order_by(Device.created_at, Device.id))
         ]
-        found += [Access(key.uid, "passkey", key.name, key.last_used_at) for key in self.passkeys_of(account_id)]
+        found += [
+            Access(key.uid, nexkonten.ACCESS_PASSKEY, key.name, key.last_used_at)
+            for key in self.passkeys_of(account_id)
+        ]
         return found
 
     def revoke_access(self, account_id: AccountId) -> int:

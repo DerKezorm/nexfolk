@@ -36,6 +36,27 @@ def can_mail(db: Session) -> bool:
     return mailer.configured(db) and bool(settings_service.public_url(db))
 
 
+def send_now(db: Session, mail: nexkonten.Mail | None) -> bool:
+    """At once, not through the outbox: "Forgot your password?" (konten 0.3.10; a link whose mail does not go out is
+    thrown away by the module). False when nothing went out."""
+    if mail is None or not mailer.configured(db):
+        return False
+    account = db.get(Account, int(mail.account_id)) if str(mail.account_id).isdigit() else None
+    language = mailer.language_for(db, account)
+    store = PostStore(db)
+    try:
+        letter = nexpost.letters.from_account_mail(mail, language=language, link=link_for(db, mail))
+        nexpost.send.deliver(store.mail_settings(), letter)
+    except (nexpost.MailError, ValueError) as exc:
+        logger.warning("Mail not sent kind=%s reason=%s", mail.kind, type(exc).__name__)
+        nexpost.outbox._note(store, ok=False, error=getattr(exc, "code", "mail_failed"))
+        db.commit()
+        return False
+    nexpost.outbox._note(store, ok=True)
+    db.commit()
+    return True
+
+
 def queue(db: Session, mail: nexkonten.Mail | None, *, by: str = "", where: str = "", days: int = 0) -> bool:
     """Into the outbox (committed here); False when nothing went in (no mail, no server, an address the post module
     refuses)."""

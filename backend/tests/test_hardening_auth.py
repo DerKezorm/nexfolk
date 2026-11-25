@@ -191,9 +191,11 @@ def test_ports_and_spellings_of_one_address_are_one_sender(client: TestClient, m
     assert normal_address("2001:db8::1") == normal_address("[2001:db8::2]:443") == "2001:db8::/64"
     monkeypatch.setattr(get_settings(), "trusted_proxies", "10.9.0.0/16")
     proxy = fresh("10.9.0.1")
-    answers = [proxy.post("/api/auth/login", json={"name": "nobody", "password": "x"},
-                          headers={"X-Forwarded-For": f"7.7.7.7:{4000 + n}"}).status_code for n in range(7)]
-    assert answers[-1] == 429
+    # The sender's count (30 free, konten 0.3.10) is full only when every spelling counts as one sender; each name
+    # typed is another, so its own count never waits first.
+    answers = [proxy.post("/api/auth/login", json={"name": f"nobody-{n}", "password": "x"},
+                          headers={"X-Forwarded-For": f"7.7.7.7:{4000 + n}"}).status_code for n in range(31)]
+    assert answers[:30] == [401] * 30 and answers[-1] == 429
     brake.forget()
 
 
