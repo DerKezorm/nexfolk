@@ -2,12 +2,13 @@
  * Contacts from elsewhere: a vCard file into a book, a move from iCloud or another CardDAV server. Reading along
  * (the source stays the source) and Google come in a later round; the dialogs say so instead of pretending.
  */
-import { useState, type ReactNode } from 'react'
+import { FileUp } from 'lucide-react'
+import { useState } from 'react'
 
 import { api } from '../api/client'
-import { Check } from '../components/Check'
-import { Dialog } from '../components/Dialog'
 import { problemText } from '../lib/errors'
+import { Badge, Button, CheckboxRow, Field, Notice, Segment, SelectField } from '../vendor/nexui'
+import { Fehler, Fenster, Leise } from './fenster'
 import { notiz, oeffnen } from './host'
 import { laden, schreibbareBuecher, useFolk } from './store'
 
@@ -20,22 +21,6 @@ const quellenApi = {
   buecher: (body: object) => api<{ books: Fernbuch[] }>('/api/sources/books', { method: 'POST', body }),
   umziehen: (body: object) => api<{ books: Ergebnis[] }>('/api/sources/move', { method: 'POST', body }),
   mitlesen: (body: object) => api<{ books: { book: string; name: string }[] }>('/api/sources/read-along', { method: 'POST', body }),
-}
-
-function Knoepfe({ children }: { children: ReactNode }) {
-  return <div className="mt-5 flex flex-wrap items-center justify-end gap-2">{children}</div>
-}
-function Feld({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
-  return (
-    <label className="block text-sm">
-      <span className="font-medium text-mist-100">{label}</span>
-      <div className="mt-1">{children}</div>
-      {hint && <span className="mt-1 block text-xs text-mist-500">{hint}</span>}
-    </label>
-  )
-}
-function Fehler({ text }: { text: string }) {
-  return text ? <p role="alert" className="rounded-[9px] border border-bad-500/40 px-3 py-2 text-sm text-bad-500">{text}</p> : null
 }
 
 function zusammenfassung(e: Ergebnis): string {
@@ -72,28 +57,28 @@ function VcardLaden({ zu }: { zu: () => void }) {
     }
   }
   return (
-    <Dialog title="vCard-Datei laden" onClose={zu} medium>
-      <div className="space-y-4 text-sm">
-        <label className="block w-full cursor-pointer rounded-[12px] border border-dashed border-ink-600 px-4 py-6 text-center text-mist-400 hover:border-accent-500">
-          {datei ? <span className="font-semibold text-mist-100">{datei.name}</span> : 'Datei auswählen'}
-          <span className="block text-xs">.vcf, auch mit vielen Kontakten. Gruppen aus der Datei werden Etiketten.</span>
-          <input type="file" accept=".vcf,text/vcard,text/x-vcard" className="sr-only" onChange={(e) => setDatei(e.target.files?.[0] ?? null)} />
-        </label>
-        <Feld label="In welches Adressbuch">
-          <select className="nn-field" value={ziel} onChange={(e) => setZiel(e.target.value)}>
-            <option value="neu">Neues Adressbuch</option>
-            {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        </Feld>
-        {ziel === 'neu' && <Feld label="Name des neuen Adressbuchs"><input className="nn-field" value={name} placeholder={datei?.name.replace(/\.vcf$/i, '') ?? 'zum Beispiel Alte Kontakte'} onChange={(e) => setName(e.target.value)} /></Feld>}
-        <p className="text-xs text-mist-500">Ein Kontakt, den es im Adressbuch schon gibt (gleiche Kennung aus derselben Quelle), wird aktualisiert statt verdoppelt.</p>
-        <Fehler text={fehler} />
+    <Fenster
+      titel="vCard-Datei laden"
+      zu={zu}
+      breit
+      testId="vcard-dialog"
+      knoepfe={
+        <>
+          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button kind="primary" icon="Upload" busy={laeuft} disabled={!datei} onClick={() => void laden_()} testId="vcard-load">Laden</Button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button kind="secondary" icon={FileUp} accept=".vcf,text/vcard,text/x-vcard" onFile={setDatei} testId="vcard-file">Datei auswählen</Button>
+        <span className="min-w-0 font-medium">{datei?.name ?? ''}</span>
       </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button type="button" className="nn-btn nn-btn-accent" disabled={!datei || laeuft} onClick={() => void laden_()}>{laeuft ? 'Lädt …' : 'Laden'}</button>
-      </Knoepfe>
-    </Dialog>
+      <Leise>.vcf, auch mit vielen Kontakten. Gruppen aus der Datei werden Etiketten.</Leise>
+      <SelectField label="In welches Adressbuch" value={ziel} onChange={(e) => setZiel(e.target.value)} options={[{ value: 'neu', label: 'Neues Adressbuch' }, ...ziele.map((b) => ({ value: b.id, label: b.name }))]} />
+      {ziel === 'neu' && <Field label="Name des neuen Adressbuchs" value={name} placeholder={datei?.name.replace(/\.vcf$/i, '') ?? 'zum Beispiel Alte Kontakte'} onChange={(e) => setName(e.target.value)} />}
+      <Leise>Ein Kontakt, den es im Adressbuch schon gibt (gleiche Kennung aus derselben Quelle), wird aktualisiert statt verdoppelt.</Leise>
+      <Fehler text={fehler} />
+    </Fenster>
   )
 }
 export const vcardDialog = () => oeffnen((zu) => <VcardLaden zu={zu} />)
@@ -118,16 +103,20 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
 
   if (art === 'google')
     return (
-      <Dialog title="Aus Google" onClose={zu} medium>
-        <div className="space-y-3 text-sm text-mist-300">
-          <p>Die direkte Verbindung zu Google kommt in einer späteren Runde.</p>
-          <p>Bis dahin: In Google Kontakte unter „Exportieren“ das Format vCard wählen und die Datei hier über „vCard-Datei laden“ holen.</p>
-        </div>
-        <Knoepfe>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Schließen</button>
-          <button type="button" className="nn-btn nn-btn-accent" onClick={() => { zu(); vcardDialog() }}>vCard-Datei laden</button>
-        </Knoepfe>
-      </Dialog>
+      <Fenster
+        titel="Aus Google"
+        zu={zu}
+        breit
+        knoepfe={
+          <>
+            <Button kind="secondary" icon="X" onClick={zu}>Schließen</Button>
+            <Button kind="primary" icon={FileUp} onClick={() => { zu(); vcardDialog() }}>vCard-Datei laden</Button>
+          </>
+        }
+      >
+        <p className="m-0">Die direkte Verbindung zu Google kommt in einer späteren Runde.</p>
+        <p className="m-0">Bis dahin: In Google Kontakte unter „Exportieren“ das Format vCard wählen und die Datei hier über „vCard-Datei laden“ holen.</p>
+      </Fenster>
     )
 
   const mitFehler = async (schritt: () => Promise<void>) => {
@@ -144,122 +133,132 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
 
   if (mitgelesen)
     return (
-      <Dialog title="Verbunden" onClose={zu}>
-        <div className="space-y-3 text-sm">
-          <p className="text-mist-200">{mitgelesen.map((n) => `„${n}“`).join(', ')} steht jetzt unter „Mitgelesen“. nexfolk gleicht alle 15 Minuten ab{schreiben ? ' und schreibt Änderungen zurück' : ' und zeigt die Kontakte nur'}.</p>
-          <p className="text-mist-400">Auf dem Handy bleibt alles, wie es ist: Diese Kontakte kommen weiter direkt von {QN[art]}, nexfolk gibt sie nicht noch einmal weiter.</p>
-        </div>
-        <Knoepfe><button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button></Knoepfe>
-      </Dialog>
+      <Fenster titel="Verbunden" zu={zu} knoepfe={<Button kind="primary" icon="Check" onClick={zu}>Fertig</Button>}>
+        <p className="m-0">{mitgelesen.map((n) => `„${n}“`).join(', ')} steht jetzt unter „Mitgelesen“. nexfolk gleicht alle 15 Minuten ab{schreiben ? ' und schreibt Änderungen zurück' : ' und zeigt die Kontakte nur'}.</p>
+        <Leise>Auf dem Handy bleibt alles, wie es ist: Diese Kontakte kommen weiter direkt von {QN[art]}, nexfolk gibt sie nicht noch einmal weiter.</Leise>
+      </Fenster>
     )
 
   if (fertig)
     return (
-      <Dialog title="Umgezogen" onClose={zu}>
-        <div className="space-y-3 text-sm">
-          {fertig.map((e) => <p key={e.book} className="text-mist-200">{zusammenfassung(e)}</p>)}
-          <div className="rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-3 text-mist-200">
-            <p className="font-semibold">Jetzt noch auf dem Handy</p>
-            <p className="mt-1 text-xs">1. Unter „Auf iPhone und Co“ das Adressbuch aufs Handy holen. 2. Wenn dort alles da ist: {art === 'icloud' ? 'Einstellungen › [dein Name] › iCloud › Kontakte ausschalten.' : `die Kontakte von ${QN[art]} auf dem Handy ausschalten.`} Sonst steht jeder Kontakt zweimal da. In {QN[art]} selbst löscht nexfolk nichts.</p>
-          </div>
-        </div>
-        <Knoepfe><button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button></Knoepfe>
-      </Dialog>
+      <Fenster titel="Umgezogen" zu={zu} knoepfe={<Button kind="primary" icon="Check" onClick={zu}>Fertig</Button>}>
+        {fertig.map((e) => <p key={e.book} className="m-0">{zusammenfassung(e)}</p>)}
+        <Notice tone="ok" title="Jetzt noch auf dem Handy">
+          1. Unter „Auf iPhone und Co“ das Adressbuch aufs Handy holen. 2. Wenn dort alles da ist: {art === 'icloud' ? 'Einstellungen › [dein Name] › iCloud › Kontakte ausschalten.' : `die Kontakte von ${QN[art]} auf dem Handy ausschalten.`} Sonst steht jeder Kontakt zweimal da. In {QN[art]} selbst löscht nexfolk nichts.
+        </Notice>
+      </Fenster>
     )
 
   if (gefunden)
     return (
-      <Dialog title={`${QN[art]} · ${konto}`} onClose={zu} medium>
-        <div className="space-y-3 text-sm">
-          <fieldset className="space-y-2">
-            <legend className="font-medium text-mist-100">Wie?</legend>
-            <label className={'flex gap-3 rounded-[12px] border px-4 py-3 ' + (modus === 'umziehen' ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
-              <input type="radio" name="modus" checked={modus === 'umziehen'} onChange={() => setModus('umziehen')} className="mt-1 accent-[var(--color-accent-500)]" />
-              <span><span className="font-semibold text-mist-100">Umziehen</span> <span className="rounded-md bg-[var(--color-accent-wash)] px-1.5 text-[11px] font-semibold text-accent-400">Empfohlen</span>
-                <span className="mt-0.5 block text-xs text-mist-500">Einmal herüberholen, danach ist nexfolk die Quelle. Listen werden deine Etiketten. Das Passwort merkt sich nexfolk nicht.</span></span>
-            </label>
-            <label className={'flex gap-3 rounded-[12px] border px-4 py-3 ' + (modus === 'mitlesen' ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
-              <input type="radio" name="modus" checked={modus === 'mitlesen'} onChange={() => setModus('mitlesen')} className="mt-1 accent-[var(--color-accent-500)]" />
-              <span><span className="font-semibold text-mist-100">Mitlesen</span>
-                <span className="mt-0.5 block text-xs text-mist-500">{QN[art]} bleibt die Quelle, nexfolk gleicht alle 15 Minuten ab. Dein Handy holt diese Kontakte weiter direkt von {QN[art]}. Dafür merkt sich nexfolk das Passwort, verschlüsselt. Gut für Kontakte, die die Firma vorgibt.</span></span>
-            </label>
-            {modus === 'mitlesen' && (
-              <label className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
-                <span><span className="font-medium text-mist-100">Änderungen zurück nach {QN[art]} schreiben</span>
-                  <span className="block text-xs text-mist-500">Aus: nexfolk zeigt die Kontakte nur. Ändern beide Seiten denselben Kontakt, gilt {QN[art]}.</span></span>
-                <Check checked={schreiben} onChange={setSchreiben} aria-label="Zurückschreiben" />
-              </label>
-            )}
-          </fieldset>
-          {gefunden.map((b) => (
-            <label key={b.url} className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-2.5">
-              <span className="text-mist-100">{art === 'icloud' && ['card', 'contacts'].includes(b.name.toLowerCase()) ? 'iCloud-Kontakte' : b.name}</span>
-              <Check checked={wahl.includes(b.url)} onChange={(an) => setWahl(an ? [...wahl, b.url] : wahl.filter((x) => x !== b.url))} aria-label={b.name} />
-            </label>
-          ))}
-          <Fehler text={fehler} />
-        </div>
-        <Knoepfe>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-          <button
-            type="button"
-            className="nn-btn nn-btn-accent"
-            disabled={!wahl.length || laeuft}
-            onClick={() => void mitFehler(async () => {
-              if (modus === 'mitlesen') {
-                const antwort = await quellenApi.mitlesen({ ...zugang, books: wahl, write: schreiben })
+      <Fenster
+        titel={`${QN[art]} · ${konto}`}
+        zu={zu}
+        breit
+        testId="source-books"
+        knoepfe={
+          <>
+            <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+            <Button
+              kind="primary"
+              icon={modus === 'mitlesen' ? 'Link' : 'ArrowRightLeft'}
+              busy={laeuft}
+              disabled={!wahl.length}
+              testId="source-go"
+              onClick={() => void mitFehler(async () => {
+                if (modus === 'mitlesen') {
+                  const antwort = await quellenApi.mitlesen({ ...zugang, books: wahl, write: schreiben })
+                  await laden()
+                  setMitgelesen(antwort.books.map((b) => b.name))
+                  return
+                }
+                const antwort = await quellenApi.umziehen({ ...zugang, books: wahl })
                 await laden()
-                setMitgelesen(antwort.books.map((b) => b.name))
-                return
-              }
-              const antwort = await quellenApi.umziehen({ ...zugang, books: wahl })
-              await laden()
-              setFertig(antwort.books)
-            })}
-          >
-            {laeuft ? 'Holt die Kontakte …' : modus === 'mitlesen' ? 'Mitlesen' : 'Umziehen'}
-          </button>
-        </Knoepfe>
-      </Dialog>
+                setFertig(antwort.books)
+              })}
+            >
+              {modus === 'mitlesen' ? 'Mitlesen' : 'Umziehen'}
+            </Button>
+          </>
+        }
+      >
+        <Segment<'umziehen' | 'mitlesen'>
+          label="Wie?"
+          value={modus}
+          onChange={setModus}
+          options={[{ value: 'umziehen', label: 'Umziehen', icon: 'ArrowRightLeft' }, { value: 'mitlesen', label: 'Mitlesen', icon: 'Link' }]}
+          hints={[
+            <>
+              <strong>Umziehen</strong> <Badge tone="accent">Empfohlen</Badge> Einmal herüberholen, danach ist nexfolk die Quelle. Listen werden deine Etiketten. Das Passwort merkt sich nexfolk nicht.
+            </>,
+            <>
+              <strong>Mitlesen</strong>: {QN[art]} bleibt die Quelle, nexfolk gleicht alle 15 Minuten ab. Dein Handy holt diese Kontakte weiter direkt von {QN[art]}. Dafür merkt sich nexfolk das Passwort, verschlüsselt. Gut für Kontakte, die die Firma vorgibt.
+            </>,
+          ]}
+          testId="source-mode"
+        />
+        {modus === 'mitlesen' && (
+          <CheckboxRow
+            label={`Änderungen zurück nach ${QN[art]} schreiben`}
+            hint={`Aus: nexfolk zeigt die Kontakte nur. Ändern beide Seiten denselben Kontakt, gilt ${QN[art]}.`}
+            checked={schreiben}
+            onChange={setSchreiben}
+          />
+        )}
+        {gefunden.map((b) => (
+          <CheckboxRow
+            key={b.url}
+            label={art === 'icloud' && ['card', 'contacts'].includes(b.name.toLowerCase()) ? 'iCloud-Kontakte' : b.name}
+            checked={wahl.includes(b.url)}
+            onChange={(an) => setWahl(an ? [...wahl, b.url] : wahl.filter((x) => x !== b.url))}
+          />
+        ))}
+        <Fehler text={fehler} />
+      </Fenster>
     )
 
   return (
-    <Dialog title={`${QN[art]} verbinden`} onClose={zu} medium>
-      <div className="space-y-4">
-        {art === 'icloud' ? (
-          <>
-            <Feld label="Apple-ID"><input className="nn-field" value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} /></Feld>
-            <Feld label="App-spezifisches Passwort" hint="account.apple.com › Anmeldung und Sicherheit › App-spezifische Passwörter. Dein normales Apple-Passwort funktioniert hier nicht.">
-              <input className="nn-field font-mono" type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} />
-            </Feld>
-          </>
-        ) : (
-          <>
-            <Feld label="Adresse" hint="Die Adresse des CardDAV-Servers, zum Beispiel https://cloud.example.org/remote.php/dav/"><input className="nn-field" value={url} onChange={(e) => setUrl(e.target.value)} /></Feld>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Feld label="Benutzername"><input className="nn-field" value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} /></Feld>
-              <Feld label="Passwort"><input className="nn-field" type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} /></Feld>
-            </div>
-          </>
-        )}
-        <Fehler text={fehler} />
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button
-          type="button"
-          className="nn-btn nn-btn-accent"
-          disabled={laeuft || !konto.trim() || !pw || (art === 'carddav' && !url.trim())}
-          onClick={() => void mitFehler(async () => {
-            const antwort = await quellenApi.buecher(zugang)
-            setGefunden(antwort.books)
-            setWahl(antwort.books.map((b) => b.url))
-          })}
-        >
-          {laeuft ? 'Verbindet …' : 'Verbinden'}
-        </button>
-      </Knoepfe>
-    </Dialog>
+    <Fenster
+      titel={`${QN[art]} verbinden`}
+      zu={zu}
+      breit
+      testId="source-connect"
+      knoepfe={
+        <>
+          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button
+            kind="primary"
+            icon="Plug"
+            busy={laeuft}
+            disabled={!konto.trim() || !pw || (art === 'carddav' && !url.trim())}
+            testId="source-connect-go"
+            onClick={() => void mitFehler(async () => {
+              const antwort = await quellenApi.buecher(zugang)
+              setGefunden(antwort.books)
+              setWahl(antwort.books.map((b) => b.url))
+            })}
+          >
+            Verbinden
+          </Button>
+        </>
+      }
+    >
+      {art === 'icloud' ? (
+        <>
+          <Field label="Apple-ID" value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} />
+          <Field label="App-spezifisches Passwort" mono type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} hints={['account.apple.com › Anmeldung und Sicherheit › App-spezifische Passwörter. Dein normales Apple-Passwort funktioniert hier nicht.']} />
+        </>
+      ) : (
+        <>
+          <Field label="Adresse" value={url} onChange={(e) => setUrl(e.target.value)} hints={['Die Adresse des CardDAV-Servers, zum Beispiel https://cloud.example.org/remote.php/dav/']} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Benutzername" value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} />
+            <Field label="Passwort" type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} />
+          </div>
+        </>
+      )}
+      <Fehler text={fehler} />
+    </Fenster>
   )
 }
 export const quelleDialog = (art: 'icloud' | 'google' | 'carddav') => oeffnen((zu) => <QuelleVerbinden art={art} zu={zu} />)

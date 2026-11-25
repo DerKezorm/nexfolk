@@ -175,7 +175,7 @@ describe('every card in its area', () => {
     ['shares', ['shared-by-me', 'shared-with-me']],
     ['devices', ['carddav-devices', 'carddav-manual', 'carddav-hints']],
     ['move', ['save-vcard', 'load-vcard', 'move-sources']],
-    ['notifications', ['notify-ways', 'birthdays', 'reminders-how']],
+    ['notifications', ['notify-ways', 'birthdays']],
     ['connections', ['nextime', 'nexmail', 'nex-apps-later', 'api-keys']],
     ['general', ['interfaces', 'languages']],
     ['security', ['security']],
@@ -201,5 +201,22 @@ describe('every card in its area', () => {
     await open('/settings/devices')
     expect(heading()).toBe(i18n.t('settings.areas.devices.title'))
     expect($('settings-area-devices')!.textContent).toContain(i18n.t('settings.areas.devices.text'))
+  })
+})
+
+describe('Notifications', () => {
+  it('the mail is a way in "Auf welchem Weg", and "per Mail" for the birthdays stands in their card', async () => {
+    await open('/settings/notifications')
+    const ways = box.querySelector('[data-card="notify-ways"]')!
+    expect(ways.querySelector('[data-testid="notify-mail"]')!.textContent).toContain('tester@example.com')
+    const birthdays = box.querySelector<HTMLElement>('[data-card="birthdays"]')!
+    const mail = birthdays.querySelector<HTMLInputElement>('input[type="checkbox"][data-testid="reminder-mail"]')!
+    expect(mail.checked).toBe(false)
+    expect(birthdays.textContent).toContain('Geburtstagskalender')
+    await act(async () => mail.click())
+    await settle()
+    const sent = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url) === '/api/folk/reminders' && init?.method === 'PUT')
+    expect(sent).toHaveLength(1)
+    expect(JSON.parse(String(sent[0][1]!.body)).mail).toBe(true)
   })
 })

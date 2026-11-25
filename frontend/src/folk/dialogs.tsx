@@ -1,10 +1,14 @@
-/** The dialogs of nexfolk, in nexfolk' `Dialog` with its fields, ticks and buttons. */
+/** The dialogs of nexfolk. Those that open from the settings (an address book, adding one, sharing, back to a source,
+ * fetching what is new) are built from the ui kit (`fenster.tsx`), also when the sidebar opens them; the others still
+ * use nexfolk's own `Dialog`. */
 import { BookUser, Cloud, FileUp, Link2, Plus, Server } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { Check } from '../components/Check'
+import { Badge, Button, CheckboxRow, Field, Notice, Row, Rows, SelectField } from '../vendor/nexui'
 import { Dialog } from '../components/Dialog'
 import { KONTEN, type Buch, type Etikett, type KontoId, type Recht } from './data'
+import { Fehler, Fenster, Leise } from './fenster'
 import { notiz, oeffnen } from './host'
 import {
   anzeigeName, buch, buchAendern, buchAnlegen, changed, eigeneBuecher, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher,
@@ -66,38 +70,39 @@ function BuchForm({ b, zu }: { b?: Buch; zu: () => void }) {
   const [farbe, setFarbe] = useState(b?.farbe ?? FARBEN[3])
   const [fehler, setFehler] = useState('')
   return (
-    <Dialog title={b ? 'Name und Farbe' : 'Neues Adressbuch'} onClose={zu}>
-      <div className="space-y-4">
-        <Feld label="Name">
-          <input className="nn-field" value={name} placeholder="zum Beispiel Verein" onChange={(e) => setName(e.target.value)} autoFocus />
-        </Feld>
-        <div className="text-sm">
-          <span className="font-medium text-mist-100">Farbe</span>
-          <div className="mt-2">
-            <Farben wert={farbe} onChange={setFarbe} />
-          </div>
-          <span className="mt-1 block text-xs text-mist-500">Die Farbe gibt es nur in nexfolk. Aufs Handy kommt der Name.</span>
-        </div>
-        {fehler && <p className="rounded-[9px] border border-bad-500/40 px-3 py-2 text-sm text-bad-500">{fehler}</p>}
+    <Fenster
+      titel={b ? 'Name und Farbe' : 'Neues Adressbuch'}
+      zu={zu}
+      testId="book-form"
+      knoepfe={
+        <>
+          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button
+            kind="primary"
+            icon="Check"
+            testId="book-save"
+            onClick={async () => {
+              if (!name.trim()) return setFehler('Gib dem Adressbuch einen Namen.')
+              if (b) {
+                if ((await buchAendern(b.id, name.trim(), farbe)) === undefined) return
+              } else if ((await buchAnlegen(name.trim(), farbe)) === undefined) return
+              zu()
+              if (!b) notiz(`„${name.trim()}“ angelegt. Unter „Auf iPhone und Co“ wählst du, auf welche Geräte es kommt.`)
+            }}
+          >
+            {b ? 'Sichern' : 'Anlegen'}
+          </Button>
+        </>
+      }
+    >
+      <Field label="Name" value={name} placeholder="zum Beispiel Verein" onChange={(e) => setName(e.target.value)} />
+      <div className="flex flex-col gap-1">
+        <span className="text-sm font-medium">Farbe</span>
+        <Farben wert={farbe} onChange={setFarbe} />
+        <Leise>Die Farbe gibt es nur in nexfolk. Aufs Handy kommt der Name.</Leise>
       </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button
-          type="button"
-          className="nn-btn nn-btn-accent"
-          onClick={async () => {
-            if (!name.trim()) return setFehler('Gib dem Adressbuch einen Namen.')
-            if (b) {
-              if ((await buchAendern(b.id, name.trim(), farbe)) === undefined) return
-            } else if ((await buchAnlegen(name.trim(), farbe)) === undefined) return
-            zu()
-            if (!b) notiz(`„${name.trim()}“ angelegt. Unter „Auf iPhone und Co“ wählst du, auf welche Geräte es kommt.`)
-          }}
-        >
-          {b ? 'Sichern' : 'Anlegen'}
-        </button>
-      </Knoepfe>
-    </Dialog>
+      <Fehler text={fehler} />
+    </Fenster>
   )
 }
 export const buchDialog = (b?: Buch) => oeffnen((zu) => <BuchForm b={b} zu={zu} />)
@@ -118,18 +123,25 @@ function Hinzufuegen({ zu }: { zu: () => void }) {
   if (weg === 'neu') return <BuchForm zu={zu} />
 
   return (
-    <Dialog title="Adressbuch hinzufügen" onClose={zu} medium>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {WEGE.map(({ weg: w, titel, text, icon: Icon }) => (
-          <button key={w} type="button" onClick={() => (w === 'neu' ? setWeg(w) : w === 'vcard' ? VcardNeu() : QuelleNeu(w))} className="flex flex-col items-start gap-1 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3 text-left hover:border-accent-500">
-            <Icon className="h-4 w-4 text-accent-400" aria-hidden />
-            <span className="font-semibold text-mist-100">{titel}</span>
-            <span className="text-xs text-mist-500">{text}</span>
-          </button>
+    <Fenster titel="Adressbuch hinzufügen" zu={zu} breit testId="book-add-dialog">
+      <Rows label="Adressbuch hinzufügen">
+        {WEGE.map(({ weg: w, titel, text, icon }) => (
+          <Row
+            key={w}
+            icon={icon}
+            name={titel}
+            sub={text}
+            testId={`book-add-${w}`}
+            action={
+              <Button kind="secondary" icon="ArrowRight" size="sm" onClick={() => (w === 'neu' ? setWeg(w) : w === 'vcard' ? VcardNeu() : QuelleNeu(w))}>
+                Wählen
+              </Button>
+            }
+          />
         ))}
-      </div>
-      <p className="mt-4 text-xs text-mist-500">Aus iCloud und anderen CardDAV-Servern zieht nexfolk die Kontakte einmal um. Dauerhaft mitlesen kommt später.</p>
-    </Dialog>
+      </Rows>
+      <Leise>Aus iCloud und anderen CardDAV-Servern zieht nexfolk die Kontakte einmal um. Dauerhaft mitlesen kommt später.</Leise>
+    </Fenster>
   )
 }
 export const buchHinzu = () => oeffnen((zu) => <Hinzufuegen zu={zu} />)
@@ -148,42 +160,44 @@ function Teilen({ b: start, zu }: { b: Buch; zu: () => void }) {
   const [wahl, setWer] = useState<KontoId | ''>('')
   const wer: KontoId | '' = wahl !== '' && andere.some((k) => k.id === wahl) ? wahl : (andere[0]?.id ?? '')
   const [rechtNeu, setRechtNeu] = useState<Recht>('aendern')
+  const RECHTE = [{ value: 'aendern', label: 'Darf ändern' }, { value: 'lesen', label: 'Darf lesen' }]
   return (
-    <Dialog title={`„${b.name}“ teilen`} onClose={zu} medium>
-      <div className="space-y-4 text-sm">
-        <div className="flex flex-wrap gap-2">
-          <select className="nn-field min-w-0 flex-1" value={wer} onChange={(e) => setWer(Number(e.target.value))} aria-label="Person">
-            {andere.length ? andere.map((k) => <option key={k.id} value={k.id}>{k.name}</option>) : <option value="">Alle Konten haben schon Zugriff</option>}
-          </select>
-          <select className="nn-field w-auto" value={rechtNeu} onChange={(e) => setRechtNeu(e.target.value as Recht)} aria-label="Recht">
-            <option value="aendern">Darf ändern</option>
-            <option value="lesen">Darf lesen</option>
-          </select>
-          <button type="button" className="nn-btn nn-btn-accent" disabled={typeof wer !== 'number'} onClick={() => { if (typeof wer === 'number') void freigabeSetzen(b, wer, rechtNeu) }}>Hinzufügen</button>
-        </div>
-        <p className="text-xs text-mist-500">Fehlt jemand? Unter Einstellungen, Konten lädst du neue Personen ein.</p>
-        <ul className="divide-y divide-ink-700 rounded-[12px] border border-ink-700">
-          <li className="flex items-center gap-3 px-4 py-2.5">
-            <span className="min-w-0 flex-1"><span className="font-medium text-mist-100">{KONTEN[b.besitzer]?.name ?? 'Unbekannt'}</span></span>
-            <span className="text-xs text-mist-500">Eigentümer</span>
-          </li>
-          {b.freigaben.map((f) => (
-            <li key={f.konto} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-              <span className="min-w-0 flex-1"><span className="font-medium text-mist-100">{KONTEN[f.konto]?.name ?? 'Unbekannt'}</span></span>
-              <select className="nn-field h-9 w-auto" value={f.recht} onChange={(e) => void freigabeSetzen(b, f.konto, e.target.value as Recht)} aria-label={`Recht für ${KONTEN[f.konto]?.name ?? ''}`}>
-                <option value="aendern">Darf ändern</option>
-                <option value="lesen">Darf lesen</option>
-              </select>
-              <button type="button" className="nn-btn-quiet text-sm text-bad-500" onClick={() => void freigabeWeg(b, f.konto)}>Entfernen</button>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-mist-500">Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.</p>
+    <Fenster titel={`„${b.name}“ teilen`} zu={zu} breit testId="share-dialog" knoepfe={<Button kind="primary" icon="Check" onClick={zu}>Fertig</Button>}>
+      <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]">
+        <SelectField
+          label="Person"
+          value={String(wer)}
+          onChange={(e) => setWer(Number(e.target.value))}
+          options={andere.length ? andere.map((k) => ({ value: String(k.id), label: k.name })) : [{ value: '', label: 'Alle Konten haben schon Zugriff' }]}
+        />
+        <SelectField label="Recht" value={rechtNeu} onChange={(e) => setRechtNeu(e.target.value as Recht)} options={RECHTE} />
+        <Button kind="secondary" icon="Plus" disabled={typeof wer !== 'number'} onClick={() => { if (typeof wer === 'number') void freigabeSetzen(b, wer, rechtNeu) }} testId="share-add">
+          Hinzufügen
+        </Button>
       </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button>
-      </Knoepfe>
-    </Dialog>
+      <Leise>Fehlt jemand? Unter Einstellungen, Konten lädst du neue Personen ein.</Leise>
+      <Rows label="Wer es sieht" testId="share-rows">
+        <Row name={KONTEN[b.besitzer]?.name ?? 'Unbekannt'} badge={<Badge tone="off">Eigentümer</Badge>} />
+        {b.freigaben.map((f) => (
+          <Row
+            key={f.konto}
+            name={KONTEN[f.konto]?.name ?? 'Unbekannt'}
+            testId="share-row"
+            sub={
+              <select className="mt-1 h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={f.recht} onChange={(e) => void freigabeSetzen(b, f.konto, e.target.value as Recht)} aria-label={`Recht für ${KONTEN[f.konto]?.name ?? ''}`}>
+                {RECHTE.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+              </select>
+            }
+            action={
+              <Button kind="danger" icon="Trash2" size="sm" onClick={() => void freigabeWeg(b, f.konto)} testId="share-remove">
+                Entfernen
+              </Button>
+            }
+          />
+        ))}
+      </Rows>
+      <Leise>Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.</Leise>
+    </Fenster>
   )
 }
 export const teilenDialog = (b: Buch) => oeffnen((zu) => <Teilen b={b} zu={zu} />)
@@ -350,25 +364,24 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
   const [welche, setWelche] = useState<string[]>(eigeneBuecher().filter((b) => b.besitzer === S.ich).map((b) => b.id))
   const zahl = kontakteSichtbar().filter((k) => welche.includes(k.buch)).length
   return (
-    <Dialog title={`Zurück nach ${name}`} onClose={zu} medium>
-      <div className="space-y-3 text-sm">
-        <p className="text-mist-300">nexfolk schreibt die Kontakte dieser Adressbücher in dein {name} ({q.konto}). {q.art === 'icloud' ? 'iCloud hat nur ein Adressbuch; aus jedem nexfolk-Adressbuch wird dort eine Liste.' : 'Aus jedem nexfolk-Adressbuch wird ein Label.'}</p>
-        {eigeneBuecher().filter((b) => b.besitzer === S.ich).map((b) => (
-          <label key={b.id} className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-2.5">
-            <span className="flex items-center gap-2 text-mist-100"><BuchMark b={b} />{b.name}<span className="text-xs text-mist-500">{zaehle({ art: 'buch', id: b.id })}</span></span>
-            <Check checked={welche.includes(b.id)} onChange={(an) => setWelche(an ? [...welche, b.id] : welche.filter((x) => x !== b.id))} aria-label={b.name} />
-          </label>
-        ))}
-        <div className="rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-3 text-mist-200">
-          <p>{zahl} Kontakte gehen nach {name}. 31 sind dort schon und werden nicht doppelt angelegt. Etiketten, Geschenkideen und Beziehungen bleiben in nexfolk.</p>
-        </div>
-        <p className="text-xs text-mist-500">Danach auf dem Handy: {name}-Kontakte wieder einschalten und nexfolk entfernen. nexfolk selbst löscht nichts.</p>
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button type="button" className="nn-btn nn-btn-accent" disabled={!welche.length} onClick={() => { zu(); notiz(`Attrappe: ${zahl} Kontakte nach ${name} geschrieben.`) }}>Nach {name} schreiben</button>
-      </Knoepfe>
-    </Dialog>
+    <Fenster
+      titel={`Zurück nach ${name}`}
+      zu={zu}
+      breit
+      knoepfe={
+        <>
+          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button kind="primary" icon="Undo2" disabled={!welche.length} onClick={() => { zu(); notiz(`Attrappe: ${zahl} Kontakte nach ${name} geschrieben.`) }}>Nach {name} schreiben</Button>
+        </>
+      }
+    >
+      <p className="m-0">nexfolk schreibt die Kontakte dieser Adressbücher in dein {name} ({q.konto}). {q.art === 'icloud' ? 'iCloud hat nur ein Adressbuch; aus jedem nexfolk-Adressbuch wird dort eine Liste.' : 'Aus jedem nexfolk-Adressbuch wird ein Label.'}</p>
+      {eigeneBuecher().filter((b) => b.besitzer === S.ich).map((b) => (
+        <CheckboxRow key={b.id} label={b.name} hint={`${zaehle({ art: 'buch', id: b.id })} Kontakte`} checked={welche.includes(b.id)} onChange={(an) => setWelche(an ? [...welche, b.id] : welche.filter((x) => x !== b.id))} />
+      ))}
+      <Notice tone="ok">{zahl} Kontakte gehen nach {name}. 31 sind dort schon und werden nicht doppelt angelegt. Etiketten, Geschenkideen und Beziehungen bleiben in nexfolk.</Notice>
+      <Leise>Danach auf dem Handy: {name}-Kontakte wieder einschalten und nexfolk entfernen. nexfolk selbst löscht nichts.</Leise>
+    </Fenster>
   )
 }
 export const zurueckDialog = (quelleId: string) => oeffnen((zu) => <Zurueck quelleId={quelleId} zu={zu} />)
@@ -386,28 +399,38 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
   const ziele = schreibbareBuecher()
   const [wahl, setWahl] = useState<Record<string, string>>(Object.fromEntries(NEUE.map((n) => [n.name, q.buch])))
   return (
-    <Dialog title={`Neues aus ${name} holen`} onClose={zu} medium>
-      <div className="space-y-2 text-sm">
-        <p className="text-mist-300">Seit dem Umzug sind in {name} 4 Kontakte dazugekommen und einer hat sich geändert. Was nexfolk schon hat, holt es nicht doppelt.</p>
+    <Fenster
+      titel={`Neues aus ${name} holen`}
+      zu={zu}
+      breit
+      knoepfe={
+        <>
+          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button kind="primary" icon="Download" onClick={() => { q.neu = 0; changed(); zu(); notiz('Attrappe: 4 neue Kontakte geholt, einer ergänzt.') }}>Holen</Button>
+        </>
+      }
+    >
+      <p className="m-0">Seit dem Umzug sind in {name} 4 Kontakte dazugekommen und einer hat sich geändert. Was nexfolk schon hat, holt es nicht doppelt.</p>
+      <Rows label={`Neues aus ${name}`}>
         {NEUE.map((n) => (
-          <div key={n.name} className="flex flex-wrap items-center gap-3 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-2.5">
-            <span className="min-w-0 flex-1"><span className="font-medium text-mist-100">{n.name}</span><span className="block text-xs text-mist-500">{n.wie} · {n.nr}</span></span>
-            {n.wie === 'neu' ? (
-              <select className="nn-field h-9 w-auto" value={wahl[n.name]} onChange={(e) => setWahl({ ...wahl, [n.name]: e.target.value })} aria-label={`${n.name} kommt nach`}>
-                {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                <option value="">nicht holen</option>
-              </select>
-            ) : (
-              <span className="text-xs text-mist-500">wird in „Freunde und Familie“ ergänzt</span>
-            )}
-          </div>
+          <Row
+            key={n.name}
+            name={n.name}
+            sub={`${n.wie} · ${n.nr}`}
+            action={
+              n.wie === 'neu' ? (
+                <select className="h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={wahl[n.name]} onChange={(e) => setWahl({ ...wahl, [n.name]: e.target.value })} aria-label={`${n.name} kommt nach`}>
+                  {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  <option value="">nicht holen</option>
+                </select>
+              ) : (
+                <span className="text-xs text-[var(--nexui-text-muted)]">wird in „Freunde und Familie“ ergänzt</span>
+              )
+            }
+          />
         ))}
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button type="button" className="nn-btn nn-btn-accent" onClick={() => { q.neu = 0; changed(); zu(); notiz('Attrappe: 4 neue Kontakte geholt, einer ergänzt.') }}>Holen</button>
-      </Knoepfe>
-    </Dialog>
+      </Rows>
+    </Fenster>
   )
 }
 export const nachholenDialog = (quelleId: string) => oeffnen((zu) => <Nachholen quelleId={quelleId} zu={zu} />)

@@ -1,8 +1,8 @@
 /**
  * nexfolk's own areas of the settings and its cards in the shared ones, built only from the ui kit (plan
  * "Einstellungen"): Address books and accounts, Sharing, Take along and move, Set up Google (server); in Connections
- * the cards nextime (the birthday calendar) and nexmail (a device password); in Notifications the cards after "Auf
- * welchem Weg": Birthdays and How. "On iPhone and more" is `geraete.tsx`.
+ * the cards nextime (the birthday calendar) and nexmail (a device password); in Notifications the card after "Auf
+ * welchem Weg": Birthdays. "On iPhone and more" is `geraete.tsx`.
  */
 import { ArrowLeftRight, BookUser, Cloud, Download, FileUp, Inbox, Share2, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -230,7 +230,7 @@ export function ConnectionCards() {
 
 /**
  * My account › Notifications (E1): first "Auf welchem Weg" of every app with the one way nexfolk has, the mail to the
- * account's address; then nexfolk's own cards, the birthdays and how they come.
+ * account's address; then nexfolk's own card, the birthdays, with their way by mail and the calendar subscription.
  */
 export function NotificationsArea() {
   const { me } = useAuth()
@@ -258,10 +258,8 @@ export function NotificationsArea() {
         {haken('round', 'Runde Geburtstage zwei Wochen vorher', '30, 40, 50 und so weiter, dazu der 18.')}
         {haken('anniversaries', 'Jahrestage genauso')}
         <SelectField label="Uhrzeit" value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(event) => void setzen({ hour: event.target.value })} />
-      </Card>
-      <Card id="reminders-how" icon="Bell" title="Wie" subtitle="Ist der Geburtstagskalender abonniert (Verbindungen, nextime), erinnert auch dein Kalender. Dann reicht hier eines von beiden.">
-        <CheckboxRow label="Mail" hint={stand.mail ? 'An die Adresse deines Kontos, einmal am Tag' : 'Dein Konto hat noch keine Mailadresse (Profil).'} checked={e.mail} onChange={(an) => void setzen({ mail: an })} testId="reminder-mail" />
-        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Mitteilungen im Browser kommen in einer späteren Runde.</p>
+        <CheckboxRow label="Per Mail" hint={stand.mail ? 'An die Adresse deines Kontos, einmal am Tag' : 'Dein Konto hat noch keine Mailadresse (Profil).'} checked={e.mail} onChange={(an) => void setzen({ mail: an })} testId="reminder-mail" />
+        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Ist der Geburtstagskalender abonniert (Verbindungen, nextime), erinnert auch dein Kalender. Dann reicht eines von beiden. Mitteilungen im Browser kommen in einer späteren Runde.</p>
       </Card>
     </>
   )
