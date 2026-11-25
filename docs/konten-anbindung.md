@@ -1,17 +1,105 @@
 # Anbindung des Kontenmoduls (`nexkonten`) an nexfolk
 
-Stand 24.11.2026, Zweig `konten` (ab `main` `96691f0`, Fassung 0.1.0, kein Release). Vorbereitung, noch nichts
-angebunden. Maßgeblich sind der Entwurf in nexlore (`Development/nexapps/Baupläne/Entwurf Konten, Einrichtung und
-Anmeldung.md`: „nexfolk von Anfang an nach diesem Entwurf“, Regel 6 „nexfolk (CardDAV) von Anfang an mit ID“) und
-`bauplaene/konten/SCHNITTSTELLE.md` (Zweig `konten`, 0.1.0).
+Plan vom 24.11.2026 (ab `main` `96691f0`, Fassung 0.1.0, kein Release), **gebaut am 25.11.2026** (Abschnitt 0).
+Maßgeblich sind der Entwurf in nexlore (`Development/nexapps/Baupläne/Entwurf Konten, Einrichtung und Anmeldung.md`:
+„nexfolk von Anfang an nach diesem Entwurf“, Regel 6, Zeile „nextime/nexfolk: DAV“) und
+`bauplaene/konten/SCHNITTSTELLE.md`. Die Abschnitte 1 bis 10 sind der Plan vom 24.11.2026 (gegen konten 0.1.0/0.2.x);
+wo der Bau anders entschieden hat, steht es in Abschnitt 0.
 
-Die Kontologik von nexfolk ist **eine Abschrift von nexnotes 1.0.1** (`services/accounts.py`, `oidc_store.py`,
+Die Kontologik von nexfolk war **eine Abschrift von nexnotes 1.0.1** (`services/accounts.py`, `oidc_store.py`,
 `routers/auth.py`, `invites.py`, `accounts.py`, `totp.py`, `security.py`, `db.py`, Frontend `AuthPages.tsx`,
-`AccountTab.tsx`, `AccountsTab.tsx`; per `diff` geprüft, nur Namen und Texte anders). Alles, was im Plan von nexnotes
-(`nexnotes/docs/konten-anbindung.md`, Zweig `konten`) zu Datenmodell, Store, Wanderung, Routen, Oberfläche und
-„Passwort vergessen“ steht, gilt hier genauso und wird nicht wiederholt. **Das Eigene ist CardDAV**: Der Benutzername
-steckt im Anmeldenamen jedes Geräts, in jedem DAV-Pfad und im iPhone-Profil. Heute sperrt ein Umbenennen jedes
-eingerichtete Gerät aus.
+`AccountTab.tsx`, `AccountsTab.tsx`; per `diff` geprüft, nur Namen und Texte anders). **Das Eigene ist CardDAV**: Der
+Benutzername steckte im Anmeldenamen jedes Geräts, in jedem DAV-Pfad und im iPhone-Profil; ein Umbenennen hätte jedes
+eingerichtete Gerät ausgesperrt.
+
+## 0. Stand
+
+Stand 25.11.2026, Zweig `konten`. **Gebaut.** Module aus dem festen Abzug `bauplaene-0.3.9`, kopiert mit
+`tools/sync.py copy`, `check` grün: `konten` 0.3.9, `oidc` 1.1.0, `post` 0.1.1, `ui` 0.1.1. Vorlage war nexnotes 1.1.0
+(dessen Änderungen gegen 1.0.1 Datei für Datei dreiseitig auf nexfolk gelegt: Basis nexnotes `v1.0.1`, Ziel nexnotes
+`main`), für die Kontenliste 0.3.9 und CardDAV nextime (`nextime-wt-konten`). App-Fassung unverändert 0.1.0.
+
+**Backend:**
+
+| Teil | Wo |
+|---|---|
+| Store | `services/konten_store.py` (Store, FactorStore, PasskeyStore, SessionStore, PictureStore) über `accounts`, `invites`, `password_resets`, `auth_sessions`, `api_tokens`, `devices`, `device_setups` und die Tabellen aus `models_accounts.py` (`former_names`, `setup_claims`, `email_changes`, `passkeys`, `failed_unknown`, `mail_outbox`) |
+| Neue Spalten | wie nexnotes 1.1.0 (`accounts.email_confirmed` 1, `email_proven` 0, `provider_email_from`, `totp_pending(_until)`, `avatar_source`, `passkey_handle`, `new_sign_in_mail` 1, `new_password_origin`; `auth_sessions.uid`, `remember` 1, `stage`, `kind`; `invites.display_name`, `mailed`; `password_resets.origin`), dazu **`accounts.dav_name`** |
+| Wanderung | `services/konten_wanderung.py` aus `db.init_db`: `uid` für alte Sitzungen, **`dav_name = name` für jedes Konto ohne**, eindeutiger Index auf `lower(name)` erst nach Zählen, Indizes auf `lower(email)` und `former_names`. Nur ergänzend, Sicherung davor wie bisher |
+| Anmelden, Einrichtung, Einladung, Passwort vergessen, Reset-Link, Profil, Sitzungen, Passkeys, zweiter Faktor, OIDC 1.1.0, Mails | wie nexnotes 1.1.0, Routen und Feldnamen gleich; Mails über `services/post_store.py` und `services/kontenpost.py`, Logo `app/mail-logo.png` (nexfolks Zeichen, 192 px aus `public/logo.svg`). Die Einladungsmail ist die des Moduls post („… lädt dich zu nexfolk ein. Mit dem Knopf legst du dein Konto an.“), keine Notizen mehr |
+| Alte Fehlerkennungen | `konten_store.OLD_CODES` (`invalid_email`, `name_taken`, `invalid_account_name`) |
+| Betreiber | `PUT /api/accounts/{id}/name`, `/display-name`, `DELETE /api/accounts/{id}/email`; **Speichergrenze mit eigenem Passwort** (`current_password`, konten 0.3.9); `GET /api/invites` liefert abgelaufene Einladungen mit `expired` (bleiben bis zum Zurücknehmen); `GET /api/accounts/{id}/impact` nennt `books`, `contacts`, `shared_books` (dazu eine Fassung lang `notes`, `shared` von 0.1.0) |
+| Geburtstagsmail | geht über den Postausgang des Moduls post (mit Wiederholen) und **nur an eine Adresse, die zählt** (`email_confirmed`, Lücke N8); vorher `mailer._send`, das es mit post nicht mehr gibt |
+| Notfallbefehl | `python -m app.emergency reset-link <Benutzername oder E-Mail> [--days 1/7/30]` (README) |
+| Nothammer | `NEXFOLK_SECOND_FACTOR_OFF` (README, Warnung beim Start, Hinweis auf den Kontoseiten) |
+| nexsuite | nexfolk hat keine Kopplung; nichts entfernt |
+
+**Adressbücher (CardDAV), wie nextime:**
+
+- **Feste Kennung je Konto:** `accounts.dav_name` (nicht die Konto-ID, wie Abschnitt 2 noch vorschlug: so bleiben die
+  gespeicherten Pfade der Testgeräte ohne zweiten Weg gültig, Frage 1 erledigt). Bestandskonten bekommen beim ersten
+  Start ihren heutigen Namen (Wanderung), neue Konten ihren ersten Benutzernamen (`before_insert` in `models.py`, auf
+  jedem Weg; dazu `Store.add_account`). Ein Umbenennen fasst `dav_name` nie an. Alle Adressen unter `/dav/` (Principal,
+  Heim, Bücher, Karten, `DAV:owner` geteilter Bücher) und die `CardDAVPrincipalURL` neuer Profile kommen aus
+  `devices.dav_name_of(account)` (leer: der Name, wie 0.1.0), je Buch mit `+<8 Zeichen der Buch-ID>`.
+- **Benutzer beim DAV-Anmelden:** aktueller Benutzername, jeder frühere oder die Adresse, ohne Groß/Klein, je mit
+  `+<Buch>` (`login.background_account` des Moduls); entscheidend bleibt das Geräte-Passwort, der Benutzer muss
+  dasselbe Konto nennen. Keine Tabelle `account_aliases` (frühere Namen führt das Modul in `former_names`), **frühere
+  Adressen zählen nicht** (Entscheidung nach nextime; Frage 2 erledigt). Eine doppelte Adresse öffnet nichts.
+- **`split_user`** trennt am **letzten** `+` und nur, wenn danach 8 Zeichen einer Buch-ID (`[0-9a-f]{8}`) stehen: eine
+  Adresse mit eigenem `+` (`anna+x@example.com`) ist jetzt ein gültiger Benutzer (Abschnitt 2, Punkt 4).
+- **Neue Geräte** (`/api/devices`, `/api/device-setup/…`) bekommen den aktuellen Benutzernamen zum Abtippen (`user`,
+  Feldname bleibt) und den Principal aus `dav_name`; die Seite „Auf iPhone und Co“ sagt schon „Benutzername“.
+- **Neues Passwort, „Überall abmelden“, Betreiber-Abmelden:** Adressbuch-Programme bleiben angemeldet (Frage 4 wie
+  nextime entschieden). Nach einem Link stehen sie in „Diese Geräte haben noch Zugriff“ als Zugang **`contacts`**
+  (neben `device`, `api_key`, `passkey`); „Alle trennen“ nimmt sie mit samt offener Einrichtungslinks.
+- **Umbenennen ist gleich freigeschaltet**, im Profil und unter Konten (`APP_CAPS.rename`).
+
+**⚠️ Rückweg auf 0.1.0:** nur neue Spalten und Tabellen, also möglich. **Wer in dieser Fassung umbenannt wurde, muss
+nach dem Rückweg seine Adressbücher neu einrichten:** 0.1.0 kennt `dav_name` nicht, baut die Pfade aus dem neuen Namen
+und nimmt nur den aktuellen Namen oder die Adresse. Vorher `SELECT name, dav_name FROM accounts WHERE name <> dav_name`.
+
+**Frontend:** Anmelden, Einrichten, Einladung, Passwort vergessen, neues Passwort, Adresse bestätigen (`/forgot`,
+`/email/:token`), „Sitzung abgelaufen“ wie nexnotes 1.1.0 aus `SCREENS`/`PAGES` und dem Bausatz `ui`; Profil und
+Sicherheit aus `PAGES`, danach nexfolks Eigenes (`APP_PAGES`: Abmelden, Anbieter). **Kontenliste aus konten 0.3.9**
+(`pages/settings/AccountsTab.tsx`, `accountList.ts`, Vorlage nextime): je Konto eine Zeile mit Bild, Marken,
+„Benutzername · E-Mail“ und „Verwalten“; Fenster mit Angaben (dazu „Speicher“), Gruppen Ändern, Zugang, Beenden.
+Schalter (`APP_CAPS`): alle zehn. Eigenes: Knopf „Speichergrenze“ (`storageLimit`, Ändern, nach „Zum Mitglied
+machen“, mit eigenem Passwort), Angabe Speicher mit Grenze, Lösch-Rückfrage „Es hat N Adressbücher mit N Kontakten,
+davon N geteilten Adressbüchern. Ein Adressbuch, das andere ändern dürfen, geht an eine von ihnen …“, dann „30 Tage
+lang kannst du es zurückholen“. Offene Einladungen als Karte des Moduls (abgelaufene bleiben), darunter nexfolks Karte
+„Was du siehst“ (ersetzt den Satz der alten Liste „… aber keine Notizen“). Keine Karte für Schlüssel (Schlüssel für
+Programme sind seit E1 ausgeblendet). Akzentfarbe Pflaume über `--nexui-*`, Avatar-Variablen hell und dunkel in
+`styles/index.css`. nexfolk hat **keine Personenfarbe** für Konten (die weichen Farben in `folk/ui.tsx` gehören den
+Kontakten): das Ersatzbild nimmt den Farbton aus dem Namen (Modul).
+
+**Bewusst anders als der Plan bzw. als nexnotes:**
+
+- `dav_name` statt der Konto-ID im Pfad (siehe oben); der Name als zweiter Weg entfällt damit.
+- Kein Satz „Deine Adressbuchprogramme laufen weiter“ beim Umbenennen (Frage 3 offen, wie bei nextime nichts gebaut).
+- Mitglieder sehen weiter die Benutzernamen anderer (`people()`, `DAV:owner` mit `dav_name`) (Frage 5 offen).
+- Die eigenen Texte der Kontoseiten sprechen nicht mehr von Notizen (Abmelden, Einrichtung, Darstellung,
+  Verbindungen). Andere Reste aus nexnotes im Rahmen (Sicherungen, Schlüssel, Log, `services/backups.py` zählt die
+  Tabelle `notes`) sind nicht Teil dieses Umbaus.
+- Die Speichergrenze ist aus dem Rahmen von nexnotes geerbt: nexfolk zählt keinen Speicher je Konto (`storage_used`
+  ist immer 0) und setzt die Grenze nirgends durch. Knopf und Angabe bleiben, weil die heutige Liste sie hat.
+
+**Tests:** Bestand ohne `xfail` (doppelte Adresse meldet keinen an, „Passwort vergessen“ per Mail, umbenanntes Konto
+behält jedes Gerät, Besitzer eines geteilten Buchs behält seinen Principal); die Post-Fixture liest aus `mail_outbox`.
+Eine Zeile des Umbenennen-Tests nannte nur die Karten von „Familie“ und lief nie (strikt `xfail`): das Gerät mit der
+Adresse gleicht „Arbeit“ ab (Theo); sie nennt jetzt jede Karte. Neu `tests/test_konten_dav.py` (feste Kennung, alle
+Namen und die Adresse als DAV-Benutzer auch mit `+<Buch>`, Adresse mit eigenem `+`, fremde Namen nie, Besitzer eines
+geteilten Buchs, Umbenennen durch den Betreiber, neues Passwort, „Überall abmelden“ und „Alle trennen“, Einrichtung und
+Einladung setzen `dav_name`, Notfallbefehl; gegen die Mutation „Pfade aus dem Namen“ geprüft: 7 rot). Vertragsadapter
+`tests/nexkonten_adapter.py`, `tests/nexpost_adapter.py`. Der schlanke Bestand hat keinen zweiten Faktor, der Vertrag
+verlangt einen: `tests/bestand/faktor.py` richtet ihn **mit 0.1.0 selbst** für `kim` ein (`git worktree` von `96691f0`,
+Routen `/api/auth/totp/begin` und `/confirm`) und legt die Spalten in `faktor-0.1.0.json.gz`; der Adapter schreibt sie
+nach dem Laden des Dumps zurück, der Test „Bestand“ bleibt unberührt. vitest-Vorlagen `nexkonten.test.ts` (mit
+Kontenliste), `nexpost.test.ts`, `nexui.vendored.test.ts`. Playwright hat nexfolk nicht (die Vorlage
+`frontend/e2e/nexoidc.spec.ts` des oidc-Syncs ist entfernt). Läufe am 25.11.2026 (Testplatz): Backend `pytest -n 2` 701 grün, 4 übersprungen (darin Vertrag `tests/nexkonten` 225, `tests/nexpost` 25, `tests/nexoidc` 112, 2 übersprungen; Bestand 33 grün; `test_konten_dav.py` 10 grün), ruff sauber; Frontend `vitest --maxWorkers=2` 56 grün in 8 Dateien, `npm run lint`, `tsc -b` und `npm run build` sauber; `sync.py check` aller vier Module grün.
+
+**Offen:** Sichtprüfung im Browser; Testinstanz auf docker-dev mit den echten Testgeräten (iPhone-Profil, DAVx5,
+Thunderbird) nach dem Aufspielen: umbenennen und prüfen, dass jedes Gerät ohne Rückfrage weiter abgleicht.
 
 ## 1. Bestand heute (0.1.0)
 
