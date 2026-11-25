@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 import secrets
 import uuid
 from datetime import timedelta
@@ -36,6 +37,15 @@ BOOK_SLUG = 8
 _ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"
 #: Last use is written at most this often: a device asks many times in one sync.
 _TOUCH_SECONDS = 60
+#: What follows the last ``+`` of a sign-in name when it names a book: the first characters of the book's id.
+_SLUG = re.compile(rf"[0-9a-f]{{{BOOK_SLUG}}}")
+
+
+def dav_name_of(account: Account) -> str:
+    """The account's fixed name in every CardDAV address (``accounts.dav_name``): the username it had when it was made
+    (0.1.0: its name at the first start of the version with the shared account module), never changed by a rename.
+    While it is empty (a database the migration has not seen yet), the name counts, as in 0.1.0."""
+    return account.dav_name or account.name
 
 
 def new_password() -> str:
@@ -148,14 +158,20 @@ def program_of(user_agent: str) -> str:
 
 
 def split_user(user: str) -> tuple[str, str]:
-    """``anna+3f2a91c0`` → (``anna``, ``3f2a91c0``); a plain name has no book."""
-    name, _, slug = user.strip().partition("+")
-    return name, slug
+    """``anna+3f2a91c0`` → (``anna``, ``3f2a91c0``); a plain name has no book. Split at the **last** ``+`` and only
+    when the start of a book's id follows: an address with a ``+`` of its own (``anna+x@example.com``) stays whole."""
+    user = user.strip()
+    name, plus, slug = user.rpartition("+")
+    if plus and name and _SLUG.fullmatch(slug):
+        return name, slug
+    return user, ""
 
 
 def authenticate(db: Session, header: str, user_agent: str) -> tuple[Account, Device, str] | None:
-    """The account, device and book slug behind ``Authorization: Basic``, or ``None``. The name may be the account's
-    name or its address, with ``+`` and a book; a blocked or deleted account gets nothing."""
+    """The account, device and book slug behind ``Authorization: Basic``, or ``None``. The device password decides;
+    the user must name the same account: its current username, a former one, or its address (the shared account
+    module, ``login.background_account``; any case), with ``+`` and a book. So a program set up before a rename goes on
+    with the old name. A blocked or deleted account gets nothing."""
     if header[:6].lower() != "basic ":
         return None
     try:
@@ -171,8 +187,12 @@ def authenticate(db: Session, header: str, user_agent: str) -> tuple[Account, De
     account = db.get(Account, device.account_id)
     if account is None or account_out(account):
         return None
+    from ..vendor.nexkonten import login
+    from .konten_store import KontenStore
+
     name, slug = split_user(user)
-    if name.casefold() not in {account.name.casefold(), (account.email or "").casefold()} - {""}:
+    named = login.background_account(KontenStore(db), name)
+    if named is None or int(named.id) != account.id:
         return None
     now = utcnow()
     if device.last_used_at is None:
@@ -225,7 +245,9 @@ def mobileconfig(
     payload_id = f"nexfolk.carddav.{uuid.uuid4()}"
     accounts = ""
     for book_id, book_name in books:
+        # The user to sign in with is today's username; the principal is built from the fixed ``dav_name``.
         user = f"{account.name}+{book_id[:BOOK_SLUG]}"
+        principal = f"{dav_name_of(account)}+{book_id[:BOOK_SLUG]}"
         accounts += f"""
     <dict>
       <key>CardDAVAccountDescription</key><string>{escape(book_name)}</string>
@@ -234,7 +256,7 @@ def mobileconfig(
       <key>CardDAVUseSSL</key>{"<true/>" if https else "<false/>"}
       <key>CardDAVUsername</key><string>{escape(user)}</string>
       <key>CardDAVPassword</key><string>{escape(password)}</string>
-      <key>CardDAVPrincipalURL</key><string>{escape(f"{base}/dav/principals/{user}/")}</string>
+      <key>CardDAVPrincipalURL</key><string>{escape(f"{base}/dav/principals/{principal}/")}</string>
       <key>PayloadDescription</key><string>{escape(book_name)}</string>
       <key>PayloadDisplayName</key><string>{escape(book_name)}</string>
       <key>PayloadIdentifier</key><string>{escape(payload_id)}.{escape(book_id[:BOOK_SLUG])}</string>

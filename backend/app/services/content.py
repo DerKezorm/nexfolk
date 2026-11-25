@@ -22,9 +22,13 @@ from sqlalchemy.orm import Session
 
 @dataclass(frozen=True)
 class Counts:
+    #: The items an account owns (in nexfolk: contacts in its own address books) and how many of them it shares.
     notes: int = 0
     shared: int = 0
     bytes: int = 0
+    #: The containers an account owns (address books) and how many of them it shares with others.
+    books: int = 0
+    shared_books: int = 0
 
 
 Counter = Callable[[Session, int], Counts]
@@ -55,11 +59,12 @@ def on_purged(listener: Listener) -> None:
 
 
 def counts(db: Session, account_id: int) -> Counts:
-    notes = shared = size = 0
+    notes = shared = size = books = shared_books = 0
     for counter in _counters:
         found = counter(db, account_id)
         notes, shared, size = notes + found.notes, shared + found.shared, size + found.bytes
-    return Counts(notes, shared, size)
+        books, shared_books = books + found.books, shared_books + found.shared_books
+    return Counts(notes, shared, size, books, shared_books)
 
 
 def account_deleted(db: Session, account_id: int) -> None:

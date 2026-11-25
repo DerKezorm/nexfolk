@@ -12,15 +12,15 @@ import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from email.message import EmailMessage
-from email.utils import formataddr
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Account
+from ..vendor import nexpost
 from . import folk, mailer
+from .post_store import PostStore
 
 logger = logging.getLogger("nexfolk.birthdays")
 
@@ -212,14 +212,21 @@ def due(db: Session, account: Account, today: date) -> list[tuple[str, list[Occa
 
 
 def send_due(db: Session, now: datetime) -> int:
-    """Every account whose hour has come and that wants mail gets one mail with what is due today. Once a day."""
+    """Every account whose hour has come and that wants mail gets one mail with what is due today. Once a day. Only to
+    an address that counts (``email_confirmed``, the shared account module): an address waiting for its confirmation
+    link gets nothing. The mail goes into the outbox of the shared post module, which sends it and tries again."""
     if not mailer.configured(db):
         return 0
     sent = 0
     today = now.date()
     for account in db.scalars(select(Account).where(Account.deleted_at.is_(None), Account.blocked_at.is_(None))):
         prefs = reminders_of(account)
-        if not prefs["mail"] or not account.email or _prefs(account).get("reminders_sent") == today.isoformat():
+        if (
+            not prefs["mail"]
+            or not account.email
+            or not account.email_confirmed
+            or _prefs(account).get("reminders_sent") == today.isoformat()
+        ):
             continue
         if now.strftime("%H:%M") < str(prefs["hour"]):
             continue
@@ -236,16 +243,18 @@ def send_due(db: Session, now: datetime) -> int:
                     body.append(f"  {o.name}{what}{turns}")
                 body.append("")
             body.append(words["footer"])
-            message = EmailMessage()
-            message["To"] = formataddr(("", account.email))
             names = ", ".join(dict.fromkeys(o.name for _, items in groups for o in items))
-            message["Subject"] = words["subject"].format(names=names)[:200]
-            message.set_content("\n".join(body))
             try:
-                mailer._send(db, message)
+                letter = nexpost.Letter(
+                    to=nexpost.letters.check_address(account.email),
+                    subject=nexpost.letters.one_line(words["subject"].format(names=names)),
+                    text="\n".join(body),
+                    kind="birthdays",
+                )
+                nexpost.outbox.queue(PostStore(db), letter)
                 sent += 1
-            except Exception as exc:  # noqa: BLE001 (a mail server that fails must not stop the others)
-                logger.warning("Birthday mail not sent name=%s (%s)", account.name, type(exc).__name__)
+            except nexpost.MailError as exc:
+                logger.warning("Birthday mail not queued account_id=%s code=%s", account.id, exc.code)
                 continue
         row = db.get(Account, account.id)
         if row is not None:

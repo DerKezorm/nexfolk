@@ -6,8 +6,9 @@ loads it in place of the test database and starts the app like a container after
 each account could before (name, address, provider, an open session, the open invitation, the operator's reset link)
 and, for every CardDAV device, walks what the phone has stored: root, principal, home, book, card.
 
-⚠️ **Nothing here may be adapted to make a new version pass.** Only the strict ``xfail`` marks (``KOMMT``) go when
-the account module brings what they describe; the test must then pass as written. The most important one: a renamed
+⚠️ **Nothing here may be adapted to make a new version pass.** Only the strict ``xfail`` marks went when the account
+module brought what they describe (and the mail fixture reads the outbox of the post module since); the tests pass as
+written. The most important one: a renamed
 account keeps every address book program without touching the phone (draft, rule 6: "nexfolk von Anfang an mit ID").
 """
 
@@ -37,7 +38,7 @@ from app.db import SessionLocal, engine
 from app.main import app
 from app.models import Account
 from app.security import SESSION_COOKIE, brake
-from app.services import mailer, settings_service, totp
+from app.services import settings_service, totp
 from app.vendor import nexoidc
 from app.vendor.nexoidc import attempt, protocol
 
@@ -56,7 +57,6 @@ DOPPELTE_ADRESSE = [k for k in MIT_PASSWORT if k["email"] and _ZAHL[k["email"].l
 
 ZAEHLEN = ("accounts", "auth_sessions", "invites", "password_resets", "oidc_links", "devices", "address_books",
            "book_shares", "contacts")
-KOMMT = pytest.mark.xfail(strict=True, reason="comes with the account module (draft Konten, Einrichtung, Anmeldung)")
 PF = (
     '<d:propfind xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav">'
     "<d:prop><d:current-user-principal/><card:addressbook-home-set/><d:displayname/><d:resourcetype/>"
@@ -121,17 +121,46 @@ def anbieter():
     attempt.forget_used_states()
 
 
+class Postfach:
+    """The system mail that went into the outbox during the test (the shared post module sends it from there), as a
+    list of ``{"an"}``."""
+
+    def __init__(self) -> None:
+        self.start = self._last()
+
+    @staticmethod
+    def _last() -> int:
+        from sqlalchemy import func
+
+        from app.models_accounts import MailOutbox
+
+        with SessionLocal() as db:
+            return int(db.scalar(select(func.max(MailOutbox.id))) or 0)
+
+    def _mails(self) -> list[dict]:
+        from app.models_accounts import MailOutbox
+
+        with SessionLocal() as db:
+            rows = db.scalars(select(MailOutbox).where(MailOutbox.id > self.start).order_by(MailOutbox.id))
+            return [{"an": json.loads(row.letter)["to"]} for row in rows]
+
+    def __iter__(self):
+        return iter(self._mails())
+
+    def __eq__(self, other: object) -> bool:
+        return self._mails() == other
+
+
 @pytest.fixture
 def post(monkeypatch):
-    gesendet: list[dict] = []
+    """A mail server counts as set up; what is mailed is read from the outbox (the shared post module sends it from
+    there). "Forgot your password?" does its work before the answer here (it runs after the answer otherwise)."""
+    from app.routers import auth as auth_router
 
-    def senden(db, message):
-        gesendet.append({"an": str(message["To"])})
-
-    monkeypatch.setattr(mailer, "_send", senden)
+    monkeypatch.setattr(auth_router, "FORGOT_AT_ONCE", True)
     with SessionLocal() as db:
         settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "folk@example.com"})
-    return gesendet
+    return Postfach()
 
 
 def browser() -> TestClient:
@@ -285,10 +314,12 @@ def test_a_wrong_device_password_and_a_foreign_path_stay_out(bestand):
                Depth="1").status_code == 404
 
 
-# --- What the module brings (strict xfail) ---------------------------------------------------------------------------------
+# --- What the module brought ------------------------------------------------------------------------------------------------
+#
+# These were strict xfail until the shared account module was wired in (rule 3, "Passwort vergessen", rule 6); since
+# then they hold.
 
 
-@KOMMT
 @pytest.mark.parametrize("konto", DOPPELTE_ADRESSE, ids=lambda k: k["name"])
 def test_after_the_change_a_shared_address_signs_nobody_in(bestand, konto):
     """Rule 3: today the older of the two signs in with it (``by_email`` with ``limit(1)``)."""
@@ -302,7 +333,6 @@ def test_a_shared_address_still_signs_in_by_name(bestand):
         anmelden(browser(), konto)
 
 
-@KOMMT
 def test_after_the_change_a_forgotten_password_goes_by_mail(bestand, post):
     antwort = browser().post("/api/auth/forgot", json={"name": "JONAS@example.net"})
     assert antwort.status_code in (200, 202), antwort.text
@@ -315,7 +345,6 @@ def test_a_shared_address_never_gets_a_link_by_mail(bestand, post):
     assert post == []
 
 
-@KOMMT
 @pytest.mark.parametrize("geraet", [g for g in GERAETE if g["konto"] == "jonas"], ids=lambda g: g["art"])
 def test_after_the_change_a_renamed_account_keeps_its_address_book_programs(bestand, geraet):
     """Draft rule 6: the phone keeps the user and every path it stored; nothing to set up again."""
@@ -328,10 +357,11 @@ def test_after_the_change_a_renamed_account_keeps_its_address_book_programs(best
     assert antwort.status_code == 200, antwort.text
     assert ich(klient)["name"] == "jonas-neu"
     _telefon, karten = das_telefon_gleicht_ab(geraet, geraet["benutzer"], alte_pfade=vorher)
-    assert "Ruth" in karten.text or "Ida" in karten.text
+    # "Familie" holds Ruth and Ida, "Arbeit" (the device with the address) Theo. Until the module came this line only
+    # named the cards of "Familie" and was never reached (strict xfail); it names every book's cards since.
+    assert any(name in karten.text for name in ("Ruth", "Ida", "Theo"))
 
 
-@KOMMT
 def test_after_the_change_the_owner_of_a_shared_book_keeps_his_principal(bestand):
     """Erika's phone shows Jonas as the owner of "Familie"; after Jonas renames, it is the same principal."""
     jonas = next(k for k in KONTEN if k["name"] == "jonas")

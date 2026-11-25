@@ -165,7 +165,9 @@ def _authenticate(request: Request, db: Session) -> Caller | Response:
     books = folk.books_for_device(db, account, device.books)
     if slug:
         books = [(b, r) for b, r in books if b.id.startswith(slug)]
-    user = account.name + (f"+{slug}" if slug else "")
+    # Every address is built from the account's fixed ``dav_name``, never its username: a renamed account keeps every
+    # address its programs know.
+    user = devices.dav_name_of(account) + (f"+{slug}" if slug else "")
     return Caller(account, device.name, user, books)
 
 
@@ -256,7 +258,7 @@ def book_props(db: Session, caller: Caller, book: AddressBook, right: str) -> di
             el(q(D, "supported-report"), children=[el(q(D, "report"), children=[el(name)])])
             for name in (q(CARD, "addressbook-multiget"), q(CARD, "addressbook-query"), q(D, "sync-collection"))
         ],
-        q(D, "owner"): href(principal_path(owner.name if owner else caller.user)),
+        q(D, "owner"): href(principal_path(devices.dav_name_of(owner) if owner else caller.user)),
         q(D, "current-user-principal"): href(principal_path(caller.user)),
     }
 

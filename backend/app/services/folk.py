@@ -675,11 +675,12 @@ def purge_expired(db: Session) -> int:
 # ---- Accounts that go ----
 
 
-def count_owned(db: Session, account_id: int) -> tuple[int, int]:
-    """Contacts in the account's own books, and how many of them sit in books shared with others."""
+def count_owned(db: Session, account_id: int) -> tuple[int, int, int, int]:
+    """Contacts in the account's own books, how many of them sit in books shared with others, the own books, and how
+    many of those are shared (the question before the operator deletes the account: numbers only)."""
     books = db.scalars(select(AddressBook.id).where(AddressBook.owner_id == account_id)).all()
     if not books:
-        return 0, 0
+        return 0, 0, 0, 0
     total = (
         db.scalar(
             select(func.count()).select_from(Contact).where(Contact.book_id.in_(books), Contact.deleted_at.is_(None))
@@ -695,7 +696,7 @@ def count_owned(db: Session, account_id: int) -> tuple[int, int]:
         )
         or 0
     )
-    return int(total), int(shared)
+    return int(total), int(shared), len(books), len(shared_books)
 
 
 def hand_on(db: Session, account_id: int) -> None:
@@ -722,8 +723,8 @@ def install() -> None:
     from . import cleanup, content
 
     def counter(db: Session, account_id: int) -> content.Counts:
-        total, shared = count_owned(db, account_id)
-        return content.Counts(notes=total, shared=shared)
+        total, shared, books, shared_books = count_owned(db, account_id)
+        return content.Counts(notes=total, shared=shared, books=books, shared_books=shared_books)
 
     def purged(db: Session, account_id: int) -> None:
         hand_on(db, account_id)

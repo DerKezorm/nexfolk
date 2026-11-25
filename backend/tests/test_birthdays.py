@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
 from app.models import Account
-from app.services import birthdays
+from app.services import birthdays, post_store
 
 from .test_settings import MAIL, FakeSmtp, smtp  # noqa: F401  (the fixture)
 
@@ -75,7 +75,24 @@ def test_a_reminder_mail_once_a_day(client: TestClient, operator: Account, smtp:
         assert birthdays.send_due(db, datetime(2026, 12, 12, 7, 0, tzinfo=UTC)) == 0
         assert birthdays.send_due(db, datetime(2026, 12, 12, 8, 5, tzinfo=UTC)) == 1
         assert birthdays.send_due(db, datetime(2026, 12, 12, 9, 0, tzinfo=UTC)) == 0
+    # The outbox of the shared post module sends it (the minute loop of the server).
+    post_store.run_due()
     message = smtp.sent[0]
     assert message["To"] == "tester@example.com" and "Ruth Hollis" in message["Subject"]
-    body = message.get_content()
+    body = message.get_body(("plain",)).get_content() if message.is_multipart() else message.get_content()
     assert "Ruth Hollis (turns 80)" in body and "Marie" not in body
+
+
+def test_no_reminder_to_an_address_waiting_for_its_link(client: TestClient, operator: Account,
+                                                       smtp: type[FakeSmtp]) -> None:  # noqa: F811
+    client.put("/api/settings", json=MAIL)
+    _setup(client)
+    client.put(
+        "/api/folk/reminders",
+        json={"day": True, "week": True, "round": True, "anniversaries": True, "hour": "08:00", "mail": True},
+    )
+    with SessionLocal() as db:
+        row = db.get(Account, operator.id)
+        row.email, row.email_confirmed = "tester@example.com", False
+        db.commit()
+        assert birthdays.send_due(db, datetime(2026, 12, 12, 8, 5, tzinfo=UTC)) == 0

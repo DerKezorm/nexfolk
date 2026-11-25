@@ -28,20 +28,25 @@ from .routers import avatars as avatars_router
 from .routers import backups as backups_router
 from .routers import locales as locales_router
 from .routers import logs as logs_router
+from .routers import passkeys as passkeys_router
 from .routers import settings as settings_router
 from .routers import totp as totp_router
 from .security import HashingBusy, purge_sessions
-from .services import accounts, backups, cleanup, locales, logs, mounts, oidc_store, settings_service, totp
+from .services import backups, cleanup, locales, logs, mounts, oidc_store, post_store, settings_service, totp
 from .services import birthdays as birthdays_service
 from .services import folk as folk_service
 from .services import readalong as readalong_service
+from .services.konten_store import KontenStore
 from .vendor import nexoidc
+from .vendor.nexkonten import factor as konten_factor
+from .vendor.nexkonten import setup as konten_setup
 
 logger = logging.getLogger("nexfolk")
 
 #: The frame's routers. The note features add theirs here (``FEATURE_ROUTERS``), each a module with ``router``.
 ROUTERS = [
-    health, about, locales_router, logs_router, auth, totp_router, oidc, accounts_router, invites, settings_router,
+    health, about, locales_router, logs_router, auth, totp_router, passkeys_router, oidc, accounts_router, invites,
+    settings_router,
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.
@@ -67,6 +72,11 @@ async def _sweep_forever(stop: asyncio.Event) -> None:
     rounds = 0
     while not stop.is_set():
         totp.sweep()
+        # System mail waiting in the outbox goes out (the shared post module), in a thread: SMTP blocks.
+        try:
+            await asyncio.to_thread(post_store.run_due)
+        except Exception:
+            logger.exception("Outbox round failed")
         if rounds % 60 == 0:
             with SessionLocal() as db:
                 purge_sessions(db)
@@ -130,7 +140,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         tasks.append(asyncio.create_task(_sweep_forever(stop)))
     logger.info("nexfolk %s started sqlite=%s", __version__, sqlite3.sqlite_version)
     with SessionLocal() as db:
-        accounts.announce_setup_code(db)
+        konten_setup.announce_setup(KontenStore(db))
+    # NEXFOLK_SECOND_FACTOR_OFF: a warning in the log while the emergency hammer holds.
+    konten_factor.announce_switched_off()
     try:
         yield
     finally:
