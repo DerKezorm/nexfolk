@@ -14,8 +14,9 @@ eingerichtete Gerät ausgesperrt.
 
 ## 0. Stand
 
-Stand 25.11.2026, Zweig `konten`. **Gebaut.** Module aus dem festen Abzug `bauplaene-0.3.9`, kopiert mit
-`tools/sync.py copy`, `check` grün: `konten` 0.3.9, `oidc` 1.1.0, `post` 0.1.1, `ui` 0.1.1. Vorlage war nexnotes 1.1.0
+Stand 25.11.2026 abends, Zweig `konten`. **Gebaut.** Module aus `bauplaene` (Zweig `konten`, `4f714a8`), kopiert mit
+`tools/sync.py copy`, `check` grün: `konten` 0.3.10, `oidc` 1.1.1, `post` 0.1.2, `ui` 0.1.2 (zuerst 0.3.9 aus dem festen
+Abzug `bauplaene-0.3.9`, dann nachgezogen nach `nachziehen-0.3.10.md`). Vorlage war nexnotes 1.1.0
 (dessen Änderungen gegen 1.0.1 Datei für Datei dreiseitig auf nexfolk gelegt: Basis nexnotes `v1.0.1`, Ziel nexnotes
 `main`), für die Kontenliste 0.3.9 und CardDAV nextime (`nextime-wt-konten`). App-Fassung unverändert 0.1.0.
 
@@ -28,7 +29,11 @@ Stand 25.11.2026, Zweig `konten`. **Gebaut.** Module aus dem festen Abzug `baupl
 | Wanderung | `services/konten_wanderung.py` aus `db.init_db`: `uid` für alte Sitzungen, **`dav_name = name` für jedes Konto ohne**, eindeutiger Index auf `lower(name)` erst nach Zählen, Indizes auf `lower(email)` und `former_names`. Nur ergänzend, Sicherung davor wie bisher |
 | Anmelden, Einrichtung, Einladung, Passwort vergessen, Reset-Link, Profil, Sitzungen, Passkeys, zweiter Faktor, OIDC 1.1.0, Mails | wie nexnotes 1.1.0, Routen und Feldnamen gleich; Mails über `services/post_store.py` und `services/kontenpost.py`, Logo `app/mail-logo.png` (nexfolks Zeichen, 192 px aus `public/logo.svg`). Die Einladungsmail ist die des Moduls post („… lädt dich zu nexfolk ein. Mit dem Knopf legst du dein Konto an.“), keine Notizen mehr |
 | Alte Fehlerkennungen | `konten_store.OLD_CODES` (`invalid_email`, `name_taken`, `invalid_account_name`) |
-| Betreiber | `PUT /api/accounts/{id}/name`, `/display-name`, `DELETE /api/accounts/{id}/email`; **Speichergrenze mit eigenem Passwort** (`current_password`, konten 0.3.9); `GET /api/invites` liefert abgelaufene Einladungen mit `expired` (bleiben bis zum Zurücknehmen); `GET /api/accounts/{id}/impact` nennt `books`, `contacts`, `shared_books` (dazu eine Fassung lang `notes`, `shared` von 0.1.0) |
+| Anmelden | `login.sign_in` des Moduls (0.3.10): wartet nur der Topf des Kontos oder der Eingabe, antwortet die Anmeldung wie bei falschem Passwort (401, alte Kennung), 429 nur bei vollem Absender-Topf (30 frei); „5 frei“ heißt genau 5. Fehlerantworten tragen neben der alten Kennung `account_code` des Moduls, die Seiten lesen sie über `accountErrorKeyOf` |
+| Passwort vergessen | Mail geht **sofort** (`kontenpost.send_now`, `nexpost.send.deliver`), nie über den Postausgang; schlägt sie fehl, verwirft das Modul den Link |
+| Betreiber | `PUT /api/accounts/{id}/name`, `/display-name`, `DELETE /api/accounts/{id}/email`; `GET /api/invites` liefert abgelaufene Einladungen mit `expired` (bleiben bis zum Zurücknehmen); `GET /api/accounts/{id}/impact` nennt `books`, `contacts`, `shared_books` (dazu eine Fassung lang `notes`, `shared` von 0.1.0). **Keine Speichergrenze mehr** (Entscheidung 25.11.2026): `PUT /api/accounts/{id}/storage-limit` antwortet noch eine Fassung lang (in der OpenAPI als veraltet markiert, mit eigenem Passwort), dann fällt sie weg; die Spalte `accounts.storage_limit` bleibt (nur ergänzend) |
+| Sicherungen | zählen **Kontakte und Adressbücher** (`Manifest.notes` heißt wie in 0.1.0 und zählt die Kontakte, damit 0.1.0 die Archive liest; neu `books`); die Probe vor dem Zurückspielen nennt Kontakte dazu/geändert/weg und die ersten Namen aus den **eigenen** Adressbüchern des Fragenden (vorher las sie eine Tabelle `notes`, die es in nexfolk nicht gibt: die Liste war immer leer). Antwortfelder `contacts`, `books`, `contacts_add/_change/_remove`, `contacts_*_names` (vorher `notes*`, nur die eigene Seite liest sie) |
+| Profilbilder | sehen **alle angemeldeten Konten** (Entwurf Teil 2; vorher nur das Konto selbst und der Betreiber, wie nexnotes 1.0.1) |
 | Geburtstagsmail | geht über den Postausgang des Moduls post (mit Wiederholen) und **nur an eine Adresse, die zählt** (`email_confirmed`, Lücke N8); vorher `mailer._send`, das es mit post nicht mehr gibt |
 | Notfallbefehl | `python -m app.emergency reset-link <Benutzername oder E-Mail> [--days 1/7/30]` (README) |
 | Nothammer | `NEXFOLK_SECOND_FACTOR_OFF` (README, Warnung beim Start, Hinweis auf den Kontoseiten) |
@@ -52,7 +57,8 @@ Stand 25.11.2026, Zweig `konten`. **Gebaut.** Module aus dem festen Abzug `baupl
   Feldname bleibt) und den Principal aus `dav_name`; die Seite „Auf iPhone und Co“ sagt schon „Benutzername“.
 - **Neues Passwort, „Überall abmelden“, Betreiber-Abmelden:** Adressbuch-Programme bleiben angemeldet (Frage 4 wie
   nextime entschieden). Nach einem Link stehen sie in „Diese Geräte haben noch Zugriff“ als Zugang **`contacts`**
-  (neben `device`, `api_key`, `passkey`); „Alle trennen“ nimmt sie mit samt offener Einrichtungslinks.
+  (`ACCESS_CONTACTS` des Moduls, neben `device`, `api_key`, `passkey`); „Alle trennen“ nimmt sie mit samt offener
+  Einrichtungslinks.
 - **Umbenennen ist gleich freigeschaltet**, im Profil und unter Konten (`APP_CAPS.rename`).
 
 **⚠️ Rückweg auf 0.1.0:** nur neue Spalten und Tabellen, also möglich. **Wer in dieser Fassung umbenannt wurde, muss
@@ -63,26 +69,30 @@ und nimmt nur den aktuellen Namen oder die Adresse. Vorher `SELECT name, dav_nam
 `/email/:token`), „Sitzung abgelaufen“ wie nexnotes 1.1.0 aus `SCREENS`/`PAGES` und dem Bausatz `ui`; Profil und
 Sicherheit aus `PAGES`, danach nexfolks Eigenes (`APP_PAGES`: Abmelden, Anbieter). **Kontenliste aus konten 0.3.9**
 (`pages/settings/AccountsTab.tsx`, `accountList.ts`, Vorlage nextime): je Konto eine Zeile mit Bild, Marken,
-„Benutzername · E-Mail“ und „Verwalten“; Fenster mit Angaben (dazu „Speicher“), Gruppen Ändern, Zugang, Beenden.
-Schalter (`APP_CAPS`): alle zehn. Eigenes: Knopf „Speichergrenze“ (`storageLimit`, Ändern, nach „Zum Mitglied
-machen“, mit eigenem Passwort), Angabe Speicher mit Grenze, Lösch-Rückfrage „Es hat N Adressbücher mit N Kontakten,
+„Benutzername · E-Mail“ und „Verwalten“; Fenster mit Angaben, Gruppen Ändern, Zugang, Beenden.
+Schalter (`APP_CAPS`): alle zehn; `NOT_ON_SELF` nimmt „Überall abmelden“ und „Lösen“ am eigenen Konto selbst weg.
+**Keine eigenen Knöpfe und Angaben mehr** (Speichergrenze und Speicher entfallen, Entscheidung 25.11.2026). Lösch-Rückfrage „Es hat N Adressbücher mit N Kontakten,
 davon N geteilten Adressbüchern. Ein Adressbuch, das andere ändern dürfen, geht an eine von ihnen …“, dann „30 Tage
 lang kannst du es zurückholen“. Offene Einladungen als Karte des Moduls (abgelaufene bleiben), darunter nexfolks Karte
 „Was du siehst“ (ersetzt den Satz der alten Liste „… aber keine Notizen“). Keine Karte für Schlüssel (Schlüssel für
 Programme sind seit E1 ausgeblendet). Akzentfarbe Pflaume über `--nexui-*`, Avatar-Variablen hell und dunkel in
-`styles/index.css`. nexfolk hat **keine Personenfarbe** für Konten (die weichen Farben in `folk/ui.tsx` gehören den
+`styles/index.css`. Unter Sicherheit im Kasten Passwort „Zuletzt geändert am …“ bzw. „unbekannt“ (`passwordChanged`,
+0.3.10). nexfolk hat **keine Personenfarbe** für Konten (die weichen Farben in `folk/ui.tsx` gehören den
 Kontakten): das Ersatzbild nimmt den Farbton aus dem Namen (Modul).
 
 **Bewusst anders als der Plan bzw. als nexnotes:**
 
 - `dav_name` statt der Konto-ID im Pfad (siehe oben); der Name als zweiter Weg entfällt damit.
-- Kein Satz „Deine Adressbuchprogramme laufen weiter“ beim Umbenennen (Frage 3 offen, wie bei nextime nichts gebaut).
+- Kein Satz „Deine Adressbuchprogramme laufen weiter“ beim Umbenennen (Frage 3, entschieden 25.11.2026: kein Hinweis).
 - Mitglieder sehen weiter die Benutzernamen anderer (`people()`, `DAV:owner` mit `dav_name`) (Frage 5 offen).
-- Die eigenen Texte der Kontoseiten sprechen nicht mehr von Notizen (Abmelden, Einrichtung, Darstellung,
-  Verbindungen). Andere Reste aus nexnotes im Rahmen (Sicherungen, Schlüssel, Log, `services/backups.py` zählt die
-  Tabelle `notes`) sind nicht Teil dieses Umbaus.
-- Die Speichergrenze ist aus dem Rahmen von nexnotes geerbt: nexfolk zählt keinen Speicher je Konto (`storage_used`
-  ist immer 0) und setzt die Grenze nirgends durch. Knopf und Angabe bleiben, weil die heutige Liste sie hat.
+- **Keine Notizen mehr in Texten** (Entscheidung 25.11.2026): alle Wortlaute DE/EN (Kontoseiten, Sicherungen,
+  Schlüssel, Log, Updates, Einrichtung, Spaltenbreite, Fehler `not_allowed`), Beispieladressen (`folk.example.com`) und
+  die Kommentare, die nexfolks Daten beschreiben. Bewusst geblieben: das Kontaktfeld „Notiz“ (vCard `NOTE`), die
+  Hinweisfunktion `notiz()` in `folk/host.tsx` (deutsch für einen kurzen Hinweis), das Symbol „Notiz“ im Symbolwähler,
+  das Feld `note` einer Sicherung (ihr Vermerk), `Manifest.notes` (siehe Sicherungen) und in Kommentaren des Rahmens
+  die Verweise auf die Spezifikation von nexnotes (`NOTES-…`), aus der der Rahmen stammt.
+- Die Speichergrenze war aus dem Rahmen von nexnotes geerbt und in nexfolk wirkungslos (`storage_used` immer 0);
+  sie ist aus der Kontenliste entfernt (siehe Betreiber).
 
 **Tests:** Bestand ohne `xfail` (doppelte Adresse meldet keinen an, „Passwort vergessen“ per Mail, umbenanntes Konto
 behält jedes Gerät, Besitzer eines geteilten Buchs behält seinen Principal); die Post-Fixture liest aus `mail_outbox`.
@@ -96,7 +106,7 @@ verlangt einen: `tests/bestand/faktor.py` richtet ihn **mit 0.1.0 selbst** für 
 Routen `/api/auth/totp/begin` und `/confirm`) und legt die Spalten in `faktor-0.1.0.json.gz`; der Adapter schreibt sie
 nach dem Laden des Dumps zurück, der Test „Bestand“ bleibt unberührt. vitest-Vorlagen `nexkonten.test.ts` (mit
 Kontenliste), `nexpost.test.ts`, `nexui.vendored.test.ts`. Playwright hat nexfolk nicht (die Vorlage
-`frontend/e2e/nexoidc.spec.ts` des oidc-Syncs ist entfernt). Läufe am 25.11.2026 (Testplatz): Backend `pytest -n 2` 701 grün, 4 übersprungen (darin Vertrag `tests/nexkonten` 225, `tests/nexpost` 25, `tests/nexoidc` 112, 2 übersprungen; Bestand 33 grün; `test_konten_dav.py` 10 grün), ruff sauber; Frontend `vitest --maxWorkers=2` 56 grün in 8 Dateien, `npm run lint`, `tsc -b` und `npm run build` sauber; `sync.py check` aller vier Module grün.
+`frontend/e2e/nexoidc.spec.ts` des oidc-Syncs ist entfernt). Mit 0.3.10 dazu: der Adapter meldet über die eigenen Routen an (`sign_in_from`) und liest die Einladungsliste (`listed_invites`); die eigenen Bremstests rechnen mit genau fünf freien Versuchen und 401 statt 429, solange nur der Topf des Kontos wartet (`test_accounts`, `test_haertung`, `test_hardening_auth`, `test_totp`); die Post-Fixture des Bestands sieht auch, was sofort hinausging („Passwort vergessen“); der Test der Profilbilder prüft „alle angemeldeten Konten“. Läufe am 25.11.2026 abends (Testplatz): Backend `pytest -n 2` 708 grün, 4 übersprungen, 1 rot (`test_totp.py::test_the_brake_slows_a_guessing_sender` rechnete noch mit sechs freien Codes; angepasst, die Datei danach einzeln 21 grün), darin Vertrag `tests/nexkonten` 232, `tests/nexpost` 25, `tests/nexoidc` 112, Bestand 33; ruff sauber; Frontend `vitest --maxWorkers=2` 60 grün in 8 Dateien, `npm run lint`, `tsc -b` und `npm run build` sauber; `sync.py check` aller vier Module grün.
 
 **Offen:** Sichtprüfung im Browser; Testinstanz auf docker-dev mit den echten Testgeräten (iPhone-Profil, DAVx5,
 Thunderbird) nach dem Aufspielen: umbenennen und prüfen, dass jedes Gerät ohne Rückfrage weiter abgleicht.
