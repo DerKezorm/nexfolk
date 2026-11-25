@@ -264,7 +264,6 @@
     "operator": "Operator"
   },
   "server": {
-    "allLevels": "All levels",
     "backupContent": "{{contacts}}, {{files}}",
     "backupMade": "Backup created.",
     "backupNow": "Back up now",
@@ -300,7 +299,6 @@
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "deleteBackup": "Delete",
-    "detail": "Detail",
     "download": "Download",
     "features": "Features for every account",
     "forBackup": "{{action}}: backup of {{name}}",
@@ -316,18 +314,10 @@
     "languages": "Languages",
     "languagesHint": "German and English are built in. Add more as a JSON file; missing texts fall back to English.",
     "lastBackup": "Last backup: {{time}}",
-    "level": "Level",
     "limits": "Limits",
     "limitsHint": "You set the storage per account under “Accounts”.",
     "linkPreviews": "Link previews",
     "linkPreviewsHint": "The server fetches title and picture of linked pages.",
-    "log": "Log",
-    "logClear": "Clear log",
-    "logClearText": "Every line is removed. New ones come as before.",
-    "logEmpty": "Nothing in the log.",
-    "logHint": "Four levels. The two deep ones switch themselves off after an hour. Never the content of contacts, passwords or keys.",
-    "logSearch": "Search in the text …",
-    "logUntil": "Back to normal at {{time}}.",
     "mail": "Mail",
     "mailHint": "For invitations and reset links. Without a server, the link to copy is enough.",
     "mailSent": "The test mail went out.",
@@ -356,7 +346,6 @@
       "order": "Move {{name}}: drag, or the arrow keys"
     },
     "proxyUnknown": "Requests come through a proxy, but NEXFOLK_TRUSTED_PROXIES is not set. nexfolk then sees everybody as one sender: whoever guesses wrong often slows down everyone signing in from a browser not used here before. Put the proxy's address into NEXFOLK_TRUSTED_PROXIES. If no proxy stands in front of nexfolk, you can ignore this.",
-    "refresh": "Refresh",
     "remove": "Remove",
     "restarting": "nexfolk restarts with the backup. The page reloads in a moment.",
     "restore": "Restore",
@@ -393,20 +382,6 @@
     "weekly": "every week",
     "years_one": "{{count}} year",
     "years_other": "{{count}} years",
-    "levels": {
-      "quiet": "Quiet",
-      "normal": "Normal",
-      "detailed": "Detailed (1 hour)",
-      "trace": "Everything (1 hour)"
-    },
-    "logAll": "All",
-    "logLevelHint": "A filter always shows the higher levels too: WARNING includes the errors.",
-    "logTime": "Time",
-    "logSource": "Source",
-    "logRequest": "No. / account",
-    "logMessage": "Message",
-    "logMore": "Load older",
-    "logRequestHint": "Show only this request",
     "localNetwork": "Connections into the local network",
     "localNetworkHint": "Members may connect their nextasks at an address in the local network (LAN, VPN) too. Then every member can have nexfolk ask addresses there.",
     "api": "API for members",
@@ -498,7 +473,8 @@
     "jump": "Settings page",
     "ownPassword": "Your password",
     "saved": "Saved.",
-    "title": "Settings"
+    "title": "Settings",
+    "things": "contacts"
   },
   "setup": {
     "folder": "Data folder {{path}}",
