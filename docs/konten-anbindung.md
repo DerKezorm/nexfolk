@@ -27,17 +27,17 @@ Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen
 | Profil | `PAGES.profile` (konten) in `AccountTab.tsx`, dazu `UnconfirmedEmailBox` (wo `showUnconfirmed`) und `SignOutCard` mit „Kontakten“ | eigene Abmelden-Karte → Modulkarte (Rückfrage bei wartenden Änderungen bleibt, `waitingChanges`) |
 | Sicherheit | `PAGES.security` (konten) | unverändert |
 | Darstellung | `AppearanceArea.tsx`: nur `AppearanceCard` (konten) | Karte „Aussehen“ mit Hell/Dunkel/System **am Konto** (`accounts.theme`, `PUT /api/me/theme`); beim ersten Laden übernimmt der Server einmal den Wert des Browsers (`POST /api/me/theme/adopt`, `lib/theme.takeAccountTheme`); Untertitel aus dem Bausatz ohne „wie Namen erscheinen“ |
-| Adressbücher, Freigaben, Auf iPhone und Co, Mitnehmen | `folk/settings.tsx`, `folk/geraete.tsx`: nur `Card`, `Row`, `Button` (Art, Größe, Symbol), `CheckboxRow`, `SelectField`, `CopyRow`, `Notice` | Inhalte gleich; HTTPS-Hinweis als `Notice` in der Karte „Geräte“; Fenster „Gerät hinzufügen“ aus dem Bausatz; übrige Fenster (`folk/dialogs.tsx`) noch im eigenen Aussehen (Frage 6) |
-| Benachrichtigungen | `NotificationsArea` (`folk/settings.tsx`): `NotifyWays` mit dem Weg Mail, dann „Geburtstage“, „Wie“ | Bereich „Erinnerungen“ umbenannt (E1); Geburtstagsmail über `app_letters` (Rahmen und Logo des Moduls, Sprache des Kontos, Schlüssel `birthdays:<konto>:<tag>`, Fuß „unter Einstellungen, Benachrichtigungen“); `reminders_sent` bleibt |
+| Adressbücher, Freigaben, Auf iPhone und Co, Mitnehmen | `folk/settings.tsx`, `folk/geraete.tsx`: nur `Card`, `Row`, `Button` (Art, Größe, Symbol), `CheckboxRow`, `SelectField`, `CopyRow`, `Notice` | Inhalte gleich; HTTPS-Hinweis als `Notice` in der Karte „Geräte“; die Fenster, die aus den Einstellungen aufgehen (Gerät hinzufügen, Adressbuch hinzufügen und anlegen, Teilen, Quelle verbinden, vCard laden, Neue holen, Zurück nach …), aus dem Bausatz (`folk/fenster.tsx`: `Dialog`, `Field`, `SelectField`, `CheckboxRow`, `Segment`, `Button`, `Notice`), auch wenn die Seitenleiste sie öffnet (E31). Eigen bleiben die Farbwahl des Adressbuchs und die kleinen Auswahllisten in Zeilen (Recht je Person, Ziel je neuem Kontakt) in den Farben des Bausatzes. Fenster, die nur aus der Kontaktliste aufgehen (Etiketten, Verschieben, Drucken, Rückfragen), behalten ihr Aussehen |
+| Benachrichtigungen | `NotificationsArea` (`folk/settings.tsx`): `NotifyWays` mit dem Weg Mail, dann „Geburtstage“ (mit „Per Mail“ und dem Satz zum Kalender-Abo; die Karte „Wie“ fällt weg, E31) | Bereich „Erinnerungen“ umbenannt (E1); Geburtstagsmail über `app_letters` (Rahmen und Logo des Moduls, Sprache des Kontos, Schlüssel `birthdays:<konto>:<tag>`, Fuß „unter Einstellungen, Benachrichtigungen“); `reminders_sent` bleibt |
 | Verbindungen | `ConnectionsTab.tsx`: `CONNECTION_SECTIONS` (nextime-Abo, nexmail-Gerätepasswort, die Runde, die kommt), dann `ApiKeysCard` (schluessel) | keine iPhone-App (keine Karte „Geräte“), nicht installierbar, kein MCP: keine Karten „Auf diesem Gerät installieren“, „KI-Werkzeuge (MCP)“ (E27, E28); Platzhalter „Verbindungen leer“ weg |
-| Allgemein | `InterfacesCard` (schluessel), `LanguagesCard` (`GeneralCards.tsx`: `Chip`, `Field action`) | „Grenzen“, „Funktionen für alle Konten“, Proxy-Hinweis fallen weg (Frage 3; Proxy jetzt in „Bereit fürs Internet?“); Werte bleiben in `/api/settings` |
+| Allgemein | `InterfacesCard` (schluessel), `LanguagesCard` (`GeneralCards.tsx`: `Chip`, `Field action`) | „Grenzen“, „Funktionen für alle Konten“, Proxy-Hinweis fallen weg (E31 bestätigt; Proxy jetzt in „Bereit fürs Internet?“); Werte bleiben in `/api/settings` |
 | Anmeldung | `SignInArea.tsx`: `SignInPage` (konten) mit `SignInProviders` (oidc 1.2.0); Wege `GET/PUT /api/server/sign-in`, `GET /api/server/sign-in/readiness` (`routers/server_signin.py`) | eigene `SignInCards.tsx` weg; `PUT /api/settings` mit `password_login`/`two_factor_required`/`passkeys_allowed` geht durch dieselben Regeln (`current_password` beim Abschalten des Faktors) |
 | Mail | `MailArea.tsx`: `MailCard` (post) über `/api/server/mail` (`routers/server_mail.py`), Satz nennt alle Mails nexfolks | alte Karte weg; `/api/settings` (`smtp_*`) und `/api/settings/mail-test` bleiben (Testmail des Moduls, alte Kennungen `mail_off`/`mail_failed`) |
 | Speicher und Sicherung | `StorageArea.tsx` (sicherung) über `/api/server/storage`; Haken `services/backup_hooks.py` (Format unverändert: `nexfolk-backup.json`, `database/nexfolk.db`, `attachments/`, `secret.key`; Kontakte unter `notes`, `books`) | eigene `BackupsCard` weg; neu Uhrzeit (`backup_time`, 03:00) und „Jeden Monat“; alte Wege `/api/backups/*` mit `x-nexfolk-password` (`legacy_router`, alte Formen); `archives.tidy_at_start()` nach `configure` |
 | Google einrichten | `GoogleArea` (`folk/settings.tsx`) aus dem Bausatz | weiter Attrappe (kein Server) |
 | Konten | `AccountsTab.tsx` mit `capsOf('nexfolk', …)`, `WhatYouSeeCard` (Satz für Kontakte), `AllKeysCard` (schluessel) | eigene Karte „Was du siehst“ → Modulkarte; Kontofunktionen über `manage` (Routen gleich) |
 | Log | `LogCard` (log) über `/api/logs`; `services/logs.py` = `configure` + `from app.vendor.nexlog import *` | Format, Datei, `log_mode`/`log_mode_until` unverändert; geschwärzt jetzt auch `nf_api_`, `nf_mcp_`, `nf_deck_`, `nfd_`, `/birthdays/<token>`, `/device-setup/<code>` |
-| Über | `AboutPage` (ui) in `AboutArea.tsx`, Logo `/logo.svg` | eigene Seite → Karten `about`, `about-updates`, `about-built-with`; kein `whatsNew` (nexfolk hat noch keine Liste, Frage 7) |
+| Über | `AboutPage` (ui) in `AboutArea.tsx`, Logo `/logo.svg` | eigene Seite → Karten `about`, `about-updates`, `about-built-with`; kein `whatsNew` (bis 0.1.0 nur Entwurf, E31) |
 
 **Server:**
 
@@ -53,17 +53,19 @@ Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen
   (kein Versand mehr).
 - `schluessel` 1.0.0: `services/schluessel_store.py` über `api_tokens` (`kind = 'api'`), Art `api` mit Vorsilbe
   `nf_api_`, nur `read`, keine Bereiche, Schalter `api` (`api_enabled`, an); Wege `/api/connections/…` (nur Browser,
-  in `DEVICE_REFUSED_PREFIXES`), `GET /api/v1/me` über `nexschluessel.authenticate` (Frage 2). Schlüssel ruhen, solange
+  in `DEVICE_REFUSED_PREFIXES`), `GET /api/v1/me` über `nexschluessel.authenticate`; Bücher und Kontakte kommen mit
+  Etappe E6, MCP bleibt offen für den Besitzer der Apps (E31). Schlüssel ruhen, solange
   der zweite Faktor fehlt (`totp.factor_missing`).
 - ruff: die Ordner der Module (`vendor/nex*`, `tests/nex*`) sind ausgenommen, sie werden im Modul geprüft.
 
 **Umwege, bis die Module sie selbst können:** `frontend/src/nexkonten.test.ts` und `nexpost.test.ts` füllen die
-Platzhalter der Texte von 1.1.0 selbst (`TODO konten 1.1.0`, `TODO post 1.1.0`, Frage 5). Die Umwege für sicherung
+Platzhalter der Texte von 1.1.0 selbst (`TODO konten 1.1.0`, `TODO post 1.1.0`); die Korrektur im Modul läuft. Die Umwege für sicherung
 1.0.0 (`zlib.error`, leere Archive) sind mit 1.0.1 wieder weg.
 
 **Tests neu:** `pages/settings/settingsNav.test.tsx` (Umleitung `reminders` → `notifications` mit Mutationsprobe,
 Reihenfolge der Navigation, Karten je Bereich), `tests/test_settings_pass.py` (Theme, Prüflink, Anmeldung mit den
-Regeln des Moduls auf neuem und altem Weg, „Bereit fürs Internet?“, Mail), `tests/test_birthdays.py` (Brief des Moduls
+Regeln des Moduls auf neuem und altem Weg, „Bereit fürs Internet?“, Mail), der Haken „Per Mail“ in „Geburtstage“
+(Mutationsprobe), `tests/test_birthdays.py` (Brief des Moduls
 einmal am Tag mit Mutationsprobe, alte Outbox-Zeile geht raus), Adapter `nexlog_adapter.py` (Mutationsprobe auf
 `device-setup`), `nexsicherung_adapter.py`, `nexschluessel_adapter.py`, Ergänzungen in `nexkonten_adapter.py`
 (`age_deletion`, `provider_active`, `readiness`) und `nexpost_adapter.py` (`account`, `client`). Einen Block
