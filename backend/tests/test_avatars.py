@@ -81,24 +81,17 @@ def test_notes2_ac11_only_pictures_come_in_and_not_too_large(client: TestClient,
     assert anna.put("/api/auth/avatar", content=photo(kind="WEBP")).status_code == 200
 
 
-def test_notes2_ac11_seen_by_the_account_and_the_operator_and_whom_a_rule_lets_in(client: TestClient, account: object) -> None:
-    """Another member sees nothing: the same 404 as for an account without a picture. Sharing (NOTES-13) will add
-    its rule; a rule added here lets exactly its viewer in."""
+def test_seen_by_every_signed_in_account(client: TestClient, account: object) -> None:
+    """Every signed-in account sees the pictures of the others (draft "Konten", part 2, the same in every nex app);
+    an account without a picture, or none at all, answers 404."""
     anna, bob, carl = person("anna"), person("bob"), person("carl")
     assert anna.put("/api/auth/avatar", content=photo()).status_code == 200
     address = f"/api/avatars/{me(anna)['id']}"
     assert anna.get(address).status_code == 200  # her own
     assert client.get(address).status_code == 200  # the operator
-    assert bob.get(address).status_code == 404  # a member who shares nothing with her
+    assert bob.get(address).status_code == 200  # a member who shares nothing with her
     assert anna.get(f"/api/avatars/{me(carl)['id']}").status_code == 404
     assert anna.get("/api/avatars/999999").status_code == 404
-    bob_id = me(bob)["id"]
-    avatars.SEE_RULES.append(lambda _db, viewer, _owner: viewer.id == bob_id)
-    try:
-        assert bob.get(address).status_code == 200
-        assert carl.get(address).status_code == 404
-    finally:
-        avatars.SEE_RULES.clear()
     # Removed: gone for everyone.
     assert anna.delete("/api/auth/avatar").json()["avatar"] is None
     assert client.get(address).status_code == 404
@@ -136,3 +129,15 @@ def test_notes2_ac11_a_long_picture_is_cut_to_its_middle_not_squeezed(client: Te
     assert kept.size == (avatars.SIZE, avatars.SIZE)
     for corner in ((4, 4), (avatars.SIZE - 5, avatars.SIZE - 5)):
         assert min(kept.getpixel(corner)) > 200, kept.getpixel(corner)
+
+
+
+def test_every_signed_in_account_sees_the_pictures_of_the_others(client: TestClient) -> None:
+    """Draft "Konten", part 2: profile pictures are seen by every signed-in account on the server, never publicly."""
+    owner = person("owner")
+    assert owner.put("/api/auth/avatar", content=photo(), headers={"Content-Type": "image/jpeg"}).status_code == 200
+    owner_id = me(owner)["id"]
+    member = person("member")
+    assert member.get(f"/api/avatars/{owner_id}").status_code == 200
+    anonymous = TestClient(app, base_url="http://testserver")
+    assert anonymous.get(f"/api/avatars/{owner_id}").status_code in (401, 403)

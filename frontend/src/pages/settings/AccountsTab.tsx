@@ -4,9 +4,9 @@
  * dialog with every fact and every act in words (`MANAGE_DIALOG`: change, access, end). Never a contact or an address
  * book of somebody else.
  *
- * What nexfolk adds sits at the module's fixed places: the storage with its limit as a fact and the button "Storage
- * limit" in "Change" after "Make member" (`OwnButton` with the look `storageLimit`); deleting names the address books,
- * contacts and shared address books that go, then the 30 days to bring it back. The open invitations are the module's
+ * What nexfolk adds sits at the module's fixed places: deleting names the address books, contacts and shared address
+ * books that go, then the 30 days to bring it back. nexfolk has no storage limit (decided 25.11.2026: the frame of
+ * nexnotes had one that nexfolk never counted). The open invitations are the module's
  * card under the list (expired ones stay until withdrawn), under it nexfolk's card with what the operator sees.
  * `?invite` in the address opens "Invite a person" at once.
  */
@@ -19,7 +19,7 @@ import { accountsApi, invitesApi, oidcAdminApi, type AccountRow, type FactorRese
 import { AccountButton } from '../../components/AccountButton'
 import { confirmOf } from '../../lib/accountButton'
 import { copyText } from '../../lib/copy'
-import { bytes, day, dayTime } from '../../lib/format'
+import { day, dayTime } from '../../lib/format'
 import { useAuth } from '../../state/auth'
 import {
   ACCOUNT_LIST,
@@ -49,15 +49,12 @@ import {
   USERNAME_MAX,
   type AccountAction,
   type BadgeShown,
-  type FactShown,
   type ListedAccount,
   type ListedInvite,
 } from '../../vendor/nexkonten/konten'
 import { Avatar, Badge, Button, ButtonGroup, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
-import { APP_CAPS, APP_OWN_ACTIONS, listedOf } from './accountList'
+import { APP_CAPS, listedOf } from './accountList'
 import { Feedback, useAction } from './ui'
-
-const GB = 1024 ** 3
 
 /** The badges of a row or an invitation, in the kit's look; a day in the app's way of writing it. */
 function Badges({ shown }: { shown: BadgeShown[] }) {
@@ -223,8 +220,7 @@ type Pending = {
   overview?: FactorResetOverview | null
 }
 
-/** The dialog "Manage" (`MANAGE_DIALOG`): the head with picture, name, badges and line; the facts with nexfolk's
- * storage; then the groups with their buttons in words. Each act asks as `MANAGE_CONFIRM` says. */
+/** The dialog "Manage" (`MANAGE_DIALOG`): the head with picture, name, badges and line; the facts; then the groups with their buttons in words. Each act asks as `MANAGE_CONFIRM` says. */
 function ManageDialog({ row, listed, operatorHasPassword, mailServer, onClose, onChanged, onGone }: {
   row: AccountRow
   listed: ListedAccount
@@ -241,16 +237,8 @@ function ManageDialog({ row, listed, operatorHasPassword, mailServer, onClose, o
   const [pending, setPending] = useState<Pending | null>(null)
   const [naming, setNaming] = useState<'name' | 'display_name' | null>(null)
   const [resetting, setResetting] = useState(false)
-  const [limiting, setLimiting] = useState(false)
 
-  const storage: FactShown = {
-    fact: 'storage',
-    label: 'accounts.storage',
-    raw: row.storage_limit
-      ? t('accounts.usedOf', { used: bytes(row.storage_used, lang), limit: bytes(row.storage_limit, lang) })
-      : t('accounts.usedNoLimit', { used: bytes(row.storage_used, lang) }),
-  }
-  const facts = accountFacts(listed, [storage]).map((fact) => ({
+  const facts = accountFacts(listed).map((fact) => ({
     label: t(fact.label),
     value: (
       <>
@@ -261,14 +249,13 @@ function ManageDialog({ row, listed, operatorHasPassword, mailServer, onClose, o
     note: fact.note ? t(fact.note) : undefined,
     testId: `fact-${fact.fact}`,
   }))
-  const groups = manageGroups(accountActions(listed, APP_CAPS, APP_OWN_ACTIONS))
+  const groups = manageGroups(accountActions(listed, APP_CAPS))
 
   const start = (act: Extract<AccountAction, { type: 'button' }>) => {
     const base = act.name.split(':')[0]
     if (base === 'account.changeUsername') return setNaming('name')
     if (base === 'account.changeDisplayName') return setNaming('display_name')
     if (base === 'account.resetLink') return setResetting(true)
-    if (base === 'storageLimit') return setLimiting(true)
     if (base === 'account.remove') {
       return void action.run(async () => setPending({ action: act, impact: await accountsApi.impact(row.id) }))
     }
@@ -321,7 +308,6 @@ function ManageDialog({ row, listed, operatorHasPassword, mailServer, onClose, o
       )}
       {naming && <NameDialog row={row} field={naming} operatorHasPassword={operatorHasPassword} onClose={() => setNaming(null)} onSaved={onChanged} />}
       {resetting && <ResetLinkDialog row={row} name={name} mailServer={mailServer} operatorHasPassword={operatorHasPassword} onClose={() => setResetting(false)} />}
-      {limiting && <LimitDialog row={row} name={name} operatorHasPassword={operatorHasPassword} onClose={() => setLimiting(false)} onSaved={onChanged} />}
     </>
   )
 }
@@ -545,58 +531,6 @@ function ResetLinkDialog({ row, name, mailServer, operatorHasPassword, onClose }
           </div>
         </form>
       )}
-    </Dialog>
-  )
-}
-
-/** nexfolk's own act: the storage limit of the account (kept from the frame of nexnotes; nexfolk counts no storage
- * per account yet, see docs/konten-anbindung.md), with the
- * operator's own password (konten 0.3.9: everything that changes an account asks for it). */
-function LimitDialog({ row, name, operatorHasPassword, onClose, onSaved }: {
-  row: AccountRow
-  name: string
-  operatorHasPassword: boolean
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const { t, i18n } = useTranslation()
-  const [value, setValue] = useState(row.storage_limit ? String(Math.round((row.storage_limit / GB) * 10) / 10) : '')
-  const [own, setOwn] = useState('')
-  const action = useAction()
-  const save = (limit: number | null) =>
-    void action.run(async () => {
-      await accountsApi.limit(row.id, limit, own)
-      onSaved()
-      onClose()
-    })
-  return (
-    <Dialog title={t('accounts.limitTitle', { name })} onClose={onClose} closeLabel={t('common.close')} testId="limit-dialog">
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const gigabytes = Number(value.replace(',', '.'))
-          if (!gigabytes || gigabytes <= 0) return
-          save(Math.round(gigabytes * GB))
-        }}
-      >
-        <p className="m-0 text-sm">{t('accounts.limitText')}</p>
-        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('accounts.limitUsed', { used: bytes(row.storage_used, i18n.language) })}</p>
-        <Field label={t('accounts.limitField')} type="number" min={0} value={value} onChange={(event) => setValue(event.target.value)} />
-        <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t(confirmLine(operatorHasPassword))}</p>
-        {operatorHasPassword && <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
-        <Feedback problem={action.problem} />
-        <div className="flex flex-wrap justify-end gap-2">
-          {row.storage_limit !== null && (
-            <AccountButton name="account.emailRemove" disabled={action.busy || (operatorHasPassword && !own)} onClick={() => save(null)}>
-              {t('accounts.limitRemove')}
-            </AccountButton>
-          )}
-          <AccountButton name="storageLimit" type="submit" disabled={action.busy || !value || (operatorHasPassword && !own)}>
-            {t('accounts.limitSet')}
-          </AccountButton>
-        </div>
-      </form>
     </Dialog>
   )
 }

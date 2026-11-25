@@ -170,7 +170,7 @@ class Settings(BaseSettings):
     def _public_url(cls, value: str) -> str:
         if value.strip() and not _web_address(value.strip(), path=False):
             raise _not_allowed("empty, or an address with http:// or https:// and a host, without a path, such as "
-                               "https://notes.example.com")
+                               "https://folk.example.com")
         return value
 
     @field_validator("update_url")
@@ -193,7 +193,7 @@ class Settings(BaseSettings):
         for entry in value.split(","):
             if entry.strip() and not _APPLE_APP_ID.match(entry.strip()):
                 raise _not_allowed("empty, or Apple app ids separated by commas, such as "
-                                   "ABCDE12345.com.example.notes (the developer's prefix, a dot, the bundle id)")
+                                   "ABCDE12345.com.example.folk (the developer's prefix, a dot, the bundle id)")
         return value
 
     @field_validator("cookie_suffix")

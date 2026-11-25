@@ -113,7 +113,7 @@ def _remember_version() -> None:
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logs.setup()
     settings = get_settings()
-    # Said at every start while it lasts: a database on a share can lose notes.
+    # Said at every start while it lasts: a database on a share can lose contacts.
     mounts.warn_at_start(settings.data_dir, settings.database_path)
     backups.apply_pending()
     _backup_before_update()

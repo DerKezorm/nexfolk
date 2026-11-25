@@ -93,7 +93,7 @@ describe('the shipped texts', () => {
     // A text with {{count}} and a noun after it has its _one form.
     const counted = flat(de).filter((key) => !/_(one|other|zero)$/.test(key) && /\{\{count\}\} \p{Lu}/u.test(text(de, key)))
     expect(counted).toEqual([])
-    expect(text(de, 'server.countNotes_one')).toBe('{{count}} Notiz')
+    expect(text(de, 'server.countContacts_one')).toBe('{{count}} Kontakt')
   })
 
   it('speak of nexfolk only', () => {

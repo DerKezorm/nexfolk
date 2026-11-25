@@ -1,8 +1,9 @@
 """Whether a newer nexfolk is out (block X2), after nexmail's update check.
 
 At most once a day the public GitHub API is asked for the newest release. Nothing goes out but the question itself: no
-names, no notes, no settings. It is the one place nexfolk calls out by itself, so the switch stands on the about page,
-where the answer shows, and the page says in a sentence what goes out. Off means "not by itself": the button still asks.
+names, no contacts, no settings. It is the one place nexfolk calls out by itself, so the switch stands on the about
+page, where the answer shows, and the page says in a sentence what goes out. Off means "not by itself": the button
+still asks.
 
 The check is a side matter. Without a network, with GitHub down or answering an error, nothing on the page breaks: the
 answer is simply not there. While the repository is private, GitHub answers "not found" and so says nothing either.

@@ -6,9 +6,9 @@ are kept, and files older than 14 days are deleted.
 Messages are English on purpose: log lines end up in bug reports and web searches. ``tests/test_log_language.py``
 keeps that rule.
 
-⚠️ What never goes into the log, at any level: the content of a note or an attachment, search terms, passwords,
-tokens, keys, session identifiers. Paths, sizes, counts, accounts and results do. A note's title is part of its
-path and may appear at ``detailed`` and below. ``tests/test_log_secrets.py`` scans the code for the obvious
+⚠️ What never goes into the log, at any level: the content of a contact or a photo, search terms, passwords,
+tokens, keys, session identifiers. Paths, sizes, counts, accounts and results do. The id of a contact or book is part
+of its path and may appear at ``detailed`` and below. ``tests/test_log_secrets.py`` scans the code for the obvious
 mistakes.
 
 Four levels, switchable at runtime
@@ -50,7 +50,7 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 #: Libraries that would otherwise log every request.
 NOISY_LOGGERS = ("httpx", "httpcore", "watchfiles", "multipart", "uvicorn.access")
 #: Never finer than WARNING, whatever the level: SQLAlchemy writes every statement with its values from INFO on, and
-#: the values are note texts, password and key hashes, sealed seeds.
+#: the values are contacts, password and key hashes, sealed seeds.
 #: Never finer than WARNING, at any level: SQL with its values, the addresses httpx calls (a webhook's token sits in
 #: its path), uvicorn's access lines (paths with invitation and share tokens, which our own request line masks).
 SILENT_LOGGERS = ("sqlalchemy.engine", "sqlalchemy.pool", "httpx", "httpcore", "uvicorn.access")

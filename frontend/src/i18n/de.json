@@ -22,21 +22,11 @@
       "text": "Ob es eine neuere Version von nexfolk gibt.",
       "title": "Aktualisierungen",
       "toRelease": "Was neu ist",
-      "whatGoesOut": "Hinaus geht nur die Frage: eine Anfrage an api.github.com nach der neuesten Veröffentlichung von nexfolk, ohne Namen, Notizen oder Einstellungen. Es ist der einzige Ruf, den nexfolk von sich aus macht."
+      "whatGoesOut": "Hinaus geht nur die Frage: eine Anfrage an api.github.com nach der neuesten Veröffentlichung von nexfolk, ohne Namen, Kontakte oder Einstellungen. Es ist der einzige Ruf, den nexfolk von sich aus macht."
     },
     "version": "Version"
   },
   "accounts": {
-    "storage": "Speicher",
-    "storageLimit": "Speichergrenze",
-    "usedOf": "{{used}} von {{limit}}",
-    "usedNoLimit": "{{used}} · ohne Grenze",
-    "limitTitle": "Speichergrenze für {{name}}",
-    "limitText": "Ist sie erreicht, geht Schreiben weiter, neue Anhänge nicht.",
-    "limitUsed": "Belegt: {{used}}",
-    "limitField": "Grenze in GB",
-    "limitRemove": "Grenze entfernen",
-    "limitSet": "Setzen",
     "countBooks_one": "{{count}} Adressbuch",
     "countBooks_other": "{{count}} Adressbücher",
     "countContacts_one": "{{count}} Kontakt",
@@ -46,7 +36,7 @@
     "removeNumbers": "Es hat {{books}} mit {{contacts}}, davon {{shared}}. Ein Adressbuch, das andere ändern dürfen, geht an eine von ihnen, statt zu verschwinden.",
     "withdrawn": "Einladung zurückgezogen.",
     "privacyTitle": "Was du siehst",
-    "privacy": "Du siehst Namen, Speicher und Anmeldung, nie Kontakte, Adressbücher oder Geräte-Passwörter."
+    "privacy": "Du siehst Namen und Anmeldung, nie Kontakte, Adressbücher oder Geräte-Passwörter."
   },
   "app": {
     "home": "Zur Startseite",
@@ -95,7 +85,7 @@
   },
   "columns": {
     "sidebar": "Breite der Seitenleiste",
-    "list": "Breite der Notizliste",
+    "list": "Breite der Kontaktliste",
     "hint": "Ziehen oder Pfeiltasten ändern die Breite, Doppelklick setzt sie zurück."
   },
   "common": {
@@ -161,7 +151,7 @@
     "name_taken": "Dieser Name ist vergeben.",
     "network": "Der Server ist nicht erreichbar.",
     "no_offer": "Es gibt keine Adresse zum Übernehmen.",
-    "not_allowed": "Diese Notiz ist nur zum Lesen mit dir geteilt.",
+    "not_allowed": "Dieses Adressbuch ist nur zum Lesen mit dir geteilt.",
     "not_found": "Nicht gefunden, oder für dich nicht offen.",
     "oidc_account": "Dieses Konto meldet sich über den Anbieter an.",
     "operator_network": "Die Einstellungen des Betreibers sind nur aus dem Heimnetz erreichbar.",
@@ -231,8 +221,6 @@
       "title": "Aussehen und Papier"
     },
     "password": {
-      "change": "Ändern",
-      "changedAt": "zuletzt geändert am {{day}}",
       "current": "Jetziges Passwort",
       "done": "Passwort geändert. Andere Browser und verbundene Geräte müssen sich neu anmelden.",
       "new": "Neues Passwort",
@@ -277,13 +265,13 @@
   },
   "server": {
     "allLevels": "Alle Stufen",
-    "backupContent": "{{notes}}, {{files}}",
+    "backupContent": "{{contacts}}, {{files}}",
     "backupMade": "Sicherung erstellt.",
     "backupNow": "Jetzt sichern",
     "builtIn": "eingebaut",
     "check": "Prüfen",
     "checkBad": "Beschädigt: Diese Sicherung lässt sich nicht wiederherstellen.",
-    "checkOk": "Das Backup ist vollständig: {{notes}}, {{files}}.",
+    "checkOk": "Das Backup ist vollständig: {{contacts}}, {{files}}.",
     "confirm": {
       "backup_restore": {
         "text": "Erst wird der jetzige Stand gesichert, dann startet nexfolk neu und stellt das Backup wieder her. Alle melden sich danach neu an.",
@@ -292,7 +280,7 @@
       },
       "backup_download": {
         "title": "Diese Sicherung herunterladen?",
-        "text": "Sie enthält jede Notiz, jeden Anhang und jedes Konto. Sie ist nicht verschlüsselt.",
+        "text": "Sie enthält jeden Kontakt, jedes Foto und jedes Konto. Sie ist nicht verschlüsselt.",
         "button": "Herunterladen"
       },
       "backup_delete": {
@@ -308,8 +296,6 @@
     },
     "countFiles_one": "{{count}} Datei",
     "countFiles_other": "{{count}} Dateien",
-    "countNotes_one": "{{count}} Notiz",
-    "countNotes_other": "{{count}} Notizen",
     "daily": "jede Nacht",
     "days_one": "{{count}} Tag",
     "days_other": "{{count}} Tagen",
@@ -339,7 +325,7 @@
     "logClear": "Protokoll leeren",
     "logClearText": "Jede Zeile geht. Neue kommen wie bisher.",
     "logEmpty": "Nichts im Log.",
-    "logHint": "Vier Stufen. Die beiden tiefen schalten sich nach einer Stunde selbst ab. Nie Inhalte von Notizen, Passwörter oder Schlüssel.",
+    "logHint": "Vier Stufen. Die beiden tiefen schalten sich nach einer Stunde selbst ab. Nie Inhalte von Kontakten, Passwörter oder Schlüssel.",
     "logSearch": "Im Text suchen …",
     "logUntil": "Um {{time}} zurück auf normal.",
     "mail": "Mail",
@@ -375,12 +361,11 @@
     "restarting": "nexfolk startet mit der Sicherung neu. Die Seite lädt gleich neu.",
     "restore": "Wiederherstellen",
     "restoreChanges": "Beim Wiederherstellen kommen {{add}} dazu, {{change}} ändern sich, {{remove}} fallen weg.",
-    "restoreNotes": "Notizen dazu: {{add}} · geändert: {{change}} · weg: {{remove}}.",
-    "restoreTitles": {
-      "add": "Dazu: {{titles}}",
-      "change": "Geändert: {{titles}}",
-      "own": "Titel stehen nur bei deinen eigenen Notizen.",
-      "remove": "Weg: {{titles}}"
+    "restoreNames": {
+      "add": "Dazu: {{names}}",
+      "change": "Geändert: {{names}}",
+      "own": "Namen stehen nur bei Kontakten in deinen eigenen Adressbüchern.",
+      "remove": "Weg: {{names}}"
     },
     "schedule": "Automatisch",
     "secretKept": "Bleibt; nur zum Ändern tippen.",
@@ -399,7 +384,6 @@
     "trash": "Papierkorb leeren nach",
     "twoFactorRequired": "Zweiten Faktor verlangen",
     "twoFactorRequiredHint": "Konten von einem Anmeldeanbieter bringen dessen eigenen mit. Ein Konto mit Passwort ist ebenfalls nicht betroffen, wenn es über einen Anbieter kommt, bei dem „{{trusts}}“ an ist.",
-    "untitled": "Ohne Titel",
     "upload": "Sprache hochladen",
     "uploadBackup": "Sicherung hochladen",
     "uploadMax": "Größte Datei je Anhang (MB)",
@@ -427,7 +411,7 @@
     "localNetworkHint": "Mitglieder dürfen ihr nextasks auch unter einer Adresse im eigenen Netz (LAN, VPN) verbinden. Dann kann jedes Mitglied nexfolk Adressen dort ansprechen lassen.",
     "api": "Programmschnittstelle (API) für Mitglieder",
     "apiHint": "Mitglieder legen API-Token an, Programme und die nexdeck-Karte lesen damit. Aus: jede Anfrage unter /api/v1/ wird abgewiesen, die Tokens bleiben.",
-    "backupHolds": "Eine Sicherung enthält alle Notizen samt Verlauf und Papierkorb, alle Anhänge, die Konten mit ihren Freigaben, intelligenten Ordnern und API-Token, die Einstellungen und den Schlüssel des Servers. Gesperrte Notizen bleiben darin verschlüsselt. Nicht dabei: Log, Exporte, Zwischenspeicher und eigene Sprachdateien, auch kein über NEXFOLK_SECRET_KEY gesetzter Schlüssel.",
+    "backupHolds": "Eine Sicherung enthält alle Adressbücher und Kontakte samt Papierkorb, alle Fotos, die Konten mit ihren Freigaben, Geräten und API-Token, die Einstellungen und den Schlüssel des Servers. Nicht dabei: Log, Zwischenspeicher und eigene Sprachdateien, auch kein über NEXFOLK_SECRET_KEY gesetzter Schlüssel.",
     "nexfolkUses": "nexfolk belegt",
     "part": "{{name}} {{size}}",
     "parts": {
@@ -438,7 +422,14 @@
       "other": "Log und Sonstiges"
     },
     "diskBar": "nexfolk belegt {{own}}, auf dem Datenträger sind {{used}} von {{total}} belegt",
-    "diskFree": "Auf dem Datenträger noch {{free}} von {{total}} frei"
+    "diskFree": "Auf dem Datenträger noch {{free}} von {{total}} frei",
+    "countContacts_one": "{{count}} Kontakt",
+    "countContacts_other": "{{count}} Kontakte",
+    "countBooks_one": "{{count}} Adressbuch",
+    "countBooks_other": "{{count}} Adressbüchern",
+    "countContactsInBooks": "{{contacts}} in {{books}}",
+    "restoreContacts": "Kontakte dazu: {{add}} · geändert: {{change}} · weg: {{remove}}.",
+    "unnamed": "Ohne Namen"
   },
   "session": {
     "blockedText": "Der Betreiber hat dein Konto gesperrt. Es wird nichts mehr gespeichert. Wende dich an den Betreiber.",
@@ -830,7 +821,7 @@
   "tokens": {
     "section": {
       "title": "API-Token",
-      "text": "Ein API-Token lässt ein Programm deine Notizen lesen und, wenn du willst, schreiben, etwa n8n, Home Assistant, ein Skript oder die nexdeck-Karte. Er darf nie mehr als dein Konto. Gesperrte Notizen sieht er nie.",
+      "text": "Ein API-Token lässt ein Programm deine Kontakte lesen und, wenn du willst, schreiben, etwa n8n, Home Assistant oder ein Skript. Er darf nie mehr als dein Konto.",
       "new": "Neuer API-Token",
       "none": "Noch kein API-Token.",
       "off": "Der Betreiber hat die Programmschnittstelle abgeschaltet. Bestehende Tokens funktionieren erst wieder, wenn er sie einschaltet.",
@@ -861,7 +852,7 @@
       "card": "nur nexdeck-Karte (älterer Token)"
     },
     "list": {
-      "foldersAll": "alle Notizen",
+      "foldersAll": "alle Kontakte",
       "folders_one": "{{count}} Ordner",
       "folders_other": "{{count}} Ordner"
     },
@@ -876,14 +867,14 @@
       "namePlaceholder": "z. B. n8n Wetterbericht",
       "right": "Recht",
       "read": "Nur lesen",
-      "readHint": "Notizen, Ordner, Schlagwörter, Suche, Anhänge und Papierkorb lesen.",
+      "readHint": "Adressbücher, Kontakte, Etiketten, Suche und Papierkorb lesen.",
       "write": "Lesen und schreiben",
-      "writeHint": "Dazu Checklisten abhaken und, sobald es das gibt, Notizen anlegen und ändern.",
+      "writeHint": "Dazu, sobald es das gibt, Kontakte anlegen und ändern.",
       "mcp": "Auch für KI-Werkzeuge (MCP)",
       "mcpHint": "Der Token gilt dann auch unter …/api/mcp.",
       "mcpOff": "Der Betreiber hat MCP abgeschaltet.",
       "folders": "Ordner",
-      "foldersAll": "Alle Notizen",
+      "foldersAll": "Alle Kontakte",
       "foldersSome": "Nur diese Ordner …",
       "expiry": "Ablauf",
       "days_30": "30 Tage",

@@ -183,7 +183,7 @@ export function OcrCard({ server }: { server: Server }) {
 /** The parts of what nexfolk takes in its data folder, in the order the page names them. */
 const STORAGE_PARTS = ['database', 'attachments', 'backups', 'exports', 'other'] as const
 
-/** Storage and backups (NOTES-1 AC-4, AC-5, AC-11): the data folder, the schedule, the list, check before restore. */
+/** Storage and backups: the data folder, the schedule, the list, check before restore. */
 export function BackupsCard({ server }: { server: Server }) {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
@@ -219,21 +219,23 @@ export function BackupsCard({ server }: { server: Server }) {
   const last = list[0]
   const changes = (b: BackupBrief) =>
     t('server.restoreChanges', { add: t('server.countFiles', { count: b.would_add }), change: t('server.countFiles', { count: b.would_change }), remove: t('server.countFiles', { count: b.would_remove }) })
-  // What a restore does to the notes (NOTES-1 AC-5): the numbers, and the first titles of the operator's own.
-  const noteChanges = (b: BackupBrief) => {
-    const kinds = (['add', 'change', 'remove'] as const).filter((kind) => b[`notes_${kind}_titles`].length > 0)
+  // What a restore does to the contacts: the numbers, and the first names in the operator's own books.
+  const contactChanges = (b: BackupBrief) => {
+    const kinds = (['add', 'change', 'remove'] as const).filter((kind) => b[`contacts_${kind}_names`].length > 0)
     return (
-      <div className="space-y-1 text-sm" data-testid="restore-notes">
-        <p>{t('server.restoreNotes', { add: b.notes_add, change: b.notes_change, remove: b.notes_remove })}</p>
+      <div className="space-y-1 text-sm" data-testid="restore-contacts">
+        <p>{t('server.restoreContacts', { add: b.contacts_add, change: b.contacts_change, remove: b.contacts_remove })}</p>
         {kinds.map((kind) => (
           <p key={kind} className="text-xs text-mist-400">
-            {t(`server.restoreTitles.${kind}`, { titles: b[`notes_${kind}_titles`].map((title) => title || t('server.untitled')).join(', ') })}
+            {t(`server.restoreNames.${kind}`, { names: b[`contacts_${kind}_names`].map((name) => name || t('server.unnamed')).join(', ') })}
           </p>
         ))}
-        {kinds.length > 0 && <p className="text-xs text-mist-500">{t('server.restoreTitles.own')}</p>}
+        {kinds.length > 0 && <p className="text-xs text-mist-500">{t('server.restoreNames.own')}</p>}
       </div>
     )
   }
+  const holds = (contacts: number, books: number | undefined) =>
+    books ? t('server.countContactsInBooks', { contacts: t('server.countContacts', { count: contacts }), books: t('server.countBooks', { count: books }) }) : t('server.countContacts', { count: contacts })
   return (
     <Card id="backups" icon={HardDrive} title={t('server.storage')} text={t('server.backupHolds')}>
       <div className="space-y-1.5" data-testid="data-folder">
@@ -317,7 +319,7 @@ export function BackupsCard({ server }: { server: Server }) {
               <div className="min-w-0 flex-1">
                 <div className="text-mist-100">{dayTime(entry.created, lang)}</div>
                 <div className="text-xs text-mist-500">
-                  {entry.uploaded ? t('server.uploaded') : t(`server.kinds.${entry.kind}`)} · {t('server.backupContent', { notes: t('server.countNotes', { count: entry.notes }), files: t('server.countFiles', { count: entry.files }) })} · {bytes(entry.size, lang)} · {entry.version}
+                  {entry.uploaded ? t('server.uploaded') : t(`server.kinds.${entry.kind}`)} · {t('server.backupContent', { contacts: holds(entry.contacts, entry.books), files: t('server.countFiles', { count: entry.files }) })} · {bytes(entry.size, lang)} · {entry.version}
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -357,8 +359,8 @@ export function BackupsCard({ server }: { server: Server }) {
         <div data-testid="backup-brief" className={'rounded-[12px] border px-4 py-3 text-sm ' + (brief.usable ? 'border-ok-500/40 bg-ok-500/10 text-mist-200' : 'border-bad-500/40 bg-bad-500/10 text-bad-500')}>
           {brief.usable ? (
             <>
-              <p>{`${t('server.checkOk', { notes: t('server.countNotes', { count: brief.notes }), files: t('server.countFiles', { count: brief.files }) })} ${changes(brief)}`}</p>
-              <div className="mt-1">{noteChanges(brief)}</div>
+              <p>{`${t('server.checkOk', { contacts: holds(brief.contacts, brief.books), files: t('server.countFiles', { count: brief.files }) })} ${changes(brief)}`}</p>
+              <div className="mt-1">{contactChanges(brief)}</div>
             </>
           ) : (
             t('server.checkBad')
@@ -372,7 +374,7 @@ export function BackupsCard({ server }: { server: Server }) {
         <Confirm
           title={t(`server.confirm.backup_${asking.kind}.title`)}
           text={asking.kind === 'restore' && asking.brief ? `${changes(asking.brief)} ${t('server.confirm.backup_restore.text')}` : t(`server.confirm.backup_${asking.kind}.text`)}
-          details={asking.kind === 'restore' && asking.brief ? noteChanges(asking.brief) : undefined}
+          details={asking.kind === 'restore' && asking.brief ? contactChanges(asking.brief) : undefined}
           confirm={t(`server.confirm.backup_${asking.kind}.button`)}
           danger={asking.kind !== 'download'}
           password={me?.sign_in === 'password'}
@@ -432,7 +434,7 @@ export function MailCard({ server }: { server: Server }) {
         />
         <Input label={t('server.smtpUser')} value={value.smtp_user ?? ''} onChange={(smtp_user) => setDraft({ ...draft, smtp_user })} />
         <Input label={t('auth.password')} type="password" autoComplete="new-password" value={draft.smtp_password ?? ''} onChange={(smtp_password) => setDraft({ ...draft, smtp_password })} placeholder={s.smtp_password_set ? t('server.secretKept') : ''} />
-        <Input label={t('server.smtpFrom')} value={value.smtp_from ?? ''} onChange={(smtp_from) => setDraft({ ...draft, smtp_from })} placeholder="notes@example.com" />
+        <Input label={t('server.smtpFrom')} value={value.smtp_from ?? ''} onChange={(smtp_from) => setDraft({ ...draft, smtp_from })} placeholder="folk@example.com" />
         <Input label={t('mail.senderName')} value={value.smtp_sender_name ?? ''} onChange={(smtp_sender_name) => setDraft({ ...draft, smtp_sender_name })} placeholder="nexfolk" />
         {value.smtp_security === 'none' && <p className="text-xs text-warn-500 sm:col-span-2">{t('mail.warningUnencrypted')}</p>}
         <div className="sm:col-span-2">

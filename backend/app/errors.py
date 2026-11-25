@@ -10,8 +10,8 @@ from typing import Any
 
 from fastapi import HTTPException
 
-#: Every "not found" says the same: a note one may not read must answer exactly like one that is not there, and a
-#: route-specific text ("No such folder.", "no such version") would tell the two apart.
+#: Every "not found" says the same: a contact or book one may not read must answer exactly like one that is not
+#: there, and a route-specific text ("No such book.") would tell the two apart.
 NOT_FOUND = "Not found."
 
 

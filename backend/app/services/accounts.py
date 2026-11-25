@@ -279,7 +279,7 @@ def change_password(db: Session, account: Account, current: str, new: str) -> No
 
 # --- Reset links ----------------------------------------------------------------------------------------------------
 #
-# The operator never gives an account a password: whoever knows it could read every note of that account. A reset
+# The operator never gives an account a password: whoever knows it could read every contact of that account. A reset
 # link lets the person set one themselves; the account hears about it at its next sign-in, whoever used the link.
 
 

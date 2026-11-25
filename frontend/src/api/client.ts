@@ -220,7 +220,7 @@ export type MyProvider = ProviderButton & { linked: boolean; managed: string }
 /** A provider an account is linked to, as a mark in the operator's account list. */
 export type LinkedProvider = { id: number; slug: string; label: string; managed: string }
 
-/** An account in the operator's list: name, address, way of signing in, role, storage and last use; never content. */
+/** An account in the operator's list: name, address, way of signing in, role and last use; never content. */
 export type AccountRow = {
   id: number
   /** When the profile picture was set . */
@@ -247,8 +247,9 @@ export type AccountRow = {
   /** The address counts (signing in, a forgotten password); left out by an older server. */
   email_confirmed?: boolean
   providers: LinkedProvider[]
-  storage_used: number
-  storage_limit: number | null
+  /** Answered one version longer; nexfolk shows no storage and sets no limit (decided 25.11.2026). */
+  storage_used?: number
+  storage_limit?: number | null
 }
 
 export type Invite = {
@@ -329,7 +330,9 @@ export type BackupEntry = {
   created: string
   kind: 'manual' | 'scheduled' | 'update'
   note: string
-  notes: number
+  contacts: number
+  /** The address books (0 for an archive of 0.1.0, which did not count them). */
+  books?: number
   files: number
   version: string
   uploaded: boolean
@@ -340,7 +343,8 @@ export type BackupBrief = {
   version: string
   created: string
   kind: string
-  notes: number
+  contacts: number
+  books?: number
   files: number
   database_ok: boolean
   files_ok: boolean
@@ -348,13 +352,13 @@ export type BackupBrief = {
   would_add: number
   would_change: number
   would_remove: number
-  /** Notes a restore brings back, changes and takes away; titles only of the operator's own notes. */
-  notes_add: number
-  notes_change: number
-  notes_remove: number
-  notes_add_titles: string[]
-  notes_change_titles: string[]
-  notes_remove_titles: string[]
+  /** Contacts a restore brings back, changes and takes away; names only of those in the operator's own books. */
+  contacts_add: number
+  contacts_change: number
+  contacts_remove: number
+  contacts_add_names: string[]
+  contacts_change_names: string[]
+  contacts_remove_names: string[]
   usable: boolean
 }
 
@@ -524,8 +528,6 @@ export const accountsApi = {
   unblock: (id: number, current_password: string) => api<void>(`/api/accounts/${id}/unblock`, { method: 'POST', body: { current_password } }),
   role: (id: number, role: 'operator' | 'member', current_password: string) =>
     api<AccountRow>(`/api/accounts/${id}/role`, { method: 'PUT', body: { role, current_password } }),
-  limit: (id: number, limit: number | null, current_password: string) =>
-    api<AccountRow>(`/api/accounts/${id}/storage-limit`, { method: 'PUT', body: { limit, current_password } }),
   /** A one-time link with which the person sets a new password themselves; the operator never knows it. */
   resetLink: (id: number, days: number, current_password: string) =>
     api<{ link: string | null; sent?: boolean; expires_at: string }>(`/api/accounts/${id}/reset-link`, { method: 'POST', body: { days, current_password } }),

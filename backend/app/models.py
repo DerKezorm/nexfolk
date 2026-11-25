@@ -1,7 +1,7 @@
 """The data model.
 
 Everything lives in SQLite. This frame holds accounts, sessions, sign-in providers, invitations, tokens of programs
-and devices, and the operator's settings. Notes, folders and their history come with their own tables (see
+and devices, and the operator's settings. Address books and contacts come with their own tables (``models_folk``, see
 ``services/content.py`` for where they report back to the accounts).
 """
 

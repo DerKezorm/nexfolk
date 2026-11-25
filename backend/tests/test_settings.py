@@ -68,8 +68,8 @@ def smtp(monkeypatch: pytest.MonkeyPatch) -> type[FakeSmtp]:
 
 
 MAIL = {
-    "smtp_host": "mail.example.com", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "notes",
-    "smtp_password": "mail password", "smtp_from": "notes@example.com",
+    "smtp_host": "mail.example.com", "smtp_port": 587, "smtp_security": "starttls", "smtp_user": "folk",
+    "smtp_password": "mail password", "smtp_from": "folk@example.com",
 }
 
 
@@ -95,7 +95,7 @@ def test_settings_are_the_operators_and_the_password_is_never_shown(client: Test
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        ("https://Notes.example.com/", "https://notes.example.com"),
+        ("https://Folk.example.com/", "https://folk.example.com"),
         ("http://10.0.0.5:8470", "http://10.0.0.5:8470"),
         ("", ""),
     ],
@@ -105,7 +105,7 @@ def test_the_public_address(client: TestClient, operator: Account, value: str, e
 
 
 @pytest.mark.parametrize(
-    "value", ["notes.example.com", "javascript:alert(1)", "https://a@b.example.com", "https://x.example.com/path"]
+    "value", ["folk.example.com", "javascript:alert(1)", "https://a@b.example.com", "https://x.example.com/path"]
 )
 def test_a_public_address_that_is_not_one_is_refused(client: TestClient, operator: Account, value: str) -> None:
     refused = client.put("/api/settings", json={"public_url": value})
@@ -113,20 +113,20 @@ def test_a_public_address_that_is_not_one_is_refused(client: TestClient, operato
 
 
 def test_invitation_links_use_the_public_address(client: TestClient, operator: Account) -> None:
-    client.put("/api/settings", json={"public_url": "https://notes.example.com"})
-    assert client.post("/api/invites", json={}).json()["link"].startswith("https://notes.example.com/invite/")
+    client.put("/api/settings", json={"public_url": "https://folk.example.com"})
+    assert client.post("/api/invites", json={}).json()["link"].startswith("https://folk.example.com/invite/")
 
 
 def test_an_invitation_goes_out_by_mail(client: TestClient, operator: Account, smtp: type[FakeSmtp]) -> None:
     # Mail links to the public address, never to one the request names (review before 1.0.0).
-    client.put("/api/settings", json=MAIL | {"public_url": "https://notes.example.com"})
+    client.put("/api/settings", json=MAIL | {"public_url": "https://folk.example.com"})
     made = client.post("/api/invites", json={"email": "dora@example.com", "send": True}).json()
     assert made["sent"] is True
     [message] = smtp.sent
     # The shared post module names the sender: the app's name when the operator gave none.
-    assert message["To"] == "dora@example.com" and message["From"] == "nexfolk <notes@example.com>"
+    assert message["To"] == "dora@example.com" and message["From"] == "nexfolk <folk@example.com>"
     assert made["link"] in message.get_body(("plain",)).get_content()
-    assert smtp.logins == [("notes", "mail password")] and smtp.tls == [True]
+    assert smtp.logins == [("folk", "mail password")] and smtp.tls == [True]
 
 
 def test_mail_carries_a_date_header(client: TestClient, operator: Account, smtp: type[FakeSmtp]) -> None:

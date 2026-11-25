@@ -2,7 +2,7 @@
 
 * At the start ``check_data_dir`` makes sure nexfolk can write there. A folder that was named on purpose
   (``NEXFOLK_DATA_DIR``) but is missing, or one nexfolk may not write to, stops the start with a clear line in the log
-  instead of a server that runs halfway and fails at the first note.
+  instead of a server that runs halfway and fails at the first contact.
 * ``usage`` is the used and free space of the disk under the data folder, for the server settings; ``footprint`` is
   what nexfolk itself takes there (database, attachments, backups, exports, the rest), measured at most once a minute.
 * ``FULL_CODES`` are the errors a full disk shows: the request answers ``storage_full`` and nothing existing is touched

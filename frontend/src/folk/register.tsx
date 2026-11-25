@@ -1,5 +1,5 @@
 /**
- * nexfolk docks onto nexfolk' frame (`extensions.ts`) the way the notes do: "Neuer Kontakt" and the search at the top
+ * nexfolk docks onto its frame (`extensions.ts`): "Neuer Kontakt" and the search at the top
  * of the sidebar, the places, the address books like nexfolk' folders, the labels like its tags, the trash at the end;
  * the pages inside the shell; the cards of Settings, Connections; the dialogs and the probe over every page.
  */

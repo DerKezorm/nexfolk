@@ -18,10 +18,9 @@ export const APP_CAPS: AccountCaps = {
   restore: true,
 }
 
-/** nexfolk's own act in the dialog "Manage": the storage limit, in "Change" after "Make member". */
-export const APP_OWN_ACTIONS: readonly OwnAction[] = [
-  { name: 'storageLimit', label: 'accounts.storageLimit', group: 'change', button: 'storageLimit', after: 'account.makeMember' },
-]
+/** nexfolk's own acts in the dialog "Manage": none. The storage limit of the frame of nexnotes is gone (decided
+ * 25.11.2026); the route answers one version longer. */
+export const APP_OWN_ACTIONS: readonly OwnAction[] = []
 
 /** One row of nexfolk's answer as the module's list knows it (the names of the interface stay). */
 export function listedOf(row: AccountRow, ownId: number | undefined): ListedAccount {

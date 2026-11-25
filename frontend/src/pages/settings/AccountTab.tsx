@@ -27,7 +27,7 @@ import { day } from '../../lib/format'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { go } from '../../lib/providers'
 import { useAuth } from '../../state/auth'
-import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, PAGES, screenFields, SECOND_FACTOR_STATE, USERNAME_MAX } from '../../vendor/nexkonten/konten'
+import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, PAGES, passwordChanged, screenFields, SECOND_FACTOR_STATE, USERNAME_MAX } from '../../vendor/nexkonten/konten'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
 import { Notice as Done, PasskeysBox, RemainingAccess, SecondFactorOffNotice, SessionsBox } from './SecurityBoxes'
@@ -301,7 +301,7 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
           {me.sign_in === 'password' && (
             <Box
               title={t(pagePart('security', 'password').title)}
-              hint={me.password_changed_at ? t('me.password.changedAt', { day: day(me.password_changed_at, i18n.language) }) : undefined}
+              hint={t(passwordChanged(me.password_changed_at).text, { day: me.password_changed_at ? day(me.password_changed_at, i18n.language) : '' })}
               testId="password-row"
               actions={
                 <AccountButton

@@ -14,7 +14,7 @@ export type ApiTokenEntry = {
   legacy: 'mcp' | 'card' | null
   level: TokenLevel
   access: TokenAccess[]
-  /** The folders the token is limited to; null for all notes. */
+  /** The folders the token is limited to; null for all contacts. */
   folders: string[] | null
   prefix?: string
   created_at: string | null

@@ -51,8 +51,8 @@ def sent() -> Iterator[list[EmailMessage]]:
     mails: list[EmailMessage] = []
     nexpost.use_smtp(lambda _settings, _timeout, _context: _FakeSmtp(mails))
     with SessionLocal() as db:
-        settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "notes@example.com",
-                                   "public_url": "https://notes.example.com"})
+        settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "folk@example.com",
+                                   "public_url": "https://folk.example.com"})
         db.commit()
     yield mails
     nexpost.use_smtp(None)

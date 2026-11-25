@@ -93,7 +93,7 @@ export function SignInCard({ server, anyActive }: { server: Server; anyActive: b
               label={t('oidc.admin.address')}
               value={address ?? s.public_url}
               onChange={setAddress}
-              placeholder="https://notes.example.com"
+              placeholder="https://folk.example.com"
               hint={t('oidc.admin.addressHint')}
               className="min-w-60 flex-1"
             />

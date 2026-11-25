@@ -22,21 +22,11 @@
       "text": "Whether a newer version of nexfolk is out.",
       "title": "Updates",
       "toRelease": "What is new",
-      "whatGoesOut": "Only the question goes out: a request to api.github.com for the newest release of nexfolk, with no names, notes or settings. It is the only call nexfolk makes on its own."
+      "whatGoesOut": "Only the question goes out: a request to api.github.com for the newest release of nexfolk, with no names, contacts or settings. It is the only call nexfolk makes on its own."
     },
     "version": "Version"
   },
   "accounts": {
-    "storage": "Storage",
-    "storageLimit": "Storage limit",
-    "usedOf": "{{used}} of {{limit}}",
-    "usedNoLimit": "{{used}} · no limit",
-    "limitTitle": "Storage limit for {{name}}",
-    "limitText": "Once it is reached, writing goes on, new attachments do not.",
-    "limitUsed": "In use: {{used}}",
-    "limitField": "Limit in GB",
-    "limitRemove": "Remove the limit",
-    "limitSet": "Set",
     "countBooks_one": "{{count}} address book",
     "countBooks_other": "{{count}} address books",
     "countContacts_one": "{{count}} contact",
@@ -46,7 +36,7 @@
     "removeNumbers": "It has {{books}} with {{contacts}}, {{shared}} among them. An address book others may change goes to one of them instead of disappearing.",
     "withdrawn": "Invitation withdrawn.",
     "privacyTitle": "What you see",
-    "privacy": "You see names, storage and sign-in, never contacts, address books or device passwords."
+    "privacy": "You see names and sign-in, never contacts, address books or device passwords."
   },
   "app": {
     "home": "To the start",
@@ -95,7 +85,7 @@
   },
   "columns": {
     "sidebar": "Width of the sidebar",
-    "list": "Width of the note list",
+    "list": "Width of the contact list",
     "hint": "Drag or use the arrow keys to change the width; double-click to reset it."
   },
   "common": {
@@ -161,7 +151,7 @@
     "name_taken": "This name is taken.",
     "network": "The server cannot be reached.",
     "no_offer": "There is no address to take.",
-    "not_allowed": "This note is shared with you to read only.",
+    "not_allowed": "This address book is shared with you to read only.",
     "not_found": "Not found, or not open to you.",
     "oidc_account": "This account signs in through the provider.",
     "operator_network": "The operator's settings are open only from the home network.",
@@ -231,8 +221,6 @@
       "title": "Look and paper"
     },
     "password": {
-      "change": "Change",
-      "changedAt": "last changed on {{day}}",
       "current": "Current password",
       "done": "Password changed. Other browsers and connected devices have to sign in again.",
       "new": "New password",
@@ -277,13 +265,13 @@
   },
   "server": {
     "allLevels": "All levels",
-    "backupContent": "{{notes}}, {{files}}",
+    "backupContent": "{{contacts}}, {{files}}",
     "backupMade": "Backup created.",
     "backupNow": "Back up now",
     "builtIn": "built in",
     "check": "Check",
     "checkBad": "Damaged: this backup cannot be restored.",
-    "checkOk": "The backup is complete: {{notes}}, {{files}}.",
+    "checkOk": "The backup is complete: {{contacts}}, {{files}}.",
     "confirm": {
       "backup_restore": {
         "text": "First the current state is backed up, then nexfolk restarts and restores the backup. Everybody signs in again afterwards.",
@@ -292,7 +280,7 @@
       },
       "backup_download": {
         "title": "Download this backup?",
-        "text": "It contains every note, attachment and account. It is not encrypted.",
+        "text": "It contains every contact, photo and account. It is not encrypted.",
         "button": "Download"
       },
       "backup_delete": {
@@ -308,8 +296,6 @@
     },
     "countFiles_one": "{{count}} file",
     "countFiles_other": "{{count}} files",
-    "countNotes_one": "{{count}} note",
-    "countNotes_other": "{{count}} notes",
     "daily": "every night",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
@@ -339,7 +325,7 @@
     "logClear": "Clear log",
     "logClearText": "Every line is removed. New ones come as before.",
     "logEmpty": "Nothing in the log.",
-    "logHint": "Four levels. The two deep ones switch themselves off after an hour. Never the content of notes, passwords or keys.",
+    "logHint": "Four levels. The two deep ones switch themselves off after an hour. Never the content of contacts, passwords or keys.",
     "logSearch": "Search in the text …",
     "logUntil": "Back to normal at {{time}}.",
     "mail": "Mail",
@@ -375,12 +361,11 @@
     "restarting": "nexfolk restarts with the backup. The page reloads in a moment.",
     "restore": "Restore",
     "restoreChanges": "Restoring adds {{add}}, changes {{change}} and removes {{remove}}.",
-    "restoreNotes": "Notes added: {{add}} · changed: {{change}} · removed: {{remove}}.",
-    "restoreTitles": {
-      "add": "Added: {{titles}}",
-      "change": "Changed: {{titles}}",
-      "own": "Titles are named only for your own notes.",
-      "remove": "Removed: {{titles}}"
+    "restoreNames": {
+      "add": "Added: {{names}}",
+      "change": "Changed: {{names}}",
+      "own": "Names are given only for contacts in your own address books.",
+      "remove": "Removed: {{names}}"
     },
     "schedule": "Automatically",
     "secretKept": "Kept; type only to change it.",
@@ -399,7 +384,6 @@
     "trash": "Empty the trash after",
     "twoFactorRequired": "Require a second factor",
     "twoFactorRequiredHint": "Accounts from a sign-in provider bring the provider's. An account with a password is not affected either when it comes in through a provider for which “{{trusts}}” is on.",
-    "untitled": "Untitled",
     "upload": "Upload language",
     "uploadBackup": "Upload a backup",
     "uploadMax": "Largest file per attachment (MB)",
@@ -427,7 +411,7 @@
     "localNetworkHint": "Members may connect their nextasks at an address in the local network (LAN, VPN) too. Then every member can have nexfolk ask addresses there.",
     "api": "API for members",
     "apiHint": "Members make API tokens; programs and the nexdeck card read with them. Off: every request under /api/v1/ is refused, the tokens stay.",
-    "backupHolds": "A backup contains all notes with their history and trash, all attachments, the accounts with their shares, smart folders and API tokens, the settings and the server’s key. Locked notes stay encrypted in it. Not included: the log, exports, caches and your own language files, nor a key set through NEXFOLK_SECRET_KEY.",
+    "backupHolds": "A backup contains all address books and contacts with their trash, all photos, the accounts with their shares, devices and API tokens, the settings and the server’s key. Not included: the log, caches and your own language files, nor a key set through NEXFOLK_SECRET_KEY.",
     "nexfolkUses": "nexfolk uses",
     "part": "{{name}} {{size}}",
     "parts": {
@@ -438,7 +422,14 @@
       "other": "Log and other"
     },
     "diskBar": "nexfolk uses {{own}}; {{used}} of {{total}} on the disk are in use",
-    "diskFree": "{{free}} of {{total}} still free on the disk"
+    "diskFree": "{{free}} of {{total}} still free on the disk",
+    "countContacts_one": "{{count}} contact",
+    "countContacts_other": "{{count}} contacts",
+    "countBooks_one": "{{count}} address book",
+    "countBooks_other": "{{count}} address books",
+    "countContactsInBooks": "{{contacts}} in {{books}}",
+    "restoreContacts": "Contacts added: {{add}} · changed: {{change}} · removed: {{remove}}.",
+    "unnamed": "No name"
   },
   "session": {
     "blockedText": "The operator has blocked your account. Nothing more is saved. Ask the operator.",
@@ -830,7 +821,7 @@
   "tokens": {
     "section": {
       "title": "API tokens",
-      "text": "An API token lets a program read your notes and, if you want, write them: n8n, Home Assistant, a script or the nexdeck card. It never may more than your account. It never sees locked notes.",
+      "text": "An API token lets a program read your contacts and, if you want, write them: n8n, Home Assistant or a script. It never may more than your account.",
       "new": "New API token",
       "none": "No API token yet.",
       "off": "The operator switched the API off. Existing tokens work again once it is switched on.",
@@ -861,7 +852,7 @@
       "card": "nexdeck card only (older token)"
     },
     "list": {
-      "foldersAll": "all notes",
+      "foldersAll": "all contacts",
       "folders_one": "{{count}} folder",
       "folders_other": "{{count}} folders"
     },
@@ -876,14 +867,14 @@
       "namePlaceholder": "e.g. n8n weather report",
       "right": "Right",
       "read": "Read only",
-      "readHint": "Read notes, folders, tags, search, attachments and the trash.",
+      "readHint": "Read address books, contacts, labels, search and the trash.",
       "write": "Read and write",
-      "writeHint": "Also tick checklists and, once that comes, make and change notes.",
+      "writeHint": "Also, once that comes, make and change contacts.",
       "mcp": "Also for AI tools (MCP)",
       "mcpHint": "The token then also works at …/api/mcp.",
       "mcpOff": "The operator has switched MCP off.",
       "folders": "Folders",
-      "foldersAll": "All notes",
+      "foldersAll": "All contacts",
       "foldersSome": "Only these folders …",
       "expiry": "Expires",
       "days_30": "30 days",

@@ -201,7 +201,10 @@ def set_role(
     return _listed(db, row, linked_providers(db))
 
 
-@router.put("/{account_id}/storage-limit", summary="Set or remove the storage limit of an account")
+# The storage limit came with the frame of nexnotes; nexfolk never counted storage per account and dropped it from the
+# account list (decided 25.11.2026). The route answers one version longer, then it goes.
+@router.put("/{account_id}/storage-limit", summary="Set or remove the storage limit of an account (deprecated)",
+            deprecated=True)
 def set_limit(account_id: int, payload: LimitIn, request: Request, operator: OperatorAccount,
               db: DbSession) -> dict[str, Any]:
     confirm_operator(request, db, operator, payload.current_password)

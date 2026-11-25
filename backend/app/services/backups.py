@@ -1,5 +1,5 @@
-"""Backups of the whole of nexfolk: the database (notes, history, accounts, settings) and the attachments, in
-one ZIP.
+"""Backups of the whole of nexfolk: the database (address books, contacts, accounts, settings) and the attachments
+(photos of contacts), in one ZIP.
 
 How it works:
 
@@ -89,9 +89,13 @@ class Manifest:
     created: str
     kind: str
     note: str = ""
+    #: The contacts in the database (not in the trash). The name is the one of 0.1.0, whose manifests counted the
+    #: contacts under it already: an archive of either version reads the same, and 0.1.0 reads this one.
     notes: int = 0
     files: int = 0
     bytes: int = 0
+    #: The address books in the database (0 in archives of 0.1.0, which did not count them).
+    books: int = 0
     #: name in the media folder -> [size, sha256]
     media: dict[str, list[Any]] = field(default_factory=dict)
 
@@ -103,10 +107,11 @@ class Entry:
     created: str
     kind: str
     note: str
-    notes: int
+    contacts: int
     files: int
     version: str
     uploaded: bool = False
+    books: int = 0
 
 
 @dataclass
@@ -117,7 +122,7 @@ class Brief:
     version: str
     created: str
     kind: str
-    notes: int
+    contacts: int
     files: int
     database_ok: bool
     files_ok: bool
@@ -125,15 +130,16 @@ class Brief:
     would_add: int
     would_change: int
     would_remove: int
-    #: Notes a restore brings back (in the archive, not here or in the trash), changes (another ``updated_at``) and
-    #: takes away (made since): numbers for all, the first titles only of the asking account's own notes (an operator
-    #: never reads titles of other accounts, NOTES-2 AC-7).
-    notes_add: int = 0
-    notes_change: int = 0
-    notes_remove: int = 0
-    notes_add_titles: list[str] = field(default_factory=list)
-    notes_change_titles: list[str] = field(default_factory=list)
-    notes_remove_titles: list[str] = field(default_factory=list)
+    #: Contacts a restore brings back (in the archive, not here or in the trash), changes (another ``updated_at``) and
+    #: takes away (made since): numbers for all, the first names only of contacts in the asking account's own books
+    #: (an operator never reads the contacts of other accounts).
+    contacts_add: int = 0
+    contacts_change: int = 0
+    contacts_remove: int = 0
+    contacts_add_names: list[str] = field(default_factory=list)
+    contacts_change_names: list[str] = field(default_factory=list)
+    contacts_remove_names: list[str] = field(default_factory=list)
+    books: int = 0
 
     @property
     def usable(self) -> bool:
@@ -195,9 +201,9 @@ def _media_files(root: Path) -> list[tuple[str, Path]]:
     )
 
 
-def _database_copy(target: Path) -> int:
-    """The database through SQLite's backup API. Returns how many notes it holds (not in the trash), once there are
-    notes."""
+def _database_copy(target: Path) -> tuple[int, int]:
+    """The database through SQLite's backup API. Returns how many contacts (not in the trash) and address books it
+    holds."""
     source = sqlite3.connect(get_settings().database_path)
     destination = sqlite3.connect(target)
     try:
@@ -205,10 +211,11 @@ def _database_copy(target: Path) -> int:
         destination.execute("PRAGMA journal_mode=DELETE")
         destination.commit()
         try:
-            row = destination.execute("SELECT count(*) FROM contacts WHERE deleted_at IS NULL").fetchone()
+            contacts = destination.execute("SELECT count(*) FROM contacts WHERE deleted_at IS NULL").fetchone()
+            books = destination.execute("SELECT count(*) FROM address_books").fetchone()
         except sqlite3.DatabaseError:
-            row = (0,)
-        return int(row[0])
+            contacts = books = (0,)
+        return int(contacts[0]), int(books[0])
     finally:
         destination.close()
         source.close()
@@ -231,9 +238,9 @@ def create(*, kind: str = MANUAL, note: str = "") -> Path:
         # Both only the owner's before a byte is in them: the archive holds the key and everything else.
         private.new_file(database)
         private.new_file(partial)
-        notes = _database_copy(database)
+        contacts, books = _database_copy(database)
         manifest = Manifest(version=__version__, created=moment.isoformat(timespec="seconds"), kind=kind, note=note,
-                            notes=notes)
+                            notes=contacts, books=books)
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
             archive.write(database, DATABASE_ENTRY)
             key = get_settings().data_dir / "secret.key"
@@ -258,8 +265,8 @@ def create(*, kind: str = MANUAL, note: str = "") -> Path:
         database.unlink(missing_ok=True)
         # The page shows what nexfolk takes; a new archive should be in it at once, not a minute later.
         storage.forget_footprint()
-    logger.info("Backup made kind=%s notes=%s files=%s bytes=%s", kind, manifest.notes, manifest.files,
-                manifest.bytes)
+    logger.info("Backup made kind=%s contacts=%s books=%s files=%s bytes=%s", kind, manifest.notes, manifest.books,
+                manifest.files, manifest.bytes)
     return base / name
 
 
@@ -287,7 +294,7 @@ def entries() -> list[Entry]:
             continue
         found.append(
             Entry(path.name, path.stat().st_size, manifest.created, manifest.kind, manifest.note, manifest.notes,
-                  manifest.files, manifest.version, path.name.endswith(UPLOADED))
+                  manifest.files, manifest.version, path.name.endswith(UPLOADED), manifest.books)
         )
     return sorted(found, key=lambda entry: entry.created, reverse=True)
 
@@ -345,7 +352,7 @@ def receive(received: Path) -> str:
         number += 1
     os.replace(received, base / name)
     storage.forget_footprint()
-    logger.info("Backup received name=%s version=%s notes=%s files=%s", name, manifest.version, manifest.notes,
+    logger.info("Backup received name=%s version=%s contacts=%s files=%s", name, manifest.version, manifest.notes,
                 manifest.files)
     return name
 
@@ -361,60 +368,61 @@ def _safe_member(name: str) -> str | None:
     return rel if MEDIA_NAME.match(rel) else None
 
 
-#: How many titles of each kind the check names.
-TITLES_SHOWN = 5
-#: A note as both databases store it: owner, title, last change (as stored text), in the trash.
-_NoteRow = tuple[int, str, str, bool]
+#: How many names of each kind the check names.
+NAMES_SHOWN = 5
+#: A contact as both databases store it: the owner of its book, its name, last change (as stored text), in the trash.
+_ContactRow = tuple[int, str, str, bool]
 
 
-def _notes_in(connection: sqlite3.Connection) -> dict[str, _NoteRow]:
-    """The notes of a database file, read with plain SQL: an archive from an older version may lack the table or the
-    trash column; then it has no notes, or none in the trash."""
+def _contacts_in(connection: sqlite3.Connection) -> dict[str, _ContactRow]:
+    """The contacts of a database file, read with plain SQL: a database without the tables has none."""
     tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    if "notes" not in tables:
+    if not {"contacts", "address_books"} <= tables:
         return {}
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(notes)")}
-    trashed = "deleted_at IS NOT NULL" if "deleted_at" in columns else "0"
     return {
-        str(row[0]): (int(row[1]), str(row[2] or ""), str(row[3] or ""), bool(row[4]))
-        for row in connection.execute(f"SELECT id, owner_id, title, updated_at, {trashed} FROM notes")  # noqa: S608
+        str(row[0]): (int(row[1] or 0), str(row[2] or ""), str(row[3] or ""), bool(row[4]))
+        for row in connection.execute(
+            "SELECT c.id, b.owner_id, c.sort_name, c.updated_at, c.deleted_at IS NOT NULL "
+            "FROM contacts c LEFT JOIN address_books b ON b.id = c.book_id"
+        )
     }
 
 
-def _live_notes() -> dict[str, _NoteRow]:
-    """The notes of the running database, through the app's own connection (never a second one from outside)."""
+def _live_contacts() -> dict[str, _ContactRow]:
+    """The contacts of the running database, through the app's own connection (never a second one from outside)."""
     from ..db import engine
 
     raw = engine.raw_connection()
     try:
-        return _notes_in(raw.driver_connection)  # type: ignore[arg-type]
+        return _contacts_in(raw.driver_connection)  # type: ignore[arg-type]
     finally:
         raw.close()
 
 
-def _compare_notes(archived: dict[str, _NoteRow], current: dict[str, _NoteRow],
-                   viewer_id: int | None) -> dict[str, Any]:
+def _compare_contacts(archived: dict[str, _ContactRow], current: dict[str, _ContactRow],
+                      viewer_id: int | None) -> dict[str, Any]:
     """Alive in the archive but not here: comes back. Alive here but not in the archive: goes. Alive in both with
-    another last change: changes. Titles newest first, only the viewer's own."""
+    another last change: changes. Names newest first, only those in the viewer's own books."""
     alive_then = {key: row for key, row in archived.items() if not row[3]}
     alive_now = {key: row for key, row in current.items() if not row[3]}
     add = [row for key, row in alive_then.items() if key not in alive_now]
     remove = [row for key, row in alive_now.items() if key not in alive_then]
     change = [row for key, row in alive_now.items() if key in alive_then and alive_then[key][2] != row[2]]
 
-    def titles(rows: list[_NoteRow]) -> list[str]:
+    def names(rows: list[_ContactRow]) -> list[str]:
         own = sorted((row for row in rows if viewer_id is not None and row[0] == viewer_id), key=lambda row: row[2],
                      reverse=True)
-        return [row[1] for row in own[:TITLES_SHOWN]]
+        return [row[1] for row in own[:NAMES_SHOWN]]
 
     return {
-        "notes_add": len(add), "notes_change": len(change), "notes_remove": len(remove),
-        "notes_add_titles": titles(add), "notes_change_titles": titles(change), "notes_remove_titles": titles(remove),
+        "contacts_add": len(add), "contacts_change": len(change), "contacts_remove": len(remove),
+        "contacts_add_names": names(add), "contacts_change_names": names(change),
+        "contacts_remove_names": names(remove),
     }
 
 
 #: What ``PRAGMA integrity_check`` says of the search index alone (``services/search.py``): FTS5 "secure-delete", which
-#: versions before set, left it malformed in some databases. The index is built from the notes, so a backup holding
+#: versions before set, left it malformed in some databases. The index is built from the texts, so a backup holding
 #: such a one is whole all the same; ``_end_restored_sessions`` builds it anew. SQLite up to 3.50 names the table as
 #: ``FTS5 table main.search_index_v3``, later versions as ``fts5: checksum mismatch for table "search_index_v3"``.
 SEARCH_INDEX_PROBLEM = re.compile(r'FTS5 table main\.search_index_v\d+|^fts5: .*\btable "search_index_v\d+"')
@@ -424,8 +432,8 @@ DATABASE_TRIES = 3
 DATABASE_PAUSE_SECONDS = 0.25
 
 
-def _archived_database(archive: zipfile.ZipFile) -> tuple[bool, dict[str, _NoteRow]]:
-    """Whether the archive's database is whole, and its notes, read from a copy beside the backups.
+def _archived_database(archive: zipfile.ZipFile) -> tuple[bool, dict[str, _ContactRow]]:
+    """Whether the archive's database is whole, and its contacts, read from a copy beside the backups.
 
     What SQLite reads and finds broken (not a database, a malformed page, a failed integrity check) is damaged at
     once. A file the system does not let SQLite open or read for a moment (a virus scanner still holding the fresh
@@ -448,12 +456,12 @@ def _archived_database(archive: zipfile.ZipFile) -> tuple[bool, dict[str, _NoteR
                 found = [row[0] for row in connection.execute("PRAGMA integrity_check").fetchall()]
                 if found != ["ok"]:
                     if all(SEARCH_INDEX_PROBLEM.search(line) for line in found):
-                        # The search index is made from the notes and built anew at the restore: no damage.
+                        # A search index is made from the texts and built anew at the restore: no damage.
                         logger.info("The search index in the backup is damaged and is built anew at the restore")
                     else:
                         logger.warning("The database in the backup is damaged: %s", found[0])
                         return False, {}
-                return True, _notes_in(connection)
+                return True, _contacts_in(connection)
             finally:
                 connection.close()
         except (sqlite3.OperationalError, OSError) as exc:
@@ -473,8 +481,8 @@ def _archived_database(archive: zipfile.ZipFile) -> tuple[bool, dict[str, _NoteR
 
 
 def check(name: str, viewer_id: int | None = None) -> Brief:
-    """The trial run: is the archive whole, and what would a restore change, in the notes and in the media folder?
-    ``viewer_id``: the account asking, whose own notes are named by title."""
+    """The trial run: is the archive whole, and what would a restore change, in the contacts and in the media folder?
+    ``viewer_id``: the account asking, whose own contacts are named."""
     path = path_of(name)
     try:
         archive = zipfile.ZipFile(path)
@@ -487,9 +495,9 @@ def check(name: str, viewer_id: int | None = None) -> Brief:
                               f"the archive comes from nexfolk {manifest.version}, newer than this one")
         members = {info.filename: info for info in archive.infolist()}
         database_ok = False
-        archived_notes: dict[str, _NoteRow] = {}
+        archived_contacts: dict[str, _ContactRow] = {}
         if DATABASE_ENTRY in members:
-            database_ok, archived_notes = _archived_database(archive)
+            database_ok, archived_contacts = _archived_database(archive)
         damaged: list[str] = []
         for rel, (size, digest) in manifest.media.items():
             member = members.get(MEDIA_PREFIX + rel)
@@ -516,10 +524,10 @@ def check(name: str, viewer_id: int | None = None) -> Brief:
         and (full.stat().st_size != manifest.media[rel][0] or _hash_file(full) != manifest.media[rel][1])
     ]
     return Brief(
-        name=name, version=manifest.version, created=manifest.created, kind=manifest.kind, notes=manifest.notes,
+        name=name, version=manifest.version, created=manifest.created, kind=manifest.kind, contacts=manifest.notes,
         files=manifest.files, database_ok=database_ok, files_ok=not damaged, damaged=sorted(damaged)[:20],
         would_add=len(add), would_change=len(change), would_remove=len(remove_),
-        **_compare_notes(archived_notes, _live_notes(), viewer_id),
+        **_compare_contacts(archived_contacts, _live_contacts(), viewer_id), books=manifest.books,
     )
 
 
@@ -555,7 +563,7 @@ def stage_restore(name: str) -> Brief:
 
 def _end_restored_sessions(database: Path) -> None:
     """Sign-ins stored in the backup would come back to life, even ones ended since: everybody signs in anew. A search
-    index the check let pass although damaged (``SEARCH_INDEX_PROBLEM``) is built anew from the notes' texts."""
+    index the check let pass although damaged (``SEARCH_INDEX_PROBLEM``) is built anew from the texts."""
     connection = sqlite3.connect(database)
     try:
         if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='auth_sessions'").fetchone():

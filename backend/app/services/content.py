@@ -1,15 +1,15 @@
-"""Where the notes report back to the accounts.
+"""Where the contacts report back to the accounts.
 
-The frame knows no notes. The features that bring notes, folders, attachments and shares register here what the
+The frame knows no contacts. The features that bring address books, contacts and shares register here what the
 accounts side needs from them:
 
-- ``Counter``: how many notes an account owns and how many of them it shares (the question before deleting an
-  account), and how many bytes it keeps (the operator's account list, the storage limit).
+- ``Counter``: how many contacts an account owns in how many address books, and how many of them it shares (the
+  question before deleting an account), and how many bytes it keeps (0 in nexfolk).
 - ``Listener``: an account was deleted (its shares disappear for the others, with a notice), brought back, or removed
   for good after 30 days (everything it owns goes).
 - ``backup_folders``: folders under the data folder that a backup carries next to the database (attachments).
 
-Nothing here ever reads a note's title or text: the operator sees numbers, never content.
+Nothing here ever reads a contact: the operator sees numbers, never content.
 """
 
 from __future__ import annotations

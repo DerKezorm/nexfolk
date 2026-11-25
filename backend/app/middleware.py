@@ -33,7 +33,7 @@ def _database_busy(exc: BaseException) -> bool:
 #: Paths whose calls explain nothing but fill the log.
 QUIET_PATHS = ("/api/health", "/api/logs")
 SLOW_MS = 3000
-#: What takes long by nature: backups grow with the notes and attachments, an upload with its file.
+#: What takes long by nature: backups grow with the contacts and photos, an upload with its file.
 SLOW_EXPECTED = ("/api/backups", "/api/attachments")
 
 #: The editor and the graph set inline styles, hence 'unsafe-inline' for styles only. Scripts stay strict.
@@ -48,7 +48,7 @@ SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"referrer-policy", b"same-origin"),
     (b"x-frame-options", b"DENY"),
     (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
-    # Nothing of nexfolk belongs in a search engine: not the app, not a shared note.
+    # Nothing of nexfolk belongs in a search engine: not the app, not a birthday feed.
     (b"x-robots-tag", b"noindex, nofollow"),
 )
 

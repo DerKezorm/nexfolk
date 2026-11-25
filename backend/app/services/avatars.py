@@ -5,8 +5,8 @@ no device, no hidden second picture, no script in an SVG (an SVG is not taken at
 Kept in the database next to the account (a few kilobytes), so every backup carries it, and an account deleted for
 good takes it along.
 
-Seen by the account itself and the operator (its list of accounts). Whoever shares a note with the account sees it too:
-sharing (NOTES-13) adds its rule to ``SEE_RULES``.
+Seen by every signed-in account on the server (the shared account module's decision), never by anybody without a
+session.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
-from ..models import OPERATOR, Account
+from ..models import Account
 
 logger = logging.getLogger("nexfolk.accounts")
 
@@ -43,7 +43,7 @@ MESSAGES = {
 }
 
 #: Who else may see the picture of ``owner_id``: ``rule(db, viewer, owner_id)`` is true for a viewer it lets in.
-#: Sharing (NOTES-13) adds "shares a note with it".
+#: An app that shows pictures to fewer people would add its rules here; nexfolk shows them to every signed-in account.
 SeeRule = Callable[[Session, Account, int], bool]
 SEE_RULES: list[SeeRule] = []
 
@@ -112,7 +112,8 @@ def make(data: bytes) -> bytes:
 
 
 def may_see(db: Session, viewer: Account, owner_id: int) -> bool:
-    """The account itself, the operator, and whoever a rule of ``SEE_RULES`` lets in."""
-    if viewer.id == owner_id or viewer.role == OPERATOR:
-        return True
-    return any(rule(db, viewer, owner_id) for rule in SEE_RULES)
+    """Every signed-in account on the server (draft "Konten", part 2: "Wer sieht Profilbilder: alle angemeldeten Konten
+    auf dem Server", in every app the same; the account list and shared address books show them). Never public:
+    the route asks for a session. ``SEE_RULES`` stays for a stricter app; nexfolk has none."""
+    del db, owner_id
+    return viewer is not None
