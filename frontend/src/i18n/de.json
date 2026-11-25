@@ -27,107 +27,26 @@
     "version": "Version"
   },
   "accounts": {
-    "actions": "Aktionen",
-    "actionsFor": "Aktionen für {{name}}",
-    "block": "Sperren",
-    "blocked": "gesperrt",
-    "blockedSince": "gesperrt seit {{day}}",
-    "confirm": {
-      "block": {
-        "button": "Sperren",
-        "text": "Das Konto ist sofort auf allen Geräten abgemeldet und kommt nicht mehr hinein. Seine Notizen bleiben, Geteiltes bleibt für andere sichtbar.",
-        "title": "{{name}} sperren?"
-      },
-      "delete": {
-        "button": "Löschen",
-        "text": "Das Konto hat {{notes}}, davon {{shared}}. Es ist sofort gesperrt, und was es geteilt hat, verschwindet bei den anderen. {{days}} Tage lang kannst du es zurückholen, danach ist es mit allen Notizen endgültig gelöscht.",
-        "title": "{{name}} löschen?"
-      },
-      "resetFactor": {
-        "button": "Zurücksetzen",
-        "text": "Das Konto meldet sich danach nur mit dem Passwort an und kann einen neuen zweiten Faktor einrichten.",
-        "title": "Zweiten Faktor von {{name}} zurücksetzen?"
-      },
-      "restore": {
-        "button": "Zurückholen",
-        "text": "Das Konto kann sich wieder anmelden, mit allen seinen Notizen.",
-        "title": "{{name}} zurückholen?"
-      },
-      "role": {
-        "button": "Ändern",
-        "title": "Rolle von {{name}} ändern?",
-        "toMember": "Das Konto wird Mitglied und verwaltet ab sofort nichts mehr.",
-        "toOperator": "Das Konto wird Betreiber und verwaltet ab sofort Server und Konten, ohne Notizen anderer zu sehen."
-      },
-      "signOut": {
-        "button": "Abmelden",
-        "text": "Alle Sitzungen dieses Kontos enden. Es kann sich danach wieder anmelden.",
-        "title": "{{name}} überall abmelden?"
-      },
-      "unblock": {
-        "button": "Entsperren",
-        "text": "Das Konto kann sich wieder anmelden.",
-        "title": "{{name}} entsperren?"
-      },
-      "unlink": {
-        "button": "Lösen",
-        "text": "Das Konto meldet sich danach nicht mehr über {{name}} an.",
-        "title": "Verknüpfung von {{name}} lösen?"
-      }
-    },
-    "countNotes_one": "{{count}} Notiz",
-    "countNotes_other": "{{count}} Notizen",
-    "countShared_one": "{{count}} geteilte",
-    "countShared_other": "{{count}} geteilte",
-    "delete": "Löschen …",
-    "deleted": "gelöscht",
-    "goesOn": "endgültig weg am {{day}}",
-    "invite": "Person einladen",
-    "inviteEmailHint": "Freiwillig. Mit Adresse kann nexfolk den Link auch per Mail schicken.",
-    "inviteLink": "Schick diesen Link der Person. Er gilt einmal und wird nur jetzt angezeigt.",
-    "inviteLinkToo": "Den Link kannst du hier auch selbst kopieren. Er gilt einmal und wird nur jetzt angezeigt.",
-    "inviteMake": "Einladung anlegen",
-    "inviteNoAddress": "ohne Adresse",
-    "inviteSend": "Einladung senden",
-    "inviteSent": "Einladung verschickt an {{email}}.",
-    "last": "Zuletzt",
-    "lead_one": "{{count}} Konto. Als Betreiber siehst du Speicher und Nutzung, aber keine Notizen.",
-    "lead_other": "{{count}} Konten. Als Betreiber siehst du Speicher und Nutzung, aber keine Notizen.",
+    "storage": "Speicher",
+    "storageLimit": "Speichergrenze",
+    "usedOf": "{{used}} von {{limit}}",
+    "usedNoLimit": "{{used}} · ohne Grenze",
+    "limitTitle": "Speichergrenze für {{name}}",
+    "limitText": "Ist sie erreicht, geht Schreiben weiter, neue Anhänge nicht.",
+    "limitUsed": "Belegt: {{used}}",
     "limitField": "Grenze in GB",
     "limitRemove": "Grenze entfernen",
     "limitSet": "Setzen",
-    "limitText": "Ist sie erreicht, geht Schreiben weiter, neue Anhänge nicht.",
-    "limitTitle": "Speichergrenze für {{name}}",
-    "limitUsed": "Belegt: {{used}}",
-    "makeMember": "Zum Mitglied machen",
-    "makeOperator": "Zum Betreiber machen",
-    "never": "noch nie",
-    "openInvites": "Offene Einladungen",
-    "password": "Passwort",
-    "passwordTwoFactor": "Passwort + 2FA",
-    "person": "Person",
-    "resetFactor": "Zweiten Faktor zurücksetzen",
-    "resetLink": "Link zum Zurücksetzen …",
-    "resetLinkFor": "Link zum Zurücksetzen für {{name}}",
-    "resetLinkMake": "Link erstellen",
-    "resetLinkShown": "Schick diesen Link an {{name}}. Er gilt einmal und wird nur jetzt angezeigt.",
-    "resetLinkText": "Mit diesem Link setzt {{name}} selbst ein neues Passwort; du erfährst es nie. Bis dahin gilt das alte. Wer den Link benutzt, meldet das Konto überall ab und beendet seine gekoppelten Geräte, und beim nächsten Anmelden erfährt das Konto, dass sein Passwort über deinen Link zurückgesetzt wurde.",
-    "restore": "Zurückholen",
-    "role": "Rolle",
-    "sendMail": "Per Mail schicken",
-    "setLimit": "Speichergrenze …",
-    "signIn": "Anmeldung",
-    "signOut": "Überall abmelden",
-    "storage": "Speicher",
-    "title": "Konten",
-    "unblock": "Entsperren",
-    "unlink": "Verknüpfung mit {{name}} lösen",
-    "until": "bis {{day}}",
-    "usedNoLimit": "{{used}} · ohne Grenze",
-    "usedOf": "{{used}} von {{limit}}",
-    "valid": "Gültig",
-    "withdraw": "Zurückziehen",
-    "withdrawn": "Einladung zurückgezogen."
+    "countBooks_one": "{{count}} Adressbuch",
+    "countBooks_other": "{{count}} Adressbücher",
+    "countContacts_one": "{{count}} Kontakt",
+    "countContacts_other": "{{count}} Kontakten",
+    "countSharedBooks_one": "{{count}} geteilten Adressbuch",
+    "countSharedBooks_other": "{{count}} geteilten Adressbüchern",
+    "removeNumbers": "Es hat {{books}} mit {{contacts}}, davon {{shared}}. Ein Adressbuch, das andere ändern dürfen, geht an eine von ihnen, statt zu verschwinden.",
+    "withdrawn": "Einladung zurückgezogen.",
+    "privacyTitle": "Was du siehst",
+    "privacy": "Du siehst Namen, Speicher und Anmeldung, nie Kontakte, Adressbücher oder Geräte-Passwörter."
   },
   "app": {
     "home": "Zur Startseite",
@@ -138,12 +57,10 @@
     "backToLogin": "Zur Anmeldung",
     "code": {
       "back": "Zurück zum Passwort",
-      "hint": "Sechs Ziffern, oder ein Wiederherstellungscode vom Papier.",
       "label": "Code",
       "text": "Der Code aus deiner Authenticator-App, oder ein Wiederherstellungscode.",
       "title": "Zweiter Faktor"
     },
-    "email": "E-Mail",
     "invite": {
       "expiredText": "Diese Einladung ist abgelaufen. Bitte um eine neue.",
       "expiredTitle": "Einladung abgelaufen",
@@ -159,15 +76,11 @@
     },
     "login": {
       "ended": "Deine Sitzung ist beendet. Melde dich wieder an.",
-      "forgot": "Passwort vergessen?",
-      "forgotText": "Der Betreiber kann dir in den Einstellungen unter „Konten“ einen Link erstellen, mit dem du selbst ein neues Passwort setzt.",
       "noAccount": "Kein Konto? Lass dich vom Betreiber einladen.",
       "submit": "Anmelden",
       "title": "Bei nexfolk anmelden"
     },
-    "name": "Name",
     "password": "Passwort",
-    "passwordConfirm": "Passwort bestätigen",
     "reset": {
       "doneText": "Melde dich jetzt mit dem neuen Passwort an.",
       "doneTitle": "Passwort gesetzt",
@@ -176,7 +89,7 @@
       "invalidText": "Dieser Link wurde schon benutzt oder durch einen neueren ersetzt.",
       "invalidTitle": "Link nicht gültig",
       "submit": "Passwort setzen",
-      "text": "Für {{name}}. Alle Sitzungen und gekoppelten Geräte des Kontos enden; danach meldest du dich mit dem neuen Passwort an.",
+      "text": "Für {{name}}. Alle Anmeldungen im Browser enden; danach meldest du dich mit dem neuen Passwort an und siehst, welche Geräte noch Zugriff haben.",
       "title": "Neues Passwort setzen"
     }
   },
@@ -245,7 +158,6 @@
     "log_level_from_environment": "Die Stufe des Logs ist mit NEXFOLK_LOG_LEVEL fest eingestellt.",
     "mail_failed": "Der Mailserver hat die Mail nicht angenommen.",
     "mail_off": "Es ist kein Mailserver eingetragen.",
-    "name_missing": "Gib einen Namen ein.",
     "name_taken": "Dieser Name ist vergeben.",
     "network": "Der Server ist nicht erreichbar.",
     "no_offer": "Es gibt keine Adresse zum Übernehmen.",
@@ -269,6 +181,7 @@
     "reset_invalid": "Dieser Link wurde schon benutzt oder durch einen neueren ersetzt.",
     "second_factor_expired": "Zu viele falsche Codes oder zu lange gewartet. Fang mit dem Passwort neu an.",
     "second_factor_required": "Richte zuerst im Browser deinen zweiten Faktor ein, dann verbinde das Gerät neu.",
+    "use_logout": "Diesen Browser meldest du mit „Abmelden“ ab.",
     "second_factor_setup_required": "Richte zuerst deinen zweiten Faktor ein.",
     "second_factor_unavailable": "Der zweite Faktor lässt sich auf dieser Installation nicht prüfen. Bitte den Betreiber, ihn zurückzusetzen.",
     "setup_code_wrong": "Der Einrichtungscode stimmt nicht. Er steht im Log des Servers.",
@@ -305,10 +218,7 @@
     }
   },
   "me": {
-    "emailDecline": "Nicht mehr fragen",
     "emailDeclined": "nexfolk fragt nicht mehr nach dieser Adresse.",
-    "emailOffer": "Ein Anmeldeanbieter kennt dich als {{address}}. Soll nexfolk diese Adresse nehmen?",
-    "emailTake": "Übernehmen",
     "emailTaken": "Adresse übernommen.",
     "linked": "Dein Konto ist mit {{name}} verknüpft.",
     "looks": {
@@ -329,29 +239,20 @@
       "submit": "Passwort ändern"
     },
     "profile": {
-      "role": "Rolle: {{role}}",
-      "saved": "Profil gespeichert.",
-      "title": "Profil"
-    },
-    "security": {
-      "title": "Anmeldung und Sicherheit"
+      "saved": "Profil gespeichert."
     },
     "sessions": {
-      "done": "Alle anderen Browser und verbundenen Geräte sind abgemeldet.",
-      "submit": "Überall sonst abmelden",
-      "text": "Meldet dich überall ab außer hier, auch auf verbundenen iPhones und iPads, etwa nach einem verlorenen Handy."
+      "done": "Alle anderen Browser und verbundenen Geräte sind abgemeldet."
     },
     "setupFirst": "Der Betreiber verlangt einen zweiten Faktor. Richte ihn hier ein, dann geht es weiter.",
     "signOut": {
       "button": "Abmelden",
       "provider": "Bei deinem Anmeldeanbieter bleibst du angemeldet; nur nexfolk meldet dich ab.",
-      "text": "Beendet deine Sitzung in diesem Browser. Deine Notizen bleiben, wie sie sind.",
+      "text": "Beendet deine Sitzung in diesem Browser. Deine Kontakte bleiben, wie sie sind.",
       "title": "Abmelden"
     },
     "unlinked": "Nicht mehr mit {{name}} verknüpft.",
     "picture": {
-      "add": "Profilbild hochladen",
-      "change": "Anderes Bild",
       "remove": "Bild entfernen",
       "saved": "Profilbild gespeichert.",
       "removed": "Profilbild entfernt."
@@ -497,7 +398,7 @@
     "texts_other": "{{count}} Texte",
     "trash": "Papierkorb leeren nach",
     "twoFactorRequired": "Zweiten Faktor verlangen",
-    "twoFactorRequiredHint": "Jedes Konto, das sich mit Passwort anmeldet, muss ihn einrichten, bevor es weiterkommt. Konten von einem Anmeldeanbieter bringen dessen eigenen mit. Ein Konto mit Passwort ist ebenfalls nicht betroffen, wenn es über einen Anbieter kommt, bei dem „{{trusts}}“ an ist.",
+    "twoFactorRequiredHint": "Konten von einem Anmeldeanbieter bringen dessen eigenen mit. Ein Konto mit Passwort ist ebenfalls nicht betroffen, wenn es über einen Anbieter kommt, bei dem „{{trusts}}“ an ist.",
     "untitled": "Ohne Titel",
     "upload": "Sprache hochladen",
     "uploadBackup": "Sicherung hochladen",
@@ -540,11 +441,8 @@
     "diskFree": "Auf dem Datenträger noch {{free}} von {{total}} frei"
   },
   "session": {
-    "again": "Wieder anmelden",
     "blockedText": "Der Betreiber hat dein Konto gesperrt. Es wird nichts mehr gespeichert. Wende dich an den Betreiber.",
     "blockedTitle": "Dein Konto ist gesperrt",
-    "expiredText": "Deine Anmeldung ist abgelaufen. Was du geschrieben hast, bleibt hier stehen und wird gespeichert, sobald du wieder angemeldet bist.",
-    "expiredTitle": "Bitte melde dich wieder an",
     "leave": "Zur Anmeldung",
     "signOutAnyway": "Trotzdem abmelden",
     "wait": "Warten",
@@ -562,11 +460,11 @@
         "title": "Konten"
       },
       "appearance": {
-        "text": "Wie nexfolk auf diesem Gerät aussieht, und das Papier neuer Notizen.",
+        "text": "Wie nexfolk auf diesem Gerät aussieht.",
         "title": "Darstellung"
       },
       "connections": {
-        "text": "Programme und Dienste, die mit deinen Notizen arbeiten.",
+        "text": "Programme und Dienste, die mit deinen Kontakten arbeiten.",
         "title": "Verbindungen"
       },
       "general": {
@@ -612,16 +510,12 @@
     "title": "Einstellungen"
   },
   "setup": {
-    "code": "Einrichtungscode",
-    "codeHint": "Steht im Log des Containers, oder du hast ihn selbst vorgegeben.",
     "folder": "Datenordner {{path}}",
     "free": "{{size}} frei",
-    "passwordHint_one": "Mindestens {{count}} Zeichen. Den zweiten Faktor richtest du gleich danach ein.",
-    "passwordHint_other": "Mindestens {{count}} Zeichen. Den zweiten Faktor richtest du gleich danach ein.",
-    "share": "Der Datenordner liegt auf einer Netzfreigabe (NFS oder SMB). Das kann Notizen beschädigen. Besser ein lokaler Datenträger.",
+    "passwordHint_one": "Mindestens {{count}} Zeichen.",
+    "passwordHint_other": "Mindestens {{count}} Zeichen.",
+    "share": "Der Datenordner liegt auf einer Netzfreigabe (NFS oder SMB). Das kann Kontakte beschädigen. Besser ein lokaler Datenträger.",
     "submit": "Konto anlegen",
-    "text": "Das erste Konto verwaltet den Server. Weitere Personen lädst du danach ein.",
-    "title": "nexfolk einrichten",
     "version": "Version {{version}}"
   },
   "symbols": {
@@ -924,21 +818,14 @@
     "codesLead": "Jeder meldet dich einmal an, wenn das Handy nicht zur Hand ist. Sie werden nur jetzt gezeigt: Kopiere sie oder speichere sie als Datei und bewahre sie getrennt vom Handy auf.",
     "codesTitle": "Deine Wiederherstellungscodes",
     "confirm": "Einschalten",
-    "disable": "Ausschalten",
     "disableText": "Danach meldet dich das Passwort allein an. Gib es ein, um den zweiten Faktor auszuschalten.",
-    "enable": "Einrichten",
     "lowCodes": "Nur noch wenige Wiederherstellungscodes. Erzeuge neue, solange du dich noch anmelden kannst.",
-    "off": "Aus.",
-    "on_one": "An. Noch {{count}} Wiederherstellungscode.",
-    "on_other": "An. Noch {{count}} Wiederherstellungscodes.",
     "passwordHint": "Zeigt, dass du selbst an der Tastatur sitzt.",
     "provider": "Du meldest dich über den Anbieter an; dort gilt sein zweiter Faktor.",
     "qr": "QR-Code für die Authenticator-App",
-    "renew": "Neue Wiederherstellungscodes",
     "renewText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib dein Passwort ein, um neue zu erzeugen.",
     "scan": "Scanne diesen Code mit der App oder tippe den Schlüssel darunter ein. Dann gib den Code ein, den die App zeigt, und dein Passwort.",
-    "secret": "Schlüssel zum Eintippen:",
-    "title": "Zweiter Faktor"
+    "secret": "Schlüssel zum Eintippen:"
   },
   "tokens": {
     "section": {
@@ -1019,5 +906,9 @@
       "blockTitle": "„{{name}}“ sperren?",
       "blockText": "Der Token funktioniert sofort nicht mehr. Das Konto sieht ihn als „Vom Betreiber gesperrt“."
     }
+  },
+  "emailLink": {
+    "title": "Neue Adresse bestätigen",
+    "submit": "Bestätigen"
   }
 }
