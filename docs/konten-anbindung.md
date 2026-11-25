@@ -70,7 +70,7 @@ einmal am Tag mit Mutationsprobe, alte Outbox-Zeile geht raus), Adapter `nexlog_
 `AFTER_THE_CHANGE` hat nexfolk nicht (kein Bestandstest dieser Form).
 
 **Läufe** (`einst-werkzeug/reihe.sh nexfolk`): Ausgang (`basis`) pytest 713 grün, 3 übersprungen, vitest 61 in 8
-Dateien. Zwischenlauf nach dem Umbau: ruff sauber, pytest 815 grün, 4 übersprungen (neu: der Bereichstest der
+Dateien. Endlauf (`ende`, 26.11.2026): ruff sauber, pytest 815 grün, 4 übersprungen (neu: der Bereichstest der
 Schlüssel, nexfolk hat keine Bereiche), lint und `tsc -b` sauber, vitest 165 grün in 16 Dateien, build sauber.
 Playwright: nexfolk hat keine Reihe.
 
