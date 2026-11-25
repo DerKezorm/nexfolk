@@ -18,7 +18,7 @@ __all__ = [
     "ATTACHMENTS", "AUTOMATIC_KINDS", "DATABASE_ENTRY", "MANIFEST", "MANUAL", "MEDIA_NAME", "MEDIA_PREFIX", "SCHEDULED",
     "SECRET_ENTRY", "UPDATE", "BackupError", "apply_pending", "check", "configure", "create", "entries", "folder",
     "media_root", "path_of", "pending_folder", "prune", "receive", "remove", "report_failed_restore", "run_forever",
-    "stage_restore", "warn_at_start",
+    "stage_restore", "tidy_at_start", "warn_at_start",
 ]
 
 configure = backup_hooks.configure
@@ -36,5 +36,6 @@ pending_folder = restore.pending_folder
 report_failed_restore = restore.report_failed_restore
 run_forever = plan.run_forever
 warn_at_start = space.warn_at_start
+tidy_at_start = archives.tidy_at_start
 
 configure()
