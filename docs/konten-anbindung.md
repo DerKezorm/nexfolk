@@ -58,9 +58,10 @@ Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen
   der zweite Faktor fehlt (`totp.factor_missing`).
 - ruff: die Ordner der Module (`vendor/nex*`, `tests/nex*`) sind ausgenommen, sie werden im Modul geprüft.
 
-**Umwege, bis die Module sie selbst können:** `frontend/src/nexkonten.test.ts` und `nexpost.test.ts` füllen die
-Platzhalter der Texte von 1.1.0 selbst (`TODO konten 1.1.0`, `TODO post 1.1.0`); die Korrektur im Modul läuft. Die Umwege für sicherung
-1.0.0 (`zlib.error`, leere Archive) sind mit 1.0.1 wieder weg.
+**Umwege:** keiner mehr. Die Platzhalter der Texttests (`frontend/src/nexkonten.test.ts`, `nexpost.test.ts`, die
+nicht neu kopiert werden) kommen aus den Zeilen `const values`/`const fill` der Vorlagen in `bauplaene-einst`
+(`5caffab`, konten und post 1.1.0 neu kopiert, `check` grün). Die Umwege für sicherung 1.0.0 (`zlib.error`, leere
+Archive) sind mit 1.0.1 weg.
 
 **Tests neu:** `pages/settings/settingsNav.test.tsx` (Umleitung `reminders` → `notifications` mit Mutationsprobe,
 Reihenfolge der Navigation, Karten je Bereich), `tests/test_settings_pass.py` (Theme, Prüflink, Anmeldung mit den
