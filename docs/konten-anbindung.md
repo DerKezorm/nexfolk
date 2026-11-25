@@ -22,7 +22,7 @@ keine Netzadresse, Zeitzone des Servers: nexfolk führt keine je Person); der Ve
 und `picture_status` (über `/api/auth/forgot` und `/api/avatars/{id}`), der Post-Adapter `new_sign_in_letter` (über
 die echte Anmeldung); die vitest-Vorlage mit dem Abschnitt „Helpers“. `tests/bestand/faktor.py` bleibt: der
 Vertragstest des Faktors würde ohne ihn jetzt überspringen, mit ihm prüft er einen echten zweiten Faktor von 0.1.0. Die
-Post-Fixture des Bestands bleibt der eigene Fänger (`nexpost.testing.catch_mail` wäre gleichwertig). Vorlage war nexnotes 1.1.0
+Post-Fixture des Bestands bleibt der eigene Fänger (`nexpost.testing.catch_mail` wäre gleichwertig). Voller Lauf auf 1.0.0 (Testplatz, 25.11.2026 abends): Backend `pytest -n 2` 712 grün, 4 übersprungen (mit `tests/nexkonten`, `tests/nexoidc`, `tests/nexpost` im selben Lauf), ruff sauber; Frontend vitest 61 grün in 8 Dateien, lint, `tsc -b`, build sauber; `sync.py check` aller vier Module grün. Vorlage war nexnotes 1.1.0
 (dessen Änderungen gegen 1.0.1 Datei für Datei dreiseitig auf nexfolk gelegt: Basis nexnotes `v1.0.1`, Ziel nexnotes
 `main`), für die Kontenliste 0.3.9 und CardDAV nextime (`nextime-wt-konten`). App-Fassung unverändert 0.1.0.
 
