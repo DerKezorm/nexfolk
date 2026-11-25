@@ -112,10 +112,10 @@ export function BirthdaysPage() {
         </section>
         <div className="space-y-4">
           <section className="rounded-[12px] border border-ink-700 bg-ink-850 p-4 text-sm">
-            <h2 className="font-semibold text-mist-100">Erinnerungen</h2>
+            <h2 className="font-semibold text-mist-100">Benachrichtigungen</h2>
             <p className="mt-1 text-mist-300">{[e.tag ? `am Tag um ${e.uhr}` : '', e.woche ? 'eine Woche vorher' : '', e.rund ? 'runde zwei Wochen vorher' : ''].filter(Boolean).join(', ') || 'aus'}</p>
             <p className="text-xs text-mist-500">{[e.browser ? 'Mitteilung im Browser' : '', e.mail ? 'Mail' : ''].filter(Boolean).join(' und ') || 'Kein Weg gewählt'}</p>
-            <Link to="/settings/reminders" className="nn-btn-quiet mt-2 inline-block text-[13px]">Ändern</Link>
+            <Link to="/settings/notifications" className="nn-btn-quiet mt-2 inline-block text-[13px]">Ändern</Link>
           </section>
           <section className="rounded-[12px] border border-ink-700 bg-ink-850 p-4 text-sm">
             <h2 className="font-semibold text-mist-100">In nextime</h2>
