@@ -197,7 +197,17 @@
     "use_disable": "Turn your own second factor off on your account page.",
     "vcard_empty": "There are no contacts in the file.",
     "wrong_credentials": "Email or password is wrong.",
-    "wrong_password": "The password is wrong."
+    "wrong_password": "The password is wrong.",
+    "archive_password_needed": "This backup is encrypted. Enter its password.",
+    "archive_password_short": "The file's password needs at least 8 characters.",
+    "archive_password_wrong": "The backup's password is wrong.",
+    "backup_disk_full": "The disk is full. The older backups stay.",
+    "backup_running": "A backup is running already.",
+    "backup_too_large": "The file is larger than allowed.",
+    "backup_write_failed": "The backup could not be written. The older backups stay.",
+    "keep_invalid": "Between 1 and 365.",
+    "schedule_invalid": "Off, every night, every week or every month.",
+    "time_invalid": "Enter a time such as 03:00."
   },
   "folders": {
     "style": {

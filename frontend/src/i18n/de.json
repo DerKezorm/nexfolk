@@ -197,7 +197,17 @@
     "use_disable": "Schalte deinen eigenen zweiten Faktor auf deiner Kontoseite aus.",
     "vcard_empty": "In der Datei stehen keine Kontakte.",
     "wrong_credentials": "E-Mail oder Passwort stimmen nicht.",
-    "wrong_password": "Das Passwort stimmt nicht."
+    "wrong_password": "Das Passwort stimmt nicht.",
+    "archive_password_needed": "Diese Sicherung ist verschlüsselt. Gib ihr Passwort ein.",
+    "archive_password_short": "Das Passwort der Datei braucht mindestens 8 Zeichen.",
+    "archive_password_wrong": "Das Passwort der Sicherung stimmt nicht.",
+    "backup_disk_full": "Der Datenträger ist voll. Die älteren Sicherungen bleiben.",
+    "backup_running": "Es läuft schon eine Sicherung.",
+    "backup_too_large": "Die Datei ist größer als erlaubt.",
+    "backup_write_failed": "Die Sicherung ließ sich nicht schreiben. Die älteren Sicherungen bleiben.",
+    "keep_invalid": "Zwischen 1 und 365.",
+    "schedule_invalid": "Aus, jede Nacht, jede Woche oder jeden Monat.",
+    "time_invalid": "Bitte eine Uhrzeit wie 03:00."
   },
   "folders": {
     "style": {

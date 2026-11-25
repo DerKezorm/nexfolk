@@ -173,6 +173,8 @@ MAX_BODY = 16 * 1024 * 1024
 #: Features with uploads add their paths here.
 LARGE_BODIES: dict[str, int] = {
     "/api/backups/upload": 64 * 1024**3,
+    # The same upload on the way of the shared module sicherung (Settings, Storage and backups).
+    "/api/server/storage/backups/upload": 64 * 1024**3,
     # A vCard file with photos (``routers/sources.py`` keeps to ``services/sources.MAX_IMPORT_BYTES``).
     "/api/import/vcard": 64 * 1024**2,
 }
