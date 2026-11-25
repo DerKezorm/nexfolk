@@ -1,75 +1,67 @@
 /**
- * What each area of the settings shows: the cards as they were in the tabs before, only sorted by subject. The cards
- * themselves stay in their files (`AccountTab`, `ConnectionsTab`, `ServerCards`, `SignInCards`, `AccountsTab`,
- * `LogCard`, `AboutArea`); an area only picks them.
+ * What each area of the settings shows, in the order of the plan "Einstellungen": only cards. The cards stay in their
+ * files (`AccountTab`, `AppearanceArea`, `ConnectionsTab`, `GeneralCards`, `keyCards`, `SignInArea`, `MailArea`,
+ * `StorageArea`, `AccountsTab`, `LogCard`, `AboutArea`, nexfolk's own in `folk/settings.tsx` and `folk/geraete.tsx`); an
+ * area only picks them.
  */
+import { BooksArea, DevicesArea, GoogleArea, MoveArea, NotificationsArea, SharesArea } from '../../folk/settings'
 import { AboutArea } from './AboutArea'
 import { AccountsTab } from './AccountsTab'
 import { AccountTab } from './AccountTab'
+import { AppearanceArea } from './AppearanceArea'
 import type { AreaSlug } from './areas'
 import { ConnectionsTab } from './ConnectionsTab'
+import { LanguagesCard } from './GeneralCards'
+import { AllKeysCard, InterfacesCard } from './keyCards'
 import { LogCard } from './LogCard'
-import { BackupsCard, FeaturesCard, LanguagesCard, LimitsCard, MailCard, ProxyHint, useServerSettings } from './ServerCards'
-import { SignInPart } from './SignInCards'
-import { BooksArea, DevicesArea, GoogleArea, MoveArea, RemindersArea, SharesArea } from '../../folk/settings'
-
-type ServerArea = 'general' | 'sign-in' | 'mail' | 'storage'
+import { MailArea } from './MailArea'
+import { SignInArea } from './SignInArea'
+import { StorageArea } from './StorageArea'
 
 export function AreaContent({ area }: { area: AreaSlug }) {
   switch (area) {
     case 'profile':
     case 'security':
-    case 'appearance':
       return <AccountTab part={area} />
-    case 'connections':
-      return <ConnectionsTab />
-    case 'accounts':
-      return (
-        <div className="space-y-6">
-          <AccountsTab />
-        </div>
-      )
-    case 'log':
-      return <LogCard />
+    case 'appearance':
+      return <AppearanceArea />
     case 'books':
       return <BooksArea />
     case 'shares':
       return <SharesArea />
     case 'devices':
       return <DevicesArea />
-    case 'reminders':
-      return <RemindersArea />
     case 'move':
       return <MoveArea />
-    case 'google':
-      return <GoogleArea />
-    case 'about':
-      return <AboutArea />
-    default:
-      return <ServerCardsOf area={area} />
-  }
-}
-
-/**
- * The server's own settings, for the operator. The hint about an unnamed proxy concerns the sign-in brake and the
- * addresses: it stands in General and in Sign-in.
- */
-function ServerCardsOf({ area }: { area: ServerArea }) {
-  const server = useServerSettings()
-  if (!server.settings) return null
-  return (
-    <div className="space-y-6" data-testid={`server-${area}`}>
-      {(area === 'general' || area === 'sign-in') && <ProxyHint server={server} />}
-      {area === 'general' && (
+    case 'notifications':
+      return <NotificationsArea />
+    case 'connections':
+      return <ConnectionsTab />
+    case 'general':
+      return (
         <>
-          <LimitsCard server={server} />
-          <FeaturesCard server={server} />
+          <InterfacesCard />
           <LanguagesCard />
         </>
-      )}
-      {area === 'sign-in' && <SignInPart server={server} />}
-      {area === 'mail' && <MailCard server={server} />}
-      {area === 'storage' && <BackupsCard server={server} />}
-    </div>
-  )
+      )
+    case 'sign-in':
+      return <SignInArea />
+    case 'mail':
+      return <MailArea />
+    case 'storage':
+      return <StorageArea />
+    case 'google':
+      return <GoogleArea />
+    case 'accounts':
+      return (
+        <>
+          <AccountsTab />
+          <AllKeysCard />
+        </>
+      )
+    case 'log':
+      return <LogCard />
+    case 'about':
+      return <AboutArea />
+  }
 }

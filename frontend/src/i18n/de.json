@@ -1,27 +1,9 @@
 {
   "about": {
-    "builtWith": "Gebaut mit",
-    "licence": "Lizenz",
-    "newer": "Version {{version}} ist erschienen",
     "project": "Projektseite",
     "releases": "Veröffentlichungen",
-    "releasesLink": "Alle Versionen und was sich geändert hat",
-    "report": "Einen Fehler gefunden?",
-    "reportLink": "Auf GitHub melden",
-    "source": "Quelltext",
     "subtitle": "Kontakte für Familien und kleine Gruppen, selbst gehostet.",
     "updates": {
-      "checkedAt": "zuletzt nachgesehen {{when}}",
-      "current": "Das ist die neueste Version.",
-      "daily": "Einmal am Tag nachsehen",
-      "dailyHint": "Fragt GitHub nach der neuesten Veröffentlichung. Aus: nur, wenn du den Knopf drückst.",
-      "none": "Noch keine Veröffentlichung gefunden.",
-      "notYet": "Noch nicht nachgesehen.",
-      "now": "Jetzt nachsehen",
-      "off": "Das tägliche Nachsehen ist aus.",
-      "text": "Ob es eine neuere Version von nexfolk gibt.",
-      "title": "Aktualisierungen",
-      "toRelease": "Was neu ist",
       "whatGoesOut": "Hinaus geht nur die Frage: eine Anfrage an api.github.com nach der neuesten Veröffentlichung von nexfolk, ohne Namen, Kontakte oder Einstellungen. Es ist der einzige Ruf, den nexfolk von sich aus macht."
     },
     "version": "Version"
@@ -35,8 +17,7 @@
     "countSharedBooks_other": "{{count}} geteilten Adressbüchern",
     "removeNumbers": "Es hat {{books}} mit {{contacts}}, davon {{shared}}. Ein Adressbuch, das andere ändern dürfen, geht an eine von ihnen, statt zu verschwinden.",
     "withdrawn": "Einladung zurückgezogen.",
-    "privacyTitle": "Was du siehst",
-    "privacy": "Du siehst Namen und Anmeldung, nie Kontakte, Adressbücher oder Geräte-Passwörter."
+    "privacy": "Als Betreiber siehst du Namen, Mailadressen, wie sich jemand anmeldet und wann ein Konto zuletzt da war, aber nie Kontakte, Adressbücher oder Geräte-Passwörter."
   },
   "app": {
     "home": "Zur Startseite",
@@ -93,11 +74,7 @@
     "close": "Schließen",
     "copied": "Kopiert",
     "copy": "Kopieren",
-    "done": "Fertig",
-    "save": "Speichern"
-  },
-  "connections": {
-    "empty": "Hier verbindest du später iPhone und iPad, nextasks und KI-Werkzeuge (MCP) und verwaltest das Tresor-Passwort."
+    "done": "Fertig"
   },
   "errors": {
     "account_blocked": "Dieses Konto ist gesperrt. Wende dich an den Betreiber.",
@@ -212,9 +189,6 @@
   "folders": {
     "style": {
       "icon": "Symbol"
-    },
-    "inbox": {
-      "name": "Eingang"
     }
   },
   "me": {
@@ -222,13 +196,10 @@
     "emailTaken": "Adresse übernommen.",
     "linked": "Dein Konto ist mit {{name}} verknüpft.",
     "looks": {
-      "appearance": "Darstellung",
-      "appearanceHint": "(nur auf diesem Gerät)",
       "browser": "Wie der Browser",
       "byOperator": "(vom Betreiber)",
       "language": "Sprache",
-      "languageHint": "(gilt auf allen deinen Geräten)",
-      "title": "Aussehen und Papier"
+      "languageHint": "(gilt auf allen deinen Geräten)"
     },
     "password": {
       "current": "Jetziges Passwort",
@@ -243,12 +214,6 @@
       "done": "Alle anderen Browser und verbundenen Geräte sind abgemeldet."
     },
     "setupFirst": "Der Betreiber verlangt einen zweiten Faktor. Richte ihn hier ein, dann geht es weiter.",
-    "signOut": {
-      "button": "Abmelden",
-      "provider": "Bei deinem Anmeldeanbieter bleibst du angemeldet; nur nexfolk meldet dich ab.",
-      "text": "Beendet deine Sitzung in diesem Browser. Deine Kontakte bleiben, wie sie sind.",
-      "title": "Abmelden"
-    },
     "unlinked": "Nicht mehr mit {{name}} verknüpft.",
     "picture": {
       "remove": "Bild entfernen",
@@ -275,89 +240,15 @@
   },
   "server": {
     "backupContent": "{{contacts}}, {{files}}",
-    "backupMade": "Sicherung erstellt.",
-    "backupNow": "Jetzt sichern",
     "builtIn": "eingebaut",
-    "check": "Prüfen",
-    "checkBad": "Beschädigt: Diese Sicherung lässt sich nicht wiederherstellen.",
-    "checkOk": "Das Backup ist vollständig: {{contacts}}, {{files}}.",
-    "confirm": {
-      "backup_restore": {
-        "text": "Erst wird der jetzige Stand gesichert, dann startet nexfolk neu und stellt das Backup wieder her. Alle melden sich danach neu an.",
-        "title": "Diese Sicherung wiederherstellen?",
-        "button": "Wiederherstellen"
-      },
-      "backup_download": {
-        "title": "Diese Sicherung herunterladen?",
-        "text": "Sie enthält jeden Kontakt, jedes Foto und jedes Konto. Sie ist nicht verschlüsselt.",
-        "button": "Herunterladen"
-      },
-      "backup_delete": {
-        "title": "Diese Sicherung löschen?",
-        "text": "Sie lässt sich nicht zurückholen.",
-        "button": "Löschen"
-      },
-      "backup_upload": {
-        "title": "Sicherung hochladen?",
-        "text": "Die Datei kommt in die Liste der Sicherungen. Wiederhergestellt wird erst, wenn du es dort bestätigst.",
-        "button": "Hochladen"
-      }
-    },
     "countFiles_one": "{{count}} Datei",
     "countFiles_other": "{{count}} Dateien",
-    "daily": "jede Nacht",
-    "days_one": "{{count}} Tag",
-    "days_other": "{{count}} Tagen",
-    "deleteBackup": "Löschen",
-    "download": "Herunterladen",
-    "features": "Funktionen für alle Konten",
-    "forBackup": "{{action}}: Backup vom {{name}}",
-    "history": "Versionsverlauf aufbewahren",
-    "keep": "Behalten",
-    "kinds": {
-      "manual": "von Hand",
-      "scheduled": "geplant",
-      "update": "vor einer Änderung"
-    },
     "languageAdded": "Sprache hinzugefügt. Sie erscheint nach dem Neuladen im Kontomenü.",
     "languageCode": "Sprachcode",
     "languages": "Sprachen",
     "languagesHint": "Deutsch und Englisch sind eingebaut. Weitere als JSON-Datei hinzufügen, fehlende Texte fallen auf Englisch zurück.",
-    "lastBackup": "Letztes Backup: {{time}}",
-    "limits": "Grenzen",
-    "limitsHint": "Speicher je Konto setzt du unter „Konten“.",
-    "linkPreviews": "Link-Vorschauen",
-    "linkPreviewsHint": "Der Server holt Titel und Bild verlinkter Seiten.",
     "mail": "Mail",
-    "mailHint": "Für Einladungen und Links zum Zurücksetzen. Ohne Server reicht der Link zum Kopieren.",
-    "mailSent": "Die Testmail ist raus.",
-    "mailTest": "Testmail an",
-    "mcp": "MCP-Zugang",
-    "mcpHint": "Mitglieder dürfen Schlüssel für KI-Werkzeuge anlegen.",
-    "noBackups": "Noch keine Sicherungen.",
-    "none": "keine",
-    "ocr": "Texterkennung",
-    "ocrHint": "Sprachen, die in Bildern, Scans und PDFs gelesen werden.",
-    "ocrLanguages": {
-      "de": "Deutsch",
-      "en": "Englisch",
-      "es": "Spanisch",
-      "fr": "Französisch",
-      "it": "Italienisch",
-      "nl": "Niederländisch",
-      "pl": "Polnisch",
-      "pt": "Portugiesisch",
-      "tr": "Türkisch"
-    },
-    "off": "aus",
-    "ownSecondFactorFirst": "Richte zuerst deinen eigenen zweiten Faktor ein (Mein Konto, Sicherheit), sonst wärst du der Erste, der nicht mehr weiterkommt. Nicht betroffen ist, wer sich über einen Anbieter anmeldet, bei dem „{{trusts}}“ an ist.",
-    "providers": {
-      "more": "Mehr",
-      "order": "{{name}} verschieben: ziehen oder die Pfeiltasten"
-    },
-    "proxyUnknown": "Anfragen kommen über einen Proxy, aber NEXFOLK_TRUSTED_PROXIES ist nicht gesetzt. Dann sieht nexfolk alle als einen Absender: Wer oft falsch rät, bremst jeden aus, der sich in einem hier noch nie benutzten Browser anmeldet. Trag die Adresse des Proxys in NEXFOLK_TRUSTED_PROXIES ein. Steht kein Proxy davor, kannst du das ignorieren.",
-    "remove": "Entfernen",
-    "restarting": "nexfolk startet mit der Sicherung neu. Die Seite lädt gleich neu.",
+    "mailHint": "Für Einladungen, Links zum Zurücksetzen und Bestätigen der Adresse, den Bescheid bei einer neuen Anmeldung und die Erinnerungen an Geburtstage. Ohne Mailserver reicht der Link zum Kopieren.",
     "restore": "Wiederherstellen",
     "restoreChanges": "Beim Wiederherstellen kommen {{add}} dazu, {{change}} ändern sich, {{remove}} fallen weg.",
     "restoreNames": {
@@ -366,48 +257,11 @@
       "own": "Namen stehen nur bei Kontakten in deinen eigenen Adressbüchern.",
       "remove": "Weg: {{names}}"
     },
-    "schedule": "Automatisch",
-    "secretKept": "Bleibt; nur zum Ändern tippen.",
-    "send": "Senden",
-    "shareLinks": "Teilen per Link",
-    "shareLinksHint": "Mitglieder dürfen Lese-Links für Personen ohne Konto anlegen.",
-    "smtpFrom": "Absender",
-    "smtpHost": "Server",
-    "smtpPort": "Port",
-    "smtpSecurity": "Verschlüsselung",
-    "smtpUser": "Benutzer",
-    "storage": "Speicher und Backups",
     "template": "Vorlage herunterladen",
     "texts_one": "ein Text",
     "texts_other": "{{count}} Texte",
-    "trash": "Papierkorb leeren nach",
-    "twoFactorRequired": "Zweiten Faktor verlangen",
-    "twoFactorRequiredHint": "Konten von einem Anmeldeanbieter bringen dessen eigenen mit. Ein Konto mit Passwort ist ebenfalls nicht betroffen, wenn es über einen Anbieter kommt, bei dem „{{trusts}}“ an ist.",
     "upload": "Sprache hochladen",
-    "uploadBackup": "Sicherung hochladen",
-    "uploadMax": "Größte Datei je Anhang (MB)",
-    "uploadMaxHint": "Ab Werk 100 MB. Gilt sofort.",
-    "uploaded": "hochgeladen",
-    "uploadedHint": "Hochgeladen. Sie steht jetzt in der Liste: erst prüfen, dann wiederherstellen.",
-    "weekly": "jede Woche",
-    "years_one": "{{count}} Jahr",
-    "years_other": "{{count}} Jahren",
-    "localNetwork": "Verbindungen ins eigene Netz",
-    "localNetworkHint": "Mitglieder dürfen ihr nextasks auch unter einer Adresse im eigenen Netz (LAN, VPN) verbinden. Dann kann jedes Mitglied nexfolk Adressen dort ansprechen lassen.",
-    "api": "Programmschnittstelle (API) für Mitglieder",
-    "apiHint": "Mitglieder legen API-Token an, Programme und die nexdeck-Karte lesen damit. Aus: jede Anfrage unter /api/v1/ wird abgewiesen, die Tokens bleiben.",
-    "backupHolds": "Eine Sicherung enthält alle Adressbücher und Kontakte samt Papierkorb, alle Fotos, die Konten mit ihren Freigaben, Geräten und API-Token, die Einstellungen und den Schlüssel des Servers. Nicht dabei: Log, Zwischenspeicher und eigene Sprachdateien, auch kein über NEXFOLK_SECRET_KEY gesetzter Schlüssel.",
-    "nexfolkUses": "nexfolk belegt",
-    "part": "{{name}} {{size}}",
-    "parts": {
-      "database": "Datenbank",
-      "attachments": "Anhänge",
-      "backups": "Sicherungen",
-      "exports": "Exporte",
-      "other": "Log und Sonstiges"
-    },
-    "diskBar": "nexfolk belegt {{own}}, auf dem Datenträger sind {{used}} von {{total}} belegt",
-    "diskFree": "Auf dem Datenträger noch {{free}} von {{total}} frei",
+    "backupHolds": "Eine Sicherung enthält alle Adressbücher und Kontakte samt Papierkorb, alle Fotos, die Konten mit ihren Freigaben, Geräten und API-Schlüsseln, die Einstellungen und den Schlüssel des Servers. Nicht dabei: Log, Zwischenspeicher und eigene Sprachdateien, auch kein über NEXFOLK_SECRET_KEY gesetzter Schlüssel.",
     "countContacts_one": "{{count}} Kontakt",
     "countContacts_other": "{{count}} Kontakte",
     "countBooks_one": "{{count}} Adressbuch",
@@ -427,61 +281,27 @@
   },
   "settings": {
     "areas": {
-      "about": {
-        "text": "Version, Lizenz, Herkunft und ob es eine neuere Version gibt.",
-        "title": "Über nexfolk"
+      "books": {
+        "title": "Adressbücher und Konten",
+        "text": "Deine Adressbücher, wohin neue Kontakte gehen, und die Konten, aus denen nexfolk Kontakte holt."
       },
-      "accounts": {
-        "text": "Wer nexfolk nutzt, mit Rolle, und offene Einladungen.",
-        "title": "Konten"
+      "shares": {
+        "title": "Freigaben",
+        "text": "Welche Adressbücher du mit wem teilst und was andere mit dir teilen."
       },
-      "appearance": {
-        "text": "Wie nexfolk auf diesem Gerät aussieht.",
-        "title": "Darstellung"
+      "devices": {
+        "title": "Auf iPhone und Co",
+        "text": "Deine Adressbücher auf iPhone, Android, Mac, Thunderbird und Outlook."
       },
-      "connections": {
-        "text": "Programme und Dienste, die mit deinen Kontakten arbeiten.",
-        "title": "Verbindungen"
+      "move": {
+        "title": "Mitnehmen und umziehen",
+        "text": "Kontakte als vCard sichern, Dateien laden, aus iCloud oder Google umziehen und zurück."
       },
-      "general": {
-        "text": "Grenzen, Funktionen für alle Konten und eigene Sprachen.",
-        "title": "Allgemein"
-      },
-      "log": {
-        "text": "Was der Server mitschreibt, zum Nachsehen bei Fehlern.",
-        "title": "Log"
-      },
-      "mail": {
-        "text": "Der Mailserver, über den nexfolk Einladungen und Links zum Zurücksetzen verschickt.",
-        "title": "Mail"
-      },
-      "ocr": {
-        "text": "In welchen Sprachen nexfolk Text in Bildern, Scans und PDFs liest.",
-        "title": "Texterkennung"
-      },
-      "profile": {
-        "text": "Bild, Name, Mailadresse und Sprache deines Kontos.",
-        "title": "Profil"
-      },
-      "security": {
-        "text": "Anmeldung, Passwort, zweiter Faktor, Links zum Lesen und das Passwort des Tresors.",
-        "title": "Sicherheit"
-      },
-      "signIn": {
-        "text": "Wie sich alle anmelden: Passwort, öffentliche Adresse, zweiter Faktor und Anbieter.",
-        "title": "Anmeldung"
-      },
-      "storage": {
-        "text": "Der belegte Platz und die Backups des Servers.",
-        "title": "Speicher und Sicherung"
+      "google": {
+        "title": "Google einrichten",
+        "text": "Die Anbindung an Google Kontakte für alle Konten dieses Servers."
       }
     },
-    "groups": {
-      "account": "Mein Konto",
-      "server": "Server"
-    },
-    "jump": "Seite der Einstellungen",
-    "ownPassword": "Dein Passwort",
     "saved": "Gespeichert.",
     "title": "Einstellungen",
     "things": "Kontakten"
@@ -803,86 +623,6 @@
     "renewText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib dein Passwort ein, um neue zu erzeugen.",
     "scan": "Scanne diesen Code mit der App oder tippe den Schlüssel darunter ein. Dann gib den Code ein, den die App zeigt, und dein Passwort.",
     "secret": "Schlüssel zum Eintippen:"
-  },
-  "tokens": {
-    "section": {
-      "title": "API-Token",
-      "text": "Ein API-Token lässt ein Programm deine Kontakte lesen und, wenn du willst, schreiben, etwa n8n, Home Assistant oder ein Skript. Er darf nie mehr als dein Konto.",
-      "new": "Neuer API-Token",
-      "none": "Noch kein API-Token.",
-      "off": "Der Betreiber hat die Programmschnittstelle abgeschaltet. Bestehende Tokens funktionieren erst wieder, wenn er sie einschaltet.",
-      "made": "„{{name}}“ angelegt",
-      "once": "Kopiere den Token jetzt. Er wird nur dieses eine Mal angezeigt.",
-      "address": "Adresse für Programme",
-      "header": "Programme schicken den Token als „Authorization: Bearer …“, KI-Werkzeuge an …/api/mcp.",
-      "docs": "API-Dokumentation",
-      "lastUsed": "zuletzt {{when}}",
-      "neverUsed": "noch nie benutzt",
-      "revoke": "Widerrufen",
-      "revokeTitle": "„{{name}}“ widerrufen?",
-      "revokeText": "Das Programm kommt sofort nicht mehr herein. Was es geschrieben hat, bleibt.",
-      "count": "{{count}} von {{max}} Token",
-      "blocked": "Vom Betreiber gesperrt"
-    },
-    "level": {
-      "read": "nur lesen",
-      "write": "lesen und schreiben"
-    },
-    "access": {
-      "api": "API",
-      "mcp": "MCP",
-      "card": "nexdeck-Karte"
-    },
-    "legacy": {
-      "mcp": "nur MCP (älterer Schlüssel)",
-      "card": "nur nexdeck-Karte (älterer Token)"
-    },
-    "list": {
-      "foldersAll": "alle Kontakte",
-      "folders_one": "{{count}} Ordner",
-      "folders_other": "{{count}} Ordner"
-    },
-    "expiry": {
-      "on": "Läuft am {{date}} ab",
-      "expired": "Abgelaufen",
-      "never": "Läuft nie ab"
-    },
-    "dialog": {
-      "title": "Neuer API-Token",
-      "name": "Name",
-      "namePlaceholder": "z. B. n8n Wetterbericht",
-      "right": "Recht",
-      "read": "Nur lesen",
-      "readHint": "Adressbücher, Kontakte, Etiketten, Suche und Papierkorb lesen.",
-      "write": "Lesen und schreiben",
-      "writeHint": "Dazu, sobald es das gibt, Kontakte anlegen und ändern.",
-      "mcp": "Auch für KI-Werkzeuge (MCP)",
-      "mcpHint": "Der Token gilt dann auch unter …/api/mcp.",
-      "mcpOff": "Der Betreiber hat MCP abgeschaltet.",
-      "folders": "Ordner",
-      "foldersAll": "Alle Kontakte",
-      "foldersSome": "Nur diese Ordner …",
-      "expiry": "Ablauf",
-      "days_30": "30 Tage",
-      "days_90": "90 Tage",
-      "days_365": "1 Jahr",
-      "never": "Nie",
-      "make": "Token anlegen"
-    },
-    "connectors": {
-      "title": "Verbundene KI-Werkzeuge",
-      "text": "Programme, die sich mit deiner Zustimmung selbst verbunden haben. Sie arbeiten als du, nie mit mehr.",
-      "none": "Noch kein Programm verbunden."
-    },
-    "admin": {
-      "title": "API-Token aller Konten",
-      "text": "Je Token Konto, Name, Recht, Zugang, Ablauf und letzte Nutzung. Nie der Token, nie Titel oder Inhalte.",
-      "none": "Noch kein Konto hat einen API-Token.",
-      "connector": "verbundenes KI-Werkzeug",
-      "block": "Sperren",
-      "blockTitle": "„{{name}}“ sperren?",
-      "blockText": "Der Token funktioniert sofort nicht mehr. Das Konto sieht ihn als „Vom Betreiber gesperrt“."
-    }
   },
   "emailLink": {
     "title": "Neue Adresse bestätigen",

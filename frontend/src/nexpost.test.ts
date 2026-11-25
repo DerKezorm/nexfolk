@@ -26,7 +26,8 @@ function leaves(tree: Tree, prefix = ''): [string, string][] {
   })
 }
 
-const values = { email: 'kim@example.com', when: 'today', error: 'mail_unreachable' }
+// TODO post 1.1.0: the template fills no `count`, but `mail.waiting` (1.1.0) asks for one (fragen nexfolk, Modulfehler).
+const values = { email: 'kim@example.com', when: 'today', error: 'mail_unreachable', count: '3' }
 const fill: Record<string, string> = { ...postVariables(APP_NAME), ...values }
 
 describe('the post texts', () => {

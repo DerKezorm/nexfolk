@@ -75,7 +75,9 @@ describe('the shipped texts', () => {
     const asked = [...source.matchAll(/['"`]([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)['"`]/g)]
       .map((m) => m[1])
       .filter((key) => sections.has(key.split('.')[0]) && !/\.(tsx?|json|svg|png|css|js)$/.test(key))
-    expect(asked.length).toBeGreaterThan(250)
+    // A floor that the scan reads the whole interface. Since the plan "Einstellungen" the settings speak with the
+    // words of the ui kit and the shared modules (their own files), so fewer keys of nexfolk's are named than before.
+    expect(asked.length).toBeGreaterThan(150)
     expect([...new Set(asked.filter((key) => !has(keys, key) || !has(english, key)))]).toEqual([])
   })
 

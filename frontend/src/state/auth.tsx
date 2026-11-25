@@ -18,6 +18,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { ApiError, authApi, SIGNED_OUT_EVENT, type Me } from '../api/client'
 import i18n, { changeLanguage } from '../i18n'
+import { takeAccountTheme } from '../lib/theme'
 import { followAccount } from './account'
 
 type Status = 'loading' | 'setup' | 'signedOut' | 'signedIn' | 'offline'
@@ -64,7 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Before anything of this account is drawn: the stores forget the one before.
     followAccount(next.id)
     setMeState(next)
-    // How the lists look, the same on every device of the account.
+    // Light or dark, the same on every device of the account (konten 1.1.0).
+    takeAccountTheme(next.theme, authApi.adoptTheme)
     setInterrupted(null)
     setEnded(false)
     setStatus('signedIn')

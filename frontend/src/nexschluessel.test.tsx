@@ -15,7 +15,7 @@ import { AllKeysCard, ApiKeysCard, InterfacesCard, KEY_TEXTS, ToolsCard, type Ad
 
 // APP: where the app mounts the module's routes, and its word for what it keeps (German, in the form of the sentence).
 const BASE = '/api/connections'
-const THINGS = 'Notizen'
+const THINGS = 'Kontakten'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -54,7 +54,7 @@ function key(id: number, extra: Partial<KeyEntry> = {}): KeyEntry {
 
 function freshListing(): KeyListing {
   return {
-    app: 'nexapp',
+    app: 'nexfolk',
     api: true,
     mcp: true,
     programs: true,
@@ -316,7 +316,7 @@ describe('the card KI-Werkzeuge (MCP)', () => {
     listing.mcp = null
     show(<ToolsCard request={request} base={BASE} />)
     await settle()
-    expect(find('[data-testid="tools-none"]')!.textContent).toContain('nexapp hat noch keinen MCP-Zugang.')
+    expect(find('[data-testid="tools-none"]')!.textContent).toContain('nexfolk hat noch keinen MCP-Zugang.')
   })
 })
 

@@ -1,13 +1,17 @@
-/** nexfolk's areas of the settings, in nexfolk' cards (`Card`, `Toggle`, `Select`). */
-import { ArrowLeftRight, Bell, BookUser, Cloud, Download, FileUp, Inbox, Plug, Share2, Undo2 } from 'lucide-react'
+/**
+ * nexfolk's own areas of the settings and its cards in the shared ones, built only from the ui kit (plan
+ * "Einstellungen"): Address books and accounts, Sharing, Take along and move, Set up Google (server); in Connections
+ * the cards nextime (the birthday calendar) and nexmail (a device password); in Notifications the cards after "Auf
+ * welchem Weg": Birthdays and How. "On iPhone and more" is `geraete.tsx`.
+ */
+import { ArrowLeftRight, BookUser, Cloud, Download, FileUp, Inbox, Share2, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { api } from '../api/client'
-import { copyText } from '../lib/copy'
 import { problemText } from '../lib/errors'
-
-import { Card, Select, Toggle } from '../pages/settings/ui'
+import { useAuth } from '../state/auth'
+import { Button, Buttons, Card, CheckboxRow, CopyRow, Field, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
 import { KONTEN } from './data'
 import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
@@ -16,7 +20,6 @@ import {
 import { sichern } from './quellen'
 import { BuchMark } from './ui'
 
-const ZEILE = 'flex flex-wrap items-center gap-3 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3 text-sm'
 const QN: Record<string, string> = { icloud: 'iCloud', google: 'Google', carddav: 'CardDAV' }
 
 // ---- Address books and accounts (with Befund 3, 4, 7, 8) -----------------------------------------------------------------
@@ -26,9 +29,9 @@ export function BooksArea() {
   const qs = S.quellen.filter((q) => q.besitzer === S.ich)
   const ziele = schreibbareBuecher()
   return (
-    <div className="space-y-6">
-      <Card icon={BookUser} title="Adressbücher" text="Wo ein Kontakt liegt. Das Adressbuch bestimmt, wer ihn sieht und auf welche Geräte er kommt.">
-        <div className="space-y-2">
+    <>
+      <Card id="books" icon={BookUser} title="Adressbücher" subtitle="Wo ein Kontakt liegt. Das Adressbuch bestimmt, wer ihn sieht und auf welche Geräte er kommt.">
+        <Rows label="Adressbücher" testId="books-rows">
           {meineBuecher().map((b) => {
             const r = recht(b)
             const zus = b.mitlesen
@@ -37,72 +40,79 @@ export function BooksArea() {
                 ? `von ${(KONTEN[b.besitzer]?.name ?? 'Unbekannt')} · du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`
                 : [b.herkunft, b.freigaben.length ? 'geteilt mit ' + b.freigaben.map((f) => vorname(f.konto)).join(', ') : 'nur du'].filter(Boolean).join(' · ')
             return (
-              <Link key={b.id} to={`/buch/${b.id}`} className={ZEILE + ' hover:border-ink-600'}>
-                <BuchMark b={b} size={16} />
-                <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{b.name}</span><span className="block text-xs text-mist-500">{zaehle({ art: 'buch', id: b.id })} Kontakte · {zus}</span></span>
-              </Link>
+              <Row
+                key={b.id}
+                lead={<BuchMark b={b} size={16} />}
+                name={<Link to={`/buch/${b.id}`} className="text-[var(--nexui-text)] no-underline hover:underline">{b.name}</Link>}
+                sub={`${zaehle({ art: 'buch', id: b.id })} Kontakte · ${zus}`}
+                testId="book-row"
+              />
             )
           })}
+        </Rows>
+        <div>
+          <Button kind="secondary" icon="Plus" onClick={buchHinzu} testId="book-add">Adressbuch hinzufügen</Button>
         </div>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={buchHinzu}>Adressbuch hinzufügen</button>
       </Card>
 
-      <Card icon={Inbox} title="Neue Kontakte" text="Wohin ein neuer Kontakt geht, wenn gerade kein Adressbuch offen ist. Auf dem Handy entscheidet das Handy selbst (iPhone: Einstellungen › Apps › Kontakte › Standardaccount).">
-        <Select
+      <Card id="new-contacts" icon={Inbox} title="Neue Kontakte" subtitle="Wohin ein neuer Kontakt geht, wenn gerade kein Adressbuch offen ist. Auf dem Handy entscheidet das Handy selbst (iPhone: Einstellungen › Apps › Kontakte › Standardaccount).">
+        <SelectField
           label="Standard-Adressbuch"
           value={S.standardBuch[S.ich] || ziele[0]?.id || ''}
           options={ziele.map((b) => ({ value: b.id, label: b.name }))}
-          onChange={(v) => {
+          hints={['Was am Handy im falschen Adressbuch landet, sortierst du unter „Neu vom Handy“ mit einem Klick um.']}
+          onChange={(event) => {
+            const v = event.target.value
             S.standardBuch[S.ich] = v
             changed()
             void standardSetzen(v)
           }}
         />
-        <p className="text-xs text-mist-500">Was am Handy im falschen Adressbuch landet, sortierst du unter „Neu vom Handy“ mit einem Klick um.</p>
       </Card>
 
-      <Card icon={Cloud} title="Konten, aus denen nexfolk Kontakte holt" text="Umziehen: einmal holen, danach ist nexfolk die Quelle. Mitlesen: die Quelle bleibt, dein Handy holt diese Kontakte weiter von dort, nexfolk gibt sie nicht noch einmal weiter.">
-        {qs.length === 0 && <p className="text-sm text-mist-500">Noch keine Konten verbunden.</p>}
-        <div className="space-y-2">
-          {qs.map((q) => {
-            const b = buch(q.buch)
-            return (
-              <div key={q.id} className={ZEILE}>
-                <Cloud className="h-4 w-4 shrink-0 text-accent-400" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-mist-100">{QN[q.art]} · {q.konto}</span>
-                  <span className="block text-xs text-mist-500">{q.modus === 'umgezogen' ? `Umgezogen nach „${b?.name ?? ''}“ · ${q.text}` : `Mitgelesen in „${b?.name ?? ''}“ · ${q.text}`}</span>
-                </span>
-                {q.modus === 'umgezogen' ? (
-                  <span className="flex flex-wrap gap-2">
-                    <button type="button" className="nn-btn nn-btn-ghost h-9 px-3" onClick={() => nachholenDialog(q.id)}>
-                      <Download className="h-4 w-4" aria-hidden />
-                      Neue holen{q.neu ? ` (${q.neu})` : ''}
-                    </button>
-                    <button type="button" className="nn-btn nn-btn-ghost h-9 px-3" onClick={() => zurueckDialog(q.id)}>
-                      <Undo2 className="h-4 w-4" aria-hidden />
-                      Zurück nach {QN[q.art]}
-                    </button>
-                  </span>
-                ) : (
-                  b?.mitlesen && (
-                    <label className="flex items-center gap-2 text-xs text-mist-300">
-                      <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent-500)]" checked={b.mitlesen.schreiben} onChange={(e) => void zurueckschreiben(b, e.target.checked)} />
-                      Änderungen zurückschreiben
-                    </label>
-                  )
-                )}
-              </div>
-            )
-          })}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('icloud')}>iCloud verbinden</button>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('google')}>Google verbinden</button>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('carddav')}>CardDAV-Server</button>
-        </div>
+      <Card id="sources" icon={Cloud} title="Konten, aus denen nexfolk Kontakte holt" subtitle="Umziehen: einmal holen, danach ist nexfolk die Quelle. Mitlesen: die Quelle bleibt, dein Handy holt diese Kontakte weiter von dort, nexfolk gibt sie nicht noch einmal weiter.">
+        {qs.length === 0 ? (
+          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">Noch keine Konten verbunden.</p>
+        ) : (
+          <Rows label="Konten" testId="sources-rows">
+            {qs.map((q) => {
+              const b = buch(q.buch)
+              return (
+                <Row
+                  key={q.id}
+                  icon={Cloud}
+                  name={`${QN[q.art]} · ${q.konto}`}
+                  sub={q.modus === 'umgezogen' ? `Umgezogen nach „${b?.name ?? ''}“ · ${q.text}` : `Mitgelesen in „${b?.name ?? ''}“ · ${q.text}`}
+                  testId="source-row"
+                  action={
+                    q.modus === 'umgezogen' ? (
+                      <Buttons>
+                        <Button kind="secondary" icon="Download" size="sm" onClick={() => nachholenDialog(q.id)}>
+                          Neue holen{q.neu ? ` (${q.neu})` : ''}
+                        </Button>
+                        <Button kind="secondary" icon={Undo2} size="sm" onClick={() => zurueckDialog(q.id)}>
+                          Zurück nach {QN[q.art]}
+                        </Button>
+                      </Buttons>
+                    ) : undefined
+                  }
+                  note={
+                    q.modus !== 'umgezogen' && b?.mitlesen ? (
+                      <CheckboxRow label="Änderungen zurückschreiben" checked={b.mitlesen.schreiben} onChange={(an) => void zurueckschreiben(b, an)} />
+                    ) : undefined
+                  }
+                />
+              )
+            })}
+          </Rows>
+        )}
+        <Buttons>
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('icloud')}>iCloud verbinden</Button>
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('google')}>Google verbinden</Button>
+          <Button kind="secondary" icon="Plug" onClick={() => quelleDialog('carddav')}>CardDAV-Server</Button>
+        </Buttons>
       </Card>
-    </div>
+    </>
   )
 }
 
@@ -113,34 +123,37 @@ export function SharesArea() {
   const meine = S.buecher.filter((b) => b.besitzer === S.ich)
   const andere = S.buecher.filter((b) => b.besitzer !== S.ich && b.freigaben.some((f) => f.konto === S.ich))
   return (
-    <div className="space-y-6">
-      <Card icon={Share2} title="Was du teilst" text="Wer ein Adressbuch sieht, wählt selbst, ob es auf seine Geräte kommt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.">
-        <div className="space-y-2">
+    <>
+      <Card id="shared-by-me" icon={Share2} title="Was du teilst" subtitle="Wer ein Adressbuch sieht, wählt selbst, ob es auf seine Geräte kommt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.">
+        <Rows label="Was du teilst" testId="shared-rows">
           {meine.map((b) => (
-            <div key={b.id} className={ZEILE}>
-              <BuchMark b={b} size={16} />
-              <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{b.name}</span><span className="block text-xs text-mist-500">{b.freigaben.length ? b.freigaben.map((f) => `${(KONTEN[f.konto]?.name ?? 'Unbekannt')} (${f.recht === 'lesen' ? 'lesen' : 'ändern'})`).join(', ') : b.mitlesen ? 'Mitgelesen, lässt sich nicht teilen' : 'Nur du'}</span></span>
-              <button type="button" className="nn-btn nn-btn-ghost h-9 px-3" disabled={Boolean(b.mitlesen)} onClick={() => teilenDialog(b)}>Teilen</button>
-            </div>
+            <Row
+              key={b.id}
+              lead={<BuchMark b={b} size={16} />}
+              name={b.name}
+              sub={b.freigaben.length ? b.freigaben.map((f) => `${(KONTEN[f.konto]?.name ?? 'Unbekannt')} (${f.recht === 'lesen' ? 'lesen' : 'ändern'})`).join(', ') : b.mitlesen ? 'Mitgelesen, lässt sich nicht teilen' : 'Nur du'}
+              testId="shared-row"
+              action={
+                <Button kind="secondary" icon={Share2} size="sm" disabled={Boolean(b.mitlesen)} onClick={() => teilenDialog(b)}>
+                  Teilen
+                </Button>
+              }
+            />
           ))}
-        </div>
+        </Rows>
       </Card>
-      <Card icon={Share2} title="Was andere mit dir teilen">
+      <Card id="shared-with-me" icon={Share2} title="Was andere mit dir teilen" subtitle="Wird ein Konto gelöscht, geht ein geteiltes Adressbuch an eine Person, die es ändern darf, statt zu verschwinden.">
         {andere.length === 0 ? (
-          <p className="text-sm text-mist-500">Niemand teilt ein Adressbuch mit dir.</p>
+          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">Niemand teilt ein Adressbuch mit dir.</p>
         ) : (
-          <div className="space-y-2">
+          <Rows label="Was andere mit dir teilen">
             {andere.map((b) => (
-              <div key={b.id} className={ZEILE}>
-                <BuchMark b={b} size={16} />
-                <span className="min-w-0 flex-1"><span className="block font-semibold text-mist-100">{b.name}</span><span className="block text-xs text-mist-500">von {(KONTEN[b.besitzer]?.name ?? 'Unbekannt')} · du darfst {recht(b) === 'lesen' ? 'lesen' : 'ändern'}</span></span>
-              </div>
+              <Row key={b.id} lead={<BuchMark b={b} size={16} />} name={b.name} sub={`von ${(KONTEN[b.besitzer]?.name ?? 'Unbekannt')} · du darfst ${recht(b) === 'lesen' ? 'lesen' : 'ändern'}`} />
             ))}
-          </div>
+          </Rows>
         )}
-        <p className="text-xs text-mist-500">Wird ein Konto gelöscht, geht ein geteiltes Adressbuch an eine Person, die es ändern darf, statt zu verschwinden.</p>
       </Card>
-    </div>
+    </>
   )
 }
 
@@ -169,66 +182,88 @@ function useErinnern() {
 
 function Geburtstagskalender() {
   const [stand, setStand] = useErinnern()
-  const [kopiert, setKopiert] = useState(false)
   if (!stand) return null
   const abo = stand.feed
   const setzen = (neu: Promise<Abo>) => neu.then((feed) => setStand({ ...stand, feed })).catch((e) => notiz(problemText(e)))
   return (
     <>
-      <Toggle label="Geburtstage als Kalender-Abo" hint="Eine geheime Adresse, die nextime oder jede andere Kalender-App abonniert." checked={abo.on} onChange={(an) => setzen(erinnernApi.abo(an, abo.age))} />
+      <CheckboxRow label="Geburtstage als Kalender-Abo" hint="Eine geheime Adresse, die nextime oder jede andere Kalender-App abonniert." checked={abo.on} onChange={(an) => void setzen(erinnernApi.abo(an, abo.age))} testId="feed-on" />
       {abo.on && (
         <>
-          <Toggle label="Alter im Titel" hint="„Ruth Hollis (80)“" checked={abo.age} onChange={(an) => setzen(erinnernApi.abo(true, an))} />
-          <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-ink-700 bg-ink-900 px-3 py-2 text-sm">
-            <span className="min-w-0 flex-1 font-mono text-xs break-all text-mist-200">{abo.url}</span>
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-2.5 text-xs" onClick={() => void copyText(abo.url).then(setKopiert)}>{kopiert ? 'Kopiert' : 'Kopieren'}</button>
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-2.5 text-xs" onClick={() => setzen(erinnernApi.neu())}>Neue Adresse</button>
+          <CheckboxRow label="Alter im Titel" hint="„Ruth Hollis (80)“" checked={abo.age} onChange={(an) => void setzen(erinnernApi.abo(true, an))} testId="feed-age" />
+          <CopyRow label="Adresse des Kalenders" value={abo.url} testId="feed-url" />
+          <div>
+            <Button kind="secondary" icon="RefreshCw" size="sm" onClick={() => void setzen(erinnernApi.neu())} testId="feed-renew">
+              Neue Adresse
+            </Button>
           </div>
-          <p className="text-xs text-mist-500">In nextime: Kalender hinzufügen › Abonnieren, diese Adresse eintragen. Wer die Adresse kennt, sieht die Geburtstage; „Neue Adresse“ macht die alte ungültig. Es kommen alle Adressbücher, die du siehst, mit Jahrestagen.</p>
+          <p className="m-0 text-xs text-[var(--nexui-text-muted)]">In nextime: Kalender hinzufügen › Abonnieren, diese Adresse eintragen. Wer die Adresse kennt, sieht die Geburtstage; „Neue Adresse“ macht die alte ungültig. Es kommen alle Adressbücher, die du siehst, mit Jahrestagen.</p>
         </>
       )}
     </>
   )
 }
 
+/** nexfolk's own cards in Connections (plan "Einstellungen", Verbindungen 4): the birthday calendar for nextime, a
+ * device password for nexmail, and what comes with the round that connects the nex apps. */
 export function ConnectionCards() {
   useFolk()
+  const navigate = useNavigate()
   return (
-    <div className="space-y-6">
-      <Card icon={Plug} title="nextime" text="Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.">
+    <>
+      <Card id="nextime" icon="Plug" title="nextime" subtitle="Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.">
         <Geburtstagskalender />
       </Card>
-      <Card icon={Plug} title="nexmail" text="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte ein CardDAV-Adressbuch verbinden, mit einem Gerätepasswort.">
-        <Link to="/settings/devices" className="nn-btn nn-btn-ghost inline-flex w-fit">Gerätepasswort für nexmail anlegen</Link>
+      <Card id="nexmail" icon="Plug" title="nexmail" subtitle="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte ein CardDAV-Adressbuch verbinden, mit einem Gerätepasswort.">
+        <div>
+          <Button kind="secondary" icon="Smartphone" onClick={() => navigate('/settings/devices')} testId="nexmail-device">
+            Gerätepasswort für nexmail anlegen
+          </Button>
+        </div>
       </Card>
-      <Card icon={Plug} title="nextasks, nexpaper, nexdiary" text="Kontakte an Aufgaben hängen, Absender von Dokumenten verbinden, Personen im Tagebuch erwähnen: kommt mit einer eigenen Runde, wenn die nex-Apps untereinander verbunden werden.">{null}</Card>
-    </div>
+      <Card id="nex-apps-later" icon="Plug" title="nextasks, nexpaper, nexdiary" subtitle="Kontakte an Aufgaben hängen, Absender von Dokumenten verbinden, Personen im Tagebuch erwähnen: kommt mit einer eigenen Runde, wenn die nex-Apps untereinander verbunden werden." />
+    </>
   )
 }
 
-// ---- Reminders -------------------------------------------------------------------------------------------------------------------
+// ---- Notifications (until the plan "Einstellungen": Reminders) ---------------------------------------------------------------
 
-export function RemindersArea() {
+/**
+ * My account › Notifications (E1): first "Auf welchem Weg" of every app with the one way nexfolk has, the mail to the
+ * account's address; then nexfolk's own cards, the birthdays and how they come.
+ */
+export function NotificationsArea() {
+  const { me } = useAuth()
+  const navigate = useNavigate()
   const [stand, setStand] = useErinnern()
-  if (!stand) return null
+  if (!stand || !me) return null
   const e = stand.reminders
   const setzen = (patch: Partial<Erinnern>) =>
     erinnernApi.setzen({ ...e, ...patch }).then(setStand).catch((err) => notiz(problemText(err)))
-  const t = (k: 'day' | 'week' | 'round' | 'anniversaries', label: string, hint?: string) => <Toggle label={label} hint={hint} checked={e[k]} onChange={(an) => void setzen({ [k]: an })} />
+  const haken = (k: 'day' | 'week' | 'round' | 'anniversaries', label: string, hint?: string) => (
+    <CheckboxRow label={label} hint={hint} checked={e[k]} onChange={(an) => void setzen({ [k]: an })} testId={`reminder-${k}`} />
+  )
   return (
-    <div className="space-y-6">
-      <Card icon={Bell} title="Geburtstage" text="Aus allen Adressbüchern, die du siehst.">
-        {t('day', 'Am Tag selbst', `ab ${e.hour}`)}
-        {t('week', 'Eine Woche vorher', 'Zeit für ein Geschenk')}
-        {t('round', 'Runde Geburtstage zwei Wochen vorher', '30, 40, 50 und so weiter, dazu der 18.')}
-        {t('anniversaries', 'Jahrestage genauso')}
-        <Select label="Uhrzeit" value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(v) => void setzen({ hour: v })} />
+    <>
+      <NotifyWays
+        mail={{
+          address: me.email || 'Noch keine Mailadresse',
+          confirmed: Boolean(me.email) && me.email_confirmed !== false,
+          onChange: () => navigate('/settings/profile'),
+        }}
+      />
+      <Card id="birthdays" icon="Bell" title="Geburtstage" subtitle="Aus allen Adressbüchern, die du siehst.">
+        {haken('day', 'Am Tag selbst', `ab ${e.hour}`)}
+        {haken('week', 'Eine Woche vorher', 'Zeit für ein Geschenk')}
+        {haken('round', 'Runde Geburtstage zwei Wochen vorher', '30, 40, 50 und so weiter, dazu der 18.')}
+        {haken('anniversaries', 'Jahrestage genauso')}
+        <SelectField label="Uhrzeit" value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(event) => void setzen({ hour: event.target.value })} />
       </Card>
-      <Card icon={Bell} title="Wie" text="Ist der Geburtstagskalender abonniert (Verbindungen, nextime), erinnert auch dein Kalender. Dann reicht hier eines von beiden.">
-        <Toggle label="Mail" hint={stand.mail ? 'An die Adresse deines Kontos, einmal am Tag' : 'Dein Konto hat noch keine Mailadresse (Profil).'} checked={e.mail} onChange={(an) => void setzen({ mail: an })} />
-        <p className="text-xs text-mist-500">Mitteilungen im Browser kommen in einer späteren Runde.</p>
+      <Card id="reminders-how" icon="Bell" title="Wie" subtitle="Ist der Geburtstagskalender abonniert (Verbindungen, nextime), erinnert auch dein Kalender. Dann reicht hier eines von beiden.">
+        <CheckboxRow label="Mail" hint={stand.mail ? 'An die Adresse deines Kontos, einmal am Tag' : 'Dein Konto hat noch keine Mailadresse (Profil).'} checked={e.mail} onChange={(an) => void setzen({ mail: an })} testId="reminder-mail" />
+        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Mitteilungen im Browser kommen in einer späteren Runde.</p>
       </Card>
-    </div>
+    </>
   )
 }
 
@@ -238,26 +273,30 @@ export function MoveArea() {
   useFolk()
   const qs = S.quellen.filter((q) => q.besitzer === S.ich && q.modus === 'umgezogen')
   return (
-    <div className="space-y-6">
-      <Card icon={Download} title="Sichern" text="Als vCard-Datei, die jedes Adressbuch-Programm lesen kann. Was nur in nexfolk lebt, geht nicht mit in die Datei.">
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="nn-btn nn-btn-ghost" disabled={!meineBuecher().length} onClick={() => sichern()}>Alle in einer Datei</button>
-          {meineBuecher().map((b) => <button key={b.id} type="button" className="nn-btn nn-btn-ghost" onClick={() => sichern(b.id)}>{b.name}.vcf</button>)}
+    <>
+      <Card id="save-vcard" icon={Download} title="Sichern" subtitle="Als vCard-Datei, die jedes Adressbuch-Programm lesen kann. Was nur in nexfolk lebt, geht nicht mit in die Datei.">
+        <Buttons>
+          <Button kind="secondary" icon="Download" disabled={!meineBuecher().length} onClick={() => sichern()}>Alle in einer Datei</Button>
+          {meineBuecher().map((b) => <Button key={b.id} kind="secondary" icon="Download" onClick={() => sichern(b.id)}>{`${b.name}.vcf`}</Button>)}
+        </Buttons>
+      </Card>
+      <Card id="load-vcard" icon={FileUp} title="Laden" subtitle="Eine .vcf-Datei in ein Adressbuch laden. Gruppen aus der Datei werden Etiketten.">
+        <div>
+          <Button kind="secondary" icon="Upload" onClick={vcardDialog}>vCard-Datei laden</Button>
         </div>
       </Card>
-      <Card icon={FileUp} title="Laden" text="Eine .vcf-Datei in ein Adressbuch laden. Gruppen aus der Datei werden Etiketten.">
-        <button type="button" className="nn-btn nn-btn-ghost w-fit" onClick={vcardDialog}>vCard-Datei laden</button>
+      <Card id="move-sources" icon={ArrowLeftRight} title="Umziehen und zurück" subtitle="Einmal aus iCloud oder Google holen, später Neues nachholen oder alles zurückschicken. In iCloud und Google wird nie etwas gelöscht.">
+        <Buttons>
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('icloud')}>Aus iCloud umziehen</Button>
+          <Button kind="secondary" icon="Plug" onClick={() => quelleDialog('carddav')}>Von einem CardDAV-Server umziehen</Button>
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('google')}>Aus Google umziehen</Button>
+          {qs.map((q) => <Button key={q.id} kind="secondary" icon={Undo2} onClick={() => zurueckDialog(q.id)}>Zurück nach {QN[q.art]}</Button>)}
+        </Buttons>
+        <p className="m-0 text-sm">
+          <Link to="/erste-schritte" className="text-[var(--nexui-text-muted)] underline">Erste Schritte ansehen</Link>
+        </p>
       </Card>
-      <Card icon={ArrowLeftRight} title="Umziehen und zurück" text="Einmal aus iCloud oder Google holen, später Neues nachholen oder alles zurückschicken. In iCloud und Google wird nie etwas gelöscht.">
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('icloud')}>Aus iCloud umziehen</button>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('carddav')}>Von einem CardDAV-Server umziehen</button>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={() => quelleDialog('google')}>Aus Google umziehen</button>
-          {qs.map((q) => <button key={q.id} type="button" className="nn-btn nn-btn-ghost" onClick={() => zurueckDialog(q.id)}>Zurück nach {QN[q.art]}</button>)}
-        </div>
-        <Link to="/erste-schritte" className="nn-btn-quiet w-fit text-[13px]">Erste Schritte ansehen</Link>
-      </Card>
-    </div>
+    </>
   )
 }
 
@@ -265,11 +304,13 @@ export function MoveArea() {
 
 export function GoogleArea() {
   return (
-    <Card icon={Cloud} title="Google Kontakte" text="Für „Aus Google“ braucht der Server ein eigenes Projekt in der Google Cloud. Ohne das bleibt der Weg über eine vCard-Datei.">
-      <label className="block text-sm"><span className="font-medium text-mist-100">Client-ID</span><input className="nn-field mt-1 font-mono" defaultValue="1234567890-abc.apps.googleusercontent.example" /></label>
-      <label className="block text-sm"><span className="font-medium text-mist-100">Client-Geheimnis</span><input className="nn-field mt-1" type="password" defaultValue="geheim" /></label>
-      <p className="text-xs text-mist-500">Weiterleitungsadresse für Google: <span className="font-mono">https://folk.hollis.example/api/google/callback</span></p>
-      <button type="button" className="nn-btn nn-btn-accent w-fit" onClick={() => notiz('Attrappe: gesichert.')}>Sichern</button>
+    <Card id="google" icon={Cloud} title="Google Kontakte" subtitle="Für „Aus Google“ braucht der Server ein eigenes Projekt in der Google Cloud. Ohne das bleibt der Weg über eine vCard-Datei.">
+      <Field label="Client-ID" mono defaultValue="1234567890-abc.apps.googleusercontent.example" />
+      <Field label="Client-Geheimnis" type="password" defaultValue="geheim" />
+      <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Weiterleitungsadresse für Google: <span className="font-mono">https://folk.hollis.example/api/google/callback</span></p>
+      <div>
+        <Button kind="primary" icon="Check" onClick={() => notiz('Attrappe: gesichert.')}>Sichern</Button>
+      </div>
     </Card>
   )
 }

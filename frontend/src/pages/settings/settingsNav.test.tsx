@@ -1,0 +1,205 @@
+// @vitest-environment jsdom
+/**
+ * The settings in areas (plan "Einstellungen", the frame of the ui kit): the navigation with "Mein Konto" (nexfolk's
+ * own areas between Appearance and Notifications), "Server" and "Über nexfolk" set apart, each area at its own address,
+ * the addresses of before leading to their area ("Erinnerungen" is "Benachrichtigungen", E1), a member sent from a
+ * server area to the profile, and every card in its area, in the plan's order. Titles and lines of the shared areas
+ * are the kit's words; nexfolk's own keep theirs.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+
+// nexfolk's cards dock onto the frame as in `main.tsx` (Connections: nextime, nexmail).
+import '../../folk/register'
+import i18n from '../../i18n'
+import { AuthProvider } from '../../state/auth'
+import { areaText, NEXUI_TEXTS } from '../../vendor/nexui'
+import { resolveArea } from './areas'
+
+const KIT = NEXUI_TEXTS.en
+const title = (slug: string) => areaText(KIT, slug, { app: 'nexfolk', things: 'contacts' })!.title
+
+let role: 'member' | 'operator' = 'operator'
+let root: Root
+let box: HTMLDivElement
+
+const ME = {
+  id: 1, name: 'tester', display_name: 'Tester', email: 'tester@example.com', email_confirmed: true, sign_in: 'password', language: '',
+  two_factor: false, two_factor_recovery_left: 0, version: '0.1.0', whats_new_seen: '0.1.0', theme: 'system',
+}
+const KEYS = { app: 'nexfolk', api: true, mcp: null, programs: false, api_path: '/api/v1', mcp_path: null, keys_wait: false, warn_days: 7, kinds: [{ id: 'api', prefix: 'nf_api_', creatable: true, editable: true, rights: ['read'], default_right: 'read', options: [], areas: null, areas_required: false, expiry_days: [30, 90, 365, null], default_days: 90, max: 20, count: 0 }], keys: [], address: 'https://folk.example.com' }
+const SIGN_IN = { password_login: true, factor_required: false, passkeys_allowed: true, password_may_go_off: false, factor_may_go_on: false, second_factor_off: false, public_url: '', operator_has_password: true }
+
+function answer(path: string): unknown {
+  const url = path.split('?')[0]
+  const answers: Record<string, unknown> = {
+    '/api/setup': { needs_setup: false, signed_in: true, code_required: true, version: '0.1.0', min_password: 12 },
+    '/api/auth/me': { ...ME, role },
+    '/api/folk/reminders': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false }, feed: { on: false, age: false, url: '' }, mail: true },
+    '/api/devices': { devices: [], https: true, address: 'https://folk.example.com/dav/', user: 'tester', minutes: 30 },
+    '/api/connections/keys': KEYS,
+    '/api/connections/interfaces': { api: true },
+    '/api/connections/admin/keys': { keys: [] },
+    '/api/server/sign-in': SIGN_IN,
+    '/api/server/sign-in/readiness': { state: 'warn', open: 1, points: [] },
+    '/api/server/mail': { host: '', port: 587, security: 'starttls', user: '', password_set: false, sender: '', sender_name: '', sender_name_default: 'nexfolk', last_ok_at: null, last_error: '', last_error_at: null, waiting: 0 },
+    '/api/oidc/authentik/address': { public_url: '', seen: 'http://localhost:3000', forwarded_proto: '', forwarded_host: '', proxy_ignored: false, callback_path: '/api/oidc/authentik/callback', redirect_uri: '', registered_redirect_uri: '', stale: false },
+    '/api/server/storage': { app: 'nexfolk', used: 1000, parts: [], complete: true, total: 1e12, disk_used: 1e11, free: 9e11, nearly_full: false, where: {}, network: [] },
+    '/api/server/storage/backups': { schedule: { every: 'daily', time: '03:00', keep: 7 }, zone: 'UTC', last: null, count: 0, kept: 0, failure: null, running: false, restore_failure: null, restored: null, restore: 'restart', download_password: false, backups: [] },
+    '/api/about': { version: '0.1.0', license: 'AGPL-3.0', repo_url: 'https://example.com/nexfolk', releases_url: 'https://example.com/nexfolk/releases', project_url: '' },
+    '/api/about/updates': { update_check: true, checked: false, latest: null, newer: false, checked_at: null, release_url: null },
+    '/api/logs/level': { mode: 'normal', until: null, fixed_by_env: false, variable: 'NEXFOLK_LOG_LEVEL', modes: ['quiet', 'normal', 'detailed', 'trace'], durations: [30, 60, 120, 480] },
+  }
+  return answers[url]
+}
+
+beforeEach(async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  role = 'operator'
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      const found = answer(String(input)) ?? []
+      return new Response(JSON.stringify(found), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }),
+  )
+  box = document.createElement('div')
+  document.body.append(box)
+  root = createRoot(box)
+  await i18n.changeLanguage('en')
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  box.remove()
+  vi.unstubAllGlobals()
+})
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) await act(async () => await Promise.resolve())
+}
+
+function Where() {
+  const location = useLocation()
+  return <output data-testid="where">{location.pathname + location.search}</output>
+}
+
+async function open(at: string): Promise<void> {
+  const { FormerAboutAddress, SettingsPage } = await import('../SettingsPage')
+  await act(async () =>
+    root.render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={[at]}>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/:tab" element={<SettingsPage />} />
+            <Route path="/about" element={<FormerAboutAddress />} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </AuthProvider>,
+    ),
+  )
+  await settle()
+}
+
+const where = () => box.querySelector('[data-testid="where"]')!.textContent
+const $ = (testId: string) => box.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
+const current = () => [...box.querySelectorAll('[data-testid="settings-nav"] [aria-current="page"]')].map((entry) => entry.getAttribute('data-testid'))
+const heading = () => box.querySelector('h1')!.textContent
+const links = () => [...box.querySelectorAll<HTMLAnchorElement>('[data-testid="settings-nav"] a[data-testid^="settings-nav-"]')].map((link) => link.getAttribute('href'))
+
+const ACCOUNT = ['profile', 'security', 'appearance', 'books', 'shares', 'devices', 'move', 'notifications', 'connections']
+const SERVER = ['general', 'sign-in', 'mail', 'storage', 'google', 'accounts', 'log']
+
+describe('the addresses of the settings', () => {
+  it('the addresses of before lead to their area, "reminders" to Notifications, an unknown one to the start', () => {
+    expect(resolveArea('server', 'operator', '')).toEqual({ redirect: '/settings/general' })
+    expect(resolveArea('account', 'member', '')).toEqual({ redirect: '/settings/profile' })
+    expect(resolveArea('reminders', 'member', '')).toEqual({ redirect: '/settings/notifications' })
+    expect(resolveArea('reminders', 'operator', '?from=mail')).toEqual({ redirect: '/settings/notifications?from=mail' })
+    for (const kept of [...ACCOUNT, ...SERVER]) expect(resolveArea(kept, 'operator', '')).toEqual({ area: kept })
+    for (const kept of ACCOUNT) expect(resolveArea(kept, 'member', '')).toEqual({ area: kept })
+    expect(resolveArea(undefined, 'member', '')).toEqual({ area: 'profile' })
+    expect(resolveArea('nothing-here', 'operator', '')).toEqual({ redirect: '/settings' })
+  })
+
+  it('a member asking for a server area or the old server address lands on the profile', () => {
+    for (const slug of [...SERVER, 'server']) expect(resolveArea(slug, 'member', '')).toEqual({ redirect: '/settings' })
+  })
+
+  it('the answer of a provider after linking goes to Security, with its message', () => {
+    expect(resolveArea(undefined, 'member', '?linked=sso')).toEqual({ redirect: '/settings/security?linked=sso' })
+  })
+
+  it('/settings/reminders of before opens Notifications, with the address replaced', async () => {
+    await open('/settings/reminders')
+    expect(where()).toBe('/settings/notifications')
+    expect(heading()).toBe(title('notifications'))
+    expect(current()).toEqual(['settings-nav-notifications'])
+  })
+
+  it('the old address /about leads to the area', async () => {
+    await open('/about')
+    expect(where()).toBe('/settings/about')
+    expect(current()).toEqual(['settings-nav-about'])
+  })
+})
+
+describe('the navigation of the settings', () => {
+  it('the operator sees both groups in the plan\'s order, nexfolk\'s own areas with their own titles', async () => {
+    await open('/settings/sign-in')
+    expect(links()).toEqual([...ACCOUNT, ...SERVER, 'about'].map((slug) => `/settings/${slug}`))
+    expect(current()).toEqual(['settings-nav-sign-in'])
+    expect($('settings-nav-books')!.textContent).toBe(i18n.t('settings.areas.books.title'))
+    expect($('settings-nav-google')!.textContent).toBe(i18n.t('settings.areas.google.title'))
+    expect($('settings-nav-notifications')!.textContent).toBe(title('notifications'))
+  })
+
+  it('a member sees "Mein Konto" and "Über nexfolk" only', async () => {
+    role = 'member'
+    await open('/settings')
+    expect(links()).toEqual([...ACCOUNT, 'about'].map((slug) => `/settings/${slug}`))
+    expect(box.querySelector('[data-group="server"]')).toBeNull()
+  })
+})
+
+describe('every card in its area', () => {
+  const cards = () => [...box.querySelectorAll('section[data-card]')].map((card) => card.getAttribute('data-card'))
+
+  it.each([
+    ['profile', ['profile', 'sign-out']],
+    ['appearance', ['appearance']],
+    ['books', ['books', 'new-contacts', 'sources']],
+    ['shares', ['shared-by-me', 'shared-with-me']],
+    ['devices', ['carddav-devices', 'carddav-manual', 'carddav-hints']],
+    ['move', ['save-vcard', 'load-vcard', 'move-sources']],
+    ['notifications', ['notify-ways', 'birthdays', 'reminders-how']],
+    ['connections', ['nextime', 'nexmail', 'nex-apps-later', 'api-keys']],
+    ['general', ['interfaces', 'languages']],
+    ['security', ['security']],
+    ['sign-in', ['sign-in-ready', 'sign-in', 'sign-in-providers', 'sign-in-authentik']],
+    ['accounts', ['accounts', 'accounts-what-you-see', 'all-api-keys']],
+    ['mail', ['mail']],
+    ['storage', ['storage', 'backups']],
+    ['google', ['google']],
+    ['log', ['log']],
+    ['about', ['about', 'about-updates', 'about-built-with']],
+  ])('%s shows its cards and no others', async (slug, ids) => {
+    await open(`/settings/${slug}`)
+    expect(cards()).toEqual(ids)
+  })
+
+  it('the heading and line of a shared area are the kit\'s', async () => {
+    await open('/settings/connections')
+    expect(heading()).toBe(title('connections'))
+    expect($('settings-area-connections')!.textContent).toContain(areaText(KIT, 'connections', { app: 'nexfolk', things: 'contacts' })!.text)
+  })
+
+  it('an own area keeps nexfolk\'s heading and line', async () => {
+    await open('/settings/devices')
+    expect(heading()).toBe(i18n.t('settings.areas.devices.title'))
+    expect($('settings-area-devices')!.textContent).toContain(i18n.t('settings.areas.devices.text'))
+  })
+})

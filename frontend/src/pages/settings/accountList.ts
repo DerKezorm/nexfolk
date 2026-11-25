@@ -1,22 +1,19 @@
-/** nexfolk's side of the operator's account list of the shared account module (konten 0.3.9): what its server can do,
+/** nexfolk's side of the operator's account list of the shared account module (konten 0.3.9, 1.1.0): what its server can do,
  * its own act at its fixed place, and its rows as the module knows them. */
 import type { AccountRow } from '../../api/client'
 import { avatarUrl } from '../../lib/avatar'
-import type { AccountCaps, ListedAccount, OwnAction } from '../../vendor/nexkonten/konten'
+import { capsOf, type AccountCaps, type ListedAccount, type OwnAction } from '../../vendor/nexkonten/konten'
 
-/** What nexfolk's server can do for the operator (konten 0.3.9, `ACCOUNT_CAPS`): everything of the module. */
-export const APP_CAPS: AccountCaps = {
+/** What nexfolk's server can do for the operator: its own switches of before and, since konten 1.1.0, the standard ones
+ * of every app and its features (`capsOf`: no storage limit, no AI, no Immich in nexfolk). */
+export const APP_CAPS: AccountCaps = capsOf('nexfolk', {
   rename: true,
-  roles: true,
   emailRemove: true,
   resetLink: true,
   factorReset: true,
   signOut: true,
   unlink: true,
-  blocking: true,
-  remove: true,
-  restore: true,
-}
+})
 
 /** nexfolk's own acts in the dialog "Manage": none. The storage limit of the frame of nexnotes is gone (decided
  * 25.11.2026); the route answers one version longer. */

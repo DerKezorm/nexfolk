@@ -92,7 +92,6 @@ const APP_BUTTON_WORDS: Partial<Record<keyof typeof BUTTONS, string>> = {
   setupSubmit: 'setup.submit',
   inviteSubmit: 'auth.invite.submit',
   resetSubmit: 'auth.reset.submit',
-  signOut: 'me.signOut.button',
 }
 
 /** An account with a password, as the server gives it (`/api/auth/me`). */
@@ -188,7 +187,13 @@ function leaves(tree: Tree, prefix = ''): [string, string][] {
 }
 
 // Every value a text of the module asks for (since 0.3.10 also name, day and providers, the words of 0.3.9).
-const values = { username: 'kim', email: 'kim@example.com', provider: 'Pocket ID', name: 'Kim', day: '25.11.2026', providers: 'Pocket ID, Entra' }
+// TODO konten 1.1.0: the template fills none of the values the texts of 1.1.0 ask for (`things`, `used`, `limit`,
+// `address`, `networks`, `proxies`, `proxy`, `variable`; fragen nexfolk, Modulfehler).
+const values = {
+  username: 'kim', email: 'kim@example.com', provider: 'Pocket ID', name: 'Kim', day: '25.11.2026', providers: 'Pocket ID, Entra',
+  things: 'Kontakte', used: '2 GB', limit: '5 GB', address: 'https://folk.example.com', networks: '10.0.0.0/8',
+  proxies: '10.0.0.2', proxy: '10.0.0.2', variable: 'NEXFOLK_TRUSTED_PROXIES',
+}
 const fill: Record<string, string | number> = { ...kontenVariables(APP_NAME), ...values }
 /** Plural keys (``days_one``, ``recoveryLeft_other``) are asked by their base with a count that picks them. */
 const PLURAL = /_(one|other)$/

@@ -10,7 +10,7 @@
  * card under the list (expired ones stay until withdrawn), under it nexfolk's card with what the operator sees.
  * `?invite` in the address opens "Invite a person" at once.
  */
-import { KeyRound, Mail, Users } from 'lucide-react'
+import { Mail, Users } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -53,8 +53,10 @@ import {
   type ListedInvite,
 } from '../../vendor/nexkonten/konten'
 import { Avatar, Badge, Button, ButtonGroup, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
+import { WhatYouSeeCard } from '../../vendor/nexkonten/AccountCards'
 import { APP_CAPS, listedOf } from './accountList'
-import { Feedback, useAction } from './ui'
+import { useAction } from './actions'
+import { Outcome } from './Outcome'
 
 /** The badges of a row or an invitation, in the kit's look; a day in the app's way of writing it. */
 function Badges({ shown }: { shown: BadgeShown[] }) {
@@ -100,7 +102,7 @@ export function AccountsTab() {
   const open = managing === null ? null : ordered.find((row) => row.id === managing) ?? null
 
   return (
-    <div className="space-y-5">
+    <>
       <Card id="accounts" icon={Users} title={t(ACCOUNT_LIST.title)} subtitle={t(ACCOUNT_LIST.subtitle, { count: accountCount(listed) })} testId="account-list">
         <div>
           <AccountButton name="account.invite" testId="invite-open" onClick={() => setInviting(true)} />
@@ -122,7 +124,7 @@ export function AccountsTab() {
             />
           ))}
         </Rows>
-        <Feedback problem={action.problem} done={action.done} />
+        <Outcome problem={action.problem} done={action.done} />
       </Card>
 
       {invites.length > 0 && (
@@ -146,12 +148,8 @@ export function AccountsTab() {
         </Card>
       )}
 
-      {/* nexfolk's own card under the module's: what the operator sees and never sees. */}
-      <Card id="accounts-privacy-card" icon={KeyRound} title={t('accounts.privacyTitle')} testId="accounts-privacy-card">
-        <p className="m-0 text-sm text-[var(--nexui-text-muted)]" data-testid="accounts-privacy">
-          {t('accounts.privacy')}
-        </p>
-      </Card>
+      {/* "Was du siehst" of the shared account module (konten 1.1.0), with nexfolk's sentence. */}
+      <WhatYouSeeCard t={t} text={t('accounts.privacy')} />
 
       {open && (
         <ManageDialog
@@ -197,7 +195,7 @@ export function AccountsTab() {
           }
         />
       )}
-    </div>
+    </>
   )
 }
 
@@ -289,7 +287,7 @@ function ManageDialog({ row, listed, operatorHasPassword, mailServer, onClose, o
               )}
             </ButtonGroup>
           ))}
-          <Feedback problem={action.problem} done={action.done} />
+          <Outcome problem={action.problem} done={action.done} />
         </div>
       </Dialog>
       {pending && (
@@ -394,7 +392,7 @@ function ConfirmAct({ row, name, pending, operatorHasPassword, onCancel, onDone 
       {asksPassword && operatorHasPassword && (
         <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
       )}
-      <Feedback problem={action.problem} />
+      <Outcome problem={action.problem} />
     </ConfirmDialog>
   )
 }
@@ -436,7 +434,7 @@ function NameDialog({ row, field, operatorHasPassword, onClose, onSaved }: {
         />
         <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t(confirmLine(operatorHasPassword))}</p>
         {operatorHasPassword && <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
-        <Feedback problem={action.problem} />
+        <Outcome problem={action.problem} />
         <div className="flex flex-wrap justify-end gap-2">
           <AccountButton name="cancel" onClick={onClose}>
             {t('common.cancel')}
@@ -522,7 +520,7 @@ function ResetLinkDialog({ row, name, mailServer, operatorHasPassword, onClose }
           />
           <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t(confirmLine(operatorHasPassword))}</p>
           {operatorHasPassword && <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
-          <Feedback problem={action.problem} />
+          <Outcome problem={action.problem} />
           <div className="flex flex-wrap justify-end gap-2">
             <AccountButton name="cancel" onClick={onClose}>
               {t('common.cancel')}
@@ -596,7 +594,7 @@ function InviteDialog({ onClose, onMade }: { onClose: () => void; onMade: () => 
             />
           )}
           {fields.includes('sendMail') && <CheckboxRow label={t(INVITE_DIALOG.sendMail)} checked={send} onChange={setSend} />}
-          <Feedback problem={action.problem} />
+          <Outcome problem={action.problem} />
           <div className="flex flex-wrap justify-end gap-2">
             <AccountButton name="cancel" onClick={onClose}>
               {t('common.cancel')}
