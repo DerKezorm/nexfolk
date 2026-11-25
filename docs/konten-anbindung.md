@@ -14,6 +14,68 @@ eingerichtete Gerät ausgesperrt.
 
 ## 0. Stand
 
+### Durchgang „Einstellungen“ (25./26.11.2026)
+
+Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig
+`einst-desktop`. Aus `bauplaene-stand` (Zweig `konten`) je mit `tools/sync.py copy`, `check` grün: **`ui` 1.1.0,
+`konten` 1.1.0, `oidc` 1.2.0, `post` 1.1.0, `log` 1.0.0, `schluessel` 1.0.0**; **`sicherung` 1.0.1** aus
+`bauplaene-einst` (`b874a2c`). App-Fassung unverändert 0.1.0.
+
+| Bereich | woher jetzt | was gewandert ist (alt → neu) |
+|---|---|---|
+| Gerüst | `SettingsLayout`, `SettingsNav`, `SettingsPage` (ui) in `pages/SettingsPage.tsx`; Titel und Zeilen der gemeinsamen Bereiche aus `areaText`, eigene aus `settings.areas.<slug>` | eigene `SettingsNav`/`SettingsJump` und `pages/settings/ui.tsx` weg; Reihenfolge Mein Konto: Profil, Sicherheit, Darstellung, Adressbücher und Konten, Freigaben, Auf iPhone und Co, Mitnehmen und umziehen, Benachrichtigungen, Verbindungen; Server: Allgemein, Anmeldung, Mail, Speicher und Sicherung, Google einrichten, Konten, Log; Über nexfolk abgesetzt. Alte Pfade: `/settings/account`, `/settings/server`, **`/settings/reminders` → `/settings/notifications`**, `/about` |
+| Profil | `PAGES.profile` (konten) in `AccountTab.tsx`, dazu `UnconfirmedEmailBox` (wo `showUnconfirmed`) und `SignOutCard` mit „Kontakten“ | eigene Abmelden-Karte → Modulkarte (Rückfrage bei wartenden Änderungen bleibt, `waitingChanges`) |
+| Sicherheit | `PAGES.security` (konten) | unverändert |
+| Darstellung | `AppearanceArea.tsx`: nur `AppearanceCard` (konten) | Karte „Aussehen“ mit Hell/Dunkel/System **am Konto** (`accounts.theme`, `PUT /api/me/theme`); beim ersten Laden übernimmt der Server einmal den Wert des Browsers (`POST /api/me/theme/adopt`, `lib/theme.takeAccountTheme`); Untertitel aus dem Bausatz ohne „wie Namen erscheinen“ |
+| Adressbücher, Freigaben, Auf iPhone und Co, Mitnehmen | `folk/settings.tsx`, `folk/geraete.tsx`: nur `Card`, `Row`, `Button` (Art, Größe, Symbol), `CheckboxRow`, `SelectField`, `CopyRow`, `Notice` | Inhalte gleich; HTTPS-Hinweis als `Notice` in der Karte „Geräte“; Fenster „Gerät hinzufügen“ aus dem Bausatz; übrige Fenster (`folk/dialogs.tsx`) noch im eigenen Aussehen (Frage 6) |
+| Benachrichtigungen | `NotificationsArea` (`folk/settings.tsx`): `NotifyWays` mit dem Weg Mail, dann „Geburtstage“, „Wie“ | Bereich „Erinnerungen“ umbenannt (E1); Geburtstagsmail über `app_letters` (Rahmen und Logo des Moduls, Sprache des Kontos, Schlüssel `birthdays:<konto>:<tag>`, Fuß „unter Einstellungen, Benachrichtigungen“); `reminders_sent` bleibt |
+| Verbindungen | `ConnectionsTab.tsx`: `CONNECTION_SECTIONS` (nextime-Abo, nexmail-Gerätepasswort, die Runde, die kommt), dann `ApiKeysCard` (schluessel) | keine iPhone-App (keine Karte „Geräte“), nicht installierbar, kein MCP: keine Karten „Auf diesem Gerät installieren“, „KI-Werkzeuge (MCP)“ (E27, E28); Platzhalter „Verbindungen leer“ weg |
+| Allgemein | `InterfacesCard` (schluessel), `LanguagesCard` (`GeneralCards.tsx`: `Chip`, `Field action`) | „Grenzen“, „Funktionen für alle Konten“, Proxy-Hinweis fallen weg (Frage 3; Proxy jetzt in „Bereit fürs Internet?“); Werte bleiben in `/api/settings` |
+| Anmeldung | `SignInArea.tsx`: `SignInPage` (konten) mit `SignInProviders` (oidc 1.2.0); Wege `GET/PUT /api/server/sign-in`, `GET /api/server/sign-in/readiness` (`routers/server_signin.py`) | eigene `SignInCards.tsx` weg; `PUT /api/settings` mit `password_login`/`two_factor_required`/`passkeys_allowed` geht durch dieselben Regeln (`current_password` beim Abschalten des Faktors) |
+| Mail | `MailArea.tsx`: `MailCard` (post) über `/api/server/mail` (`routers/server_mail.py`), Satz nennt alle Mails nexfolks | alte Karte weg; `/api/settings` (`smtp_*`) und `/api/settings/mail-test` bleiben (Testmail des Moduls, alte Kennungen `mail_off`/`mail_failed`) |
+| Speicher und Sicherung | `StorageArea.tsx` (sicherung) über `/api/server/storage`; Haken `services/backup_hooks.py` (Format unverändert: `nexfolk-backup.json`, `database/nexfolk.db`, `attachments/`, `secret.key`; Kontakte unter `notes`, `books`) | eigene `BackupsCard` weg; neu Uhrzeit (`backup_time`, 03:00) und „Jeden Monat“; alte Wege `/api/backups/*` mit `x-nexfolk-password` (`legacy_router`, alte Formen); `archives.tidy_at_start()` nach `configure` |
+| Google einrichten | `GoogleArea` (`folk/settings.tsx`) aus dem Bausatz | weiter Attrappe (kein Server) |
+| Konten | `AccountsTab.tsx` mit `capsOf('nexfolk', …)`, `WhatYouSeeCard` (Satz für Kontakte), `AllKeysCard` (schluessel) | eigene Karte „Was du siehst“ → Modulkarte; Kontofunktionen über `manage` (Routen gleich) |
+| Log | `LogCard` (log) über `/api/logs`; `services/logs.py` = `configure` + `from app.vendor.nexlog import *` | Format, Datei, `log_mode`/`log_mode_until` unverändert; geschwärzt jetzt auch `nf_api_`, `nf_mcp_`, `nf_deck_`, `nfd_`, `/birthdays/<token>`, `/device-setup/<code>` |
+| Über | `AboutPage` (ui) in `AboutArea.tsx`, Logo `/logo.svg` | eigene Seite → Karten `about`, `about-updates`, `about-built-with`; kein `whatsNew` (nexfolk hat noch keine Liste, Frage 7) |
+
+**Server:**
+
+- `konten` 1.1.0: `KontenStore` mit `ManageStore`, `ThemeStore`, `SignInStore` (`active_operators`, `set_operator`,
+  `set_blocked`, `set_deleted`, `shut_out` = Gerätezeichen neu und API-Schlüssel weg, `purge_account` mit reserviertem
+  Namen, `set_theme`, `sign_in_settings`); `Account` mit `blocked_at`, `deleted_at`, `theme`. Keine Speichergrenze,
+  keine Rechte (`config.FEATURES`). Neue Spalte **`accounts.theme`** (leer); beim Start, der sie anlegt, gelten alle
+  zählenden Adressen als bewiesen (E23, `konten_wanderung.run(added=…)`). Neue Wege `PUT /api/me/theme`,
+  `POST /api/me/theme/adopt`, `POST /api/me/email/prove`; `/api/auth/me` sagt `theme`, `mail_server`.
+- `post` 1.1.0: `mail_outbox.key` (eindeutig, nur ergänzend), Brief als `letter_data` (alte Zeilen von 1.0.0 lesen
+  weiter, Test), `waiting`, `on_commit`, `recipient`; `outbox_runner` = `run_due` (aus, solange `disable_background`).
+  Einladung, „Passwort vergessen?“ über `outbox.deliver_now`; `services/mailer.py` hält nur noch die Sprache der Mail
+  (kein Versand mehr).
+- `schluessel` 1.0.0: `services/schluessel_store.py` über `api_tokens` (`kind = 'api'`), Art `api` mit Vorsilbe
+  `nf_api_`, nur `read`, keine Bereiche, Schalter `api` (`api_enabled`, an); Wege `/api/connections/…` (nur Browser,
+  in `DEVICE_REFUSED_PREFIXES`), `GET /api/v1/me` über `nexschluessel.authenticate` (Frage 2). Schlüssel ruhen, solange
+  der zweite Faktor fehlt (`totp.factor_missing`).
+- ruff: die Ordner der Module (`vendor/nex*`, `tests/nex*`) sind ausgenommen, sie werden im Modul geprüft.
+
+**Umwege, bis die Module sie selbst können:** `frontend/src/nexkonten.test.ts` und `nexpost.test.ts` füllen die
+Platzhalter der Texte von 1.1.0 selbst (`TODO konten 1.1.0`, `TODO post 1.1.0`, Frage 5). Die Umwege für sicherung
+1.0.0 (`zlib.error`, leere Archive) sind mit 1.0.1 wieder weg.
+
+**Tests neu:** `pages/settings/settingsNav.test.tsx` (Umleitung `reminders` → `notifications` mit Mutationsprobe,
+Reihenfolge der Navigation, Karten je Bereich), `tests/test_settings_pass.py` (Theme, Prüflink, Anmeldung mit den
+Regeln des Moduls auf neuem und altem Weg, „Bereit fürs Internet?“, Mail), `tests/test_birthdays.py` (Brief des Moduls
+einmal am Tag mit Mutationsprobe, alte Outbox-Zeile geht raus), Adapter `nexlog_adapter.py` (Mutationsprobe auf
+`device-setup`), `nexsicherung_adapter.py`, `nexschluessel_adapter.py`, Ergänzungen in `nexkonten_adapter.py`
+(`age_deletion`, `provider_active`, `readiness`) und `nexpost_adapter.py` (`account`, `client`). Einen Block
+`AFTER_THE_CHANGE` hat nexfolk nicht (kein Bestandstest dieser Form).
+
+**Läufe** (`einst-werkzeug/reihe.sh nexfolk`): Ausgang (`basis`) pytest 713 grün, 3 übersprungen, vitest 61 in 8
+Dateien. Zwischenlauf nach dem Umbau: ruff sauber, pytest 815 grün, 4 übersprungen (neu: der Bereichstest der
+Schlüssel, nexfolk hat keine Bereiche), lint und `tsc -b` sauber, vitest 165 grün in 16 Dateien, build sauber.
+Playwright: nexfolk hat keine Reihe.
+
+### Vor dem Durchgang „Einstellungen“
+
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig
 `konten`, `3c55402`), kopiert mit `tools/sync.py copy`, `check` grün: `konten` 1.0.0, `oidc` 1.1.2, `post` 1.0.0, `ui`
 1.0.0 (zuerst 0.3.9 aus dem festen Abzug `bauplaene-0.3.9`, dann 0.3.10, dann 1.0.0). Mit 1.0.0 dazu: die Mail „Neue
