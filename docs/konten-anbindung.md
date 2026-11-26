@@ -116,6 +116,27 @@ ruhen wie bisher. Test `test_api_keys_rest_while_the_account_is_out_and_go_only_
 entsperren 200, löschen 401, zurückholen 200, endgültig weg), Mutationsprobe auf `shut_out` rot. Vorher verlor ein
 gesperrtes Konto seine Schlüssel für immer.
 
+#### Nachgezogen auf `bauplaene-stand` a374e3c und Verweise (E39, 26.11.2026)
+
+post, log und konten neu kopiert, alle sieben `check` ok; in `nexkonten.cards.test.tsx` der neue Test „Gespeichert.“
+erst nach echtem Speichern übernommen. Kein App-Test erreichte einen echten Mailserver (nexfolk setzt seinen Fänger
+über `nexpost.use_smtp`), kein Test erwartete „Bearer ……“. Keine Umwege.
+
+Verweise (alt → neu):
+
+| Wo | alt | neu |
+|---|---|---|
+| Auf iPhone und Co, HTTPS-Hinweis | „Einstellungen, Anmeldung: öffentliche Adresse“ | „Einstellungen › Anmeldung, „Öffentliche Adresse““ |
+| Fenster Teilen | „Unter Einstellungen, Konten …“ | „Unter Einstellungen › Konten …“ |
+| Benachrichtigungen › Geburtstage | „(Verbindungen, nextime)“ | „(Einstellungen › Verbindungen, Karte „nextime“)“ |
+| Verbindungen › nextime | „Kalender hinzufügen › Abonnieren“ | „Kalender hinzufügen › Abo-Link“ (nextimes Weg heute) |
+| Verbindungen › nexmail | „in nexmail unter Kontakte ein CardDAV-Adressbuch verbinden“ | „in nexmail unter Kontakte › Adressbuch verbinden „Andere CardDAV-Adresse“ wählen, mit einem Gerätepasswort aus „Auf iPhone und Co““ |
+| Geburtstagsmail, Fuß | „Einstellungen, Benachrichtigungen“ / „Settings, Notifications“ | „Einstellungen › Benachrichtigungen“ / „Settings › Notifications“ |
+| Fehler `public_url_missing` | „unter Einstellungen“ / „under Settings“ | „unter Einstellungen › Anmeldung“ / „under Settings › Sign-in“ |
+
+Die Karte „nextasks, nexpaper, nexdiary“ nennt keinen Ort in diesen Apps (die Runde kommt erst); unverändert. Test:
+`settingsNav.test.tsx` „the references to other apps and places“ (Mutationsprobe rot). README nennt keine Orte.
+
 ### Vor dem Durchgang „Einstellungen“
 
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig
