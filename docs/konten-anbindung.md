@@ -207,6 +207,11 @@ Schnittstelle ihre Namen von vorher (`list_locales_api_locales_get`, `read_local
 stellt die Beschreibung für den Vertragstest dort bereit. Mutationsprobe (eine operationId geändert) rot. Die
 Kartenvorlage leitet den Satz der eingebauten Sprachen aus `BUILT_IN` ab.
 
+Nachtrag e18169e (sprachen neu kopiert, `check` ok): `main.lifespan` ruft nach dem Anlegen des Sprachordners
+`locales.configure()` und `locales.tidy_at_start()` (Reste eines abgebrochenen Hochladens gehen), bevor die Sprachen
+gelistet werden; `restart()` im Adapter startet die App ganz (`with TestClient(app)`). Mutationsprobe (Aufruf
+entfernt) macht `test_nexsprachen_tidy.py` rot.
+
 schluessel aus 4f3e75e neu kopiert (`check` ok): „Neuer MCP-Schlüssel“ ist `md` secondary Plus; die Testvorlage
 `nexschluessel.test.tsx` von Hand nachgezogen (Kopfzeile bleibt 1.0.0).
 

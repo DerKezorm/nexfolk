@@ -68,6 +68,16 @@ class Adapter(StandardAdapter):
         locales.configure()
         shutil.rmtree(self._folder, ignore_errors=True)
 
+    def restart(self) -> None:
+        """nexfolk's start on the same folder, the whole of it (``main.lifespan``: ``configure``, then
+        ``tidy_at_start``, as in production)."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+
+        with TestClient(app):
+            pass
+
     def _describe(self) -> Any:
         """What FastAPI serves at ``openapi_url`` with the docs on (``JSONResponse(app.openapi())``); None when the
         app serves it already."""

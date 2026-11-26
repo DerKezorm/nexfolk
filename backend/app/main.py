@@ -146,6 +146,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     for directory in (settings.locales_dir, backups.media_root()):
         if directory is not None:
             directory.mkdir(parents=True, exist_ok=True)
+    # The shared language module on this folder (a test may have moved it since the import); what a stopped upload
+    # left goes before anything lists the languages.
+    locales.configure()
+    locales.tidy_at_start()
     added = locales.available()
     if added:
         logger.info("Languages added by the operator: %s", ", ".join(locale.code for locale in added))
