@@ -204,26 +204,39 @@ function Geburtstagskalender() {
   )
 }
 
-/** nexfolk's own cards in Connections (plan "Einstellungen", Verbindungen 4): the birthday calendar for nextime, a
- * device password for nexmail, and what comes with the round that connects the nex apps. */
-export function ConnectionCards() {
+/** What nexfolk keeps for nextime beside the connection (V1 8a, V23): the birthday calendar's secret address, for
+ * nextime by hand and for every phone. In the card "nextime" of the module verbinden, open while connected and under
+ * "Von Hand verbinden" before. */
+export function NextimeFeedPart() {
+  return (
+    <div className="flex flex-col gap-3" data-testid="nextime-feed">
+      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.</p>
+      <Geburtstagskalender />
+    </div>
+  )
+}
+
+/** What nexfolk keeps for nexmail beside the connection (V1 8a, V23): a device password for CardDAV. In the card
+ * "nexmail" of the module verbinden. */
+export function NexmailCarddavPart() {
   useFolk()
   const navigate = useNavigate()
   return (
-    <>
-      <Card id="nextime-feed" icon="Plug" title="nextime" subtitle="Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.">
-        <Geburtstagskalender />
-      </Card>
-      <Card id="nexmail-carddav" icon="Plug" title="nexmail" subtitle="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse, mit einem Gerätepasswort aus Mein Konto › Auf iPhone und Co.">
-        <div>
-          <Button kind="secondary" icon="Smartphone" onClick={() => navigate('/settings/devices')} testId="nexmail-device">
-            Gerätepasswort für nexmail anlegen
-          </Button>
-        </div>
-      </Card>
-      <Card id="nex-apps-later" icon="Plug" title="nextasks, nexpaper, nexdiary" subtitle="Kontakte an Aufgaben hängen, Absender von Dokumenten verbinden, Personen im Tagebuch erwähnen: kommt mit einer eigenen Runde, wenn die nex-Apps untereinander verbunden werden." />
-    </>
+    <div className="flex flex-col gap-3" data-testid="nexmail-carddav">
+      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse, mit einem Gerätepasswort aus Mein Konto › Auf iPhone und Co.</p>
+      <div>
+        <Button kind="secondary" icon="Smartphone" onClick={() => navigate('/settings/devices')} testId="nexmail-device">
+          Gerätepasswort für nexmail anlegen
+        </Button>
+      </div>
+    </div>
   )
+}
+
+/** nexfolk's own card in Connections (plan "Einstellungen", Verbindungen 4): what is still to come with other nex apps
+ * (nextime, nexmail and nexdiary have the cards of the module verbinden; their older ways stand inside them). */
+export function ConnectionCards() {
+  return <Card id="nex-apps-later" icon="Plug" title="nextasks, nexpaper" subtitle="Kontakte an Aufgaben hängen und Absender von Dokumenten verbinden: kommt mit einer eigenen Runde, wenn die nex-Apps weiter verbunden werden." />
 }
 
 // ---- Notifications (until the plan "Einstellungen": Reminders) ---------------------------------------------------------------

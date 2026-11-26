@@ -22,6 +22,7 @@ const title = (slug: string) => areaText(KIT, slug, { app: 'nexfolk', things: 'c
 
 let role: 'member' | 'operator' = 'operator'
 let canAdd = true
+let nextimeState = 'none'
 let root: Root
 let box: HTMLDivElement
 
@@ -44,7 +45,7 @@ function answer(path: string): unknown {
     '/api/connections/mcp/admin': { programs: true, max_level: 'write', levels: ['read', 'write'], blocked_tools: [], tools: [] },
     '/api/connections/mcp/requests': [],
     '/api/connect/partners': ['nextime', 'nexmail', 'nexdiary'].map((partner) => ({
-      partner, state: 'none', address: '', address_from_operator: false, host: '', uses: [],
+      partner, state: partner === 'nextime' ? nextimeState : 'none', address: '', address_from_operator: false, host: '', uses: [],
       grants: partner === 'nexmail' ? ['contacts.read', 'contacts.write'] : ['contacts.read'],
       uses_levels: {}, grants_levels: { 'contacts.read': 'read', 'contacts.write': 'write' }, account: null, since: null,
       ok_at: null, used_at: null, stale_since: null, problem: null, areas_used: null, areas_granted: null, legacy: null,
@@ -69,6 +70,7 @@ beforeEach(async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   role = 'operator'
   canAdd = true
+  nextimeState = 'none'
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
@@ -188,7 +190,7 @@ describe('every card in its area', () => {
     ['devices', ['carddav-devices', 'carddav-manual', 'carddav-hints']],
     ['move', ['save-vcard', 'load-vcard', 'move-sources']],
     ['notifications', ['notify-ways', 'birthdays']],
-    ['connections', ['nextime', 'nexmail', 'nexdiary', 'nextime-feed', 'nexmail-carddav', 'nex-apps-later', 'api-keys', 'ai-tools']],
+    ['connections', ['nextime', 'nexmail', 'nexdiary', 'nex-apps-later', 'api-keys', 'ai-tools']],
     ['general', ['interfaces', 'nex-apps', 'languages']],
     ['security', ['security']],
     ['sign-in', ['sign-in-ready', 'sign-in', 'sign-in-providers', 'sign-in-authentik']],
@@ -267,9 +269,24 @@ describe('Notifications', () => {
 describe('the references to other apps and places (E39)', () => {
   it('Connections names the places of nextime and nexmail as they are now', async () => {
     await open('/settings/connections')
-    const nexmail = box.querySelector('[data-card="nexmail-carddav"]')!.textContent
+    // Not connected: the older way stands under "Von Hand verbinden" of the module's card nexmail (V23).
+    const card = box.querySelector('[data-card="nexmail"]')!
+    await act(async () => card.querySelector<HTMLElement>('summary, [aria-expanded]')!.click())
+    await act(async () => card.querySelector<HTMLElement>('[data-testid="connection-manual"]')!.click())
+    const nexmail = card.querySelector('[data-testid="nexmail-carddav"]')!.textContent
     expect(nexmail).toContain('Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse')
     expect(nexmail).toContain('Mein Konto › Auf iPhone und Co')
+  })
+
+  it('nextime connected: its card holds the birthday calendar openly, and no second card is called nextime (V23)', async () => {
+    nextimeState = 'connected'
+    await open('/settings/connections')
+    const card = box.querySelector('[data-card="nextime"]')!
+    await act(async () => card.querySelector<HTMLElement>('summary, [aria-expanded]')!.click())
+    expect(card.querySelector('[data-testid="nextime-feed"]')).not.toBeNull()
+    expect(card.querySelector('[data-testid="connection-manual"]')).toBeNull()
+    const titled = [...box.querySelectorAll('section[data-card], [data-card]')].filter((found) => /^nextime/.test(found.getAttribute('data-card') ?? ''))
+    expect(titled.map((found) => found.getAttribute('data-card'))).toEqual(['nextime'])
   })
 
   it('Notifications points to the card nextime under Connections', async () => {
