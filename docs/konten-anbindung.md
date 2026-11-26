@@ -240,6 +240,9 @@ in 17 Dateien, build sauber.
   grün, Mutationsprobe (`name_pattern` aus) rot.
 - sicherung aus 6edff85 (`check` ok, sonst nichts): neuer Vertragstest `test_nexsicherung_create.py` (Notiz bis 200
   Zeichen, ohne Sitzung 401, keine Sicherung entsteht) grün mit der Vorgabe `anonymous()`.
+- Galerie-Fund 1: `components/AccountButton.tsx` gibt die Größe aus `BUTTONS` weiter (`buttonSize`, wie nexnotes); die
+  sm-Knöpfe des Moduls (Verwalten, Erneut senden, Zurückziehen, Abmelden einer Sitzung, Passkey entfernen …) sind wieder
+  klein. `components/AccountButton.test.tsx` prüft jeden sm-Knopf der Tabelle, Mutationsprobe (Größe weg) rot.
 
 ### Vor dem Durchgang „Einstellungen“
 
