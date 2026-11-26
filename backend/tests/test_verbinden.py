@@ -241,8 +241,8 @@ def test_partners_find_people_in_the_contacts(client: TestClient, kim: dict[str,
 
 @pytest.mark.parametrize("partner", ["nextime", "nexdiary"])
 def test_people_give_only_id_name_and_mail_addresses(client: TestClient, kim: dict[str, Any], partner: str) -> None:
-    """V29: the lean way for participants and people: only id, name and mail addresses, only the books given; a
-    connection without a reading purpose gets 403."""
+    """V29, verbinden 0.1.3: ``people.read`` for participants and people: only id, name and mail addresses, only the
+    books given; it opens nothing more of the contacts; a connection without a reading purpose gets 403."""
     with SessionLocal() as db:
         me = db.get(Account, kim["account"].id)
         assert me is not None
@@ -250,7 +250,11 @@ def test_people_give_only_id_name_and_mail_addresses(client: TestClient, kim: di
             "given": "Cleo", "family": "Example", "note": "private", "birthday": "1990-05-06",
             "emails": [{"kind": "home", "value": "cleo@example.com"}],
             "phones": [{"kind": "mobile", "value": "+49 30 1234567"}]}})
-    token = _connection(kim["account"].id, ("contacts.read",), [kim["home"]], partner=partner)
+    token = _connection(kim["account"].id, ("people.read",), [kim["home"]], partner=partner)
+    older = _connection(kim["account"].id, ("contacts.read",), [kim["home"]],
+                        partner="nexmail")  # as a connection made before verbinden 0.1.3 (contacts.read) goes on
+    assert _get(client, "/api/v1/people?q=cleo", older).json()["people"][0]["id"] == cleo.id
+    assert _get(client, "/api/v1/contacts", token).status_code == 403
     for words in ("cleo", "CLEO@EXAMPLE"):
         answer = _get(client, f"/api/v1/people?q={words}", token).json()
         assert answer == {"people": [{"id": cleo.id, "name": "Cleo Example", "emails": ["cleo@example.com"]}],

@@ -6,8 +6,9 @@ Two kinds of callers, both with ``Authorization: Bearer``:
 - an API key of nexfolk (``nf_api_``, schluessel): it reads only and reaches every contact its account sees, so it opens
   the reading routes;
 - a connection with another nex app (``nfv_``, the module ``verbinden``): it opens what its purposes name, and only the
-  address books the account gave it. ``contacts.read``: address books and contacts; ``birthdays.read``: the birthdays
-  and anniversaries ahead; ``contacts.write``: the books it may change, adding and changing contacts.
+  address books the account gave it. ``contacts.read``: address books and contacts; ``people.read``: people with only
+  id, name and mail addresses; ``birthdays.read``: the birthdays and anniversaries ahead; ``contacts.write``: the books
+  it may change, adding and changing contacts.
 
 Every route goes through ``services/folk.py`` with the account of the key or connection, the same rules as the pages:
 a contact in a book the caller does not reach answers 404 like one that is not there. A change reaches the phones at
@@ -38,9 +39,9 @@ from .folk import FieldsIn, Id
 router = APIRouter(prefix="/api/v1", tags=["api"])
 
 CONTACTS_READ, CONTACTS_WRITE, BIRTHDAYS_READ = "contacts.read", "contacts.write", "birthdays.read"
-#: V29: the lean purpose for nextime (participants) and nexdiary (people): only id, name and mail addresses of a person.
-#: TODO verbinden 0.1.3: the catalog names the purpose then; until then its id here is a guess and no connection has it,
-#: so ``/people`` also opens with ``contacts.read``.
+#: V29 (verbinden 0.1.3): the narrow purpose for nextime (participants) and nexdiary (people): only id, name and mail
+#: addresses of a person. ``/people`` opens with ``contacts.read`` too, so a connection made before 0.1.3 goes on until
+#: it is renewed.
 PEOPLE_READ = "people.read"
 
 

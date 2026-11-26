@@ -2,7 +2,7 @@
 
 The contract tests in ``backend/tests/nexverbinden/`` connect nexfolk with a partner app the module brings
 (``verbinden_partner.ReferenceApp``) playing nextime, which reads birthdays and contacts in nexfolk (catalog V2) and
-grants nexfolk nothing. nexfolk runs as in production on the database of the test session (``tests/conftest.py``
+grants nexfolk nothing (``birthdays.read`` and ``people.read`` since verbinden 0.1.3). nexfolk runs as in production on the database of the test session (``tests/conftest.py``
 empties it before every test), at its public address ``https://folk.example.com``; ``owner`` has two address books
 with a contact each (the areas a partner may be given), ``other`` one.
 
@@ -126,13 +126,24 @@ class Adapter(StandardAdapter):
             "contacts.read": "/api/v1/contacts",
             "birthdays.read": "/api/v1/birthdays?days=366",
             "contacts.write": "/api/v1/address-books/writable",
+            "people.read": "/api/v1/people?q=friend",
         }[purpose]
+
+    def people(self, answer: Any) -> list[dict[str, Any]]:
+        return list(answer["people"])
 
     def areas_seen(self, purpose: str, answer: Any) -> set[str]:
         if purpose == "contacts.read":
             return {str(contact["book"]) for contact in answer["contacts"]}
         if purpose == "birthdays.read":
             return {str(occasion["book"]) for occasion in answer["occasions"]}
+        if purpose == "people.read":
+            # A person names no book (only id, name, mail addresses): the book of each, as nexfolk keeps it.
+            from app.db import SessionLocal
+            from app.models_folk import Contact
+
+            with SessionLocal() as db:
+                return {str(db.get(Contact, person["id"]).book_id) for person in answer["people"]}
         return {str(book["id"]) for book in answer["address_books"]}
 
     def _database(self) -> str:
