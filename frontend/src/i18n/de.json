@@ -196,6 +196,7 @@
     "areasSome": "Nur diese Adressbücher",
     "consentTitle": "Programm verbinden",
     "requestTitle": "Rückfrage eines Programms",
+    "connectTitle": "Mit einer nex-App verbinden",
     "tools": {
       "list_address_books": "Adressbücher auflisten",
       "search_contacts": "Kontakte suchen",

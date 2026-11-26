@@ -3,9 +3,10 @@
 (Server › Konten) under ``/api/connections``, browser sessions only; and the first route a key reaches,
 ``GET /api/v1/me``.
 
-A key of nexfolk reads only. What it reads besides ``/api/v1/me`` comes with stage E6 (E31); until then a program
-can check its key and who it acts for. ``GET /api/v1/docs`` describes the interface for a signed-in browser (the link
-"Beschreibung der Schnittstelle" of the cards, E39 as nexnotes).
+A key of nexfolk reads only: besides ``/api/v1/me`` the address books, contacts and birthdays of ``routers/v1.py``
+(stage E6 as far as the modules need it; the routes that change are for connections with other nex apps).
+``GET /api/v1/docs`` describes the interface for a signed-in browser (the link "Beschreibung der Schnittstelle" of the
+cards, E39 as nexnotes).
 """
 
 from __future__ import annotations
@@ -56,6 +57,10 @@ def me(request: Request, db: DbSession) -> dict[str, Any]:
 #: What the description says of each route for programs (method, path, what it answers).
 ROUTES = [
     ("GET", "/api/v1/me", "Who the key acts for: id, name, display name, and the key's right (read)."),
+    ("GET", "/api/v1/address-books", "The address books the account sees: id, name, its right, number of contacts."),
+    ("GET", "/api/v1/contacts", "Contacts by name, with their fields; ?book=<id>, ?q=<words>, ?limit=, ?offset=."),
+    ("GET", "/api/v1/contacts/{id}", "One contact with its fields, relations and anniversaries."),
+    ("GET", "/api/v1/birthdays", "Birthdays and anniversaries from today on, with the age; ?days=1 to 366 (30)."),
 ]
 
 

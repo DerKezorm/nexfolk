@@ -166,7 +166,9 @@ API_PREFIXES = (API_PREFIX, "/api/app/1/")
 #: Routes programs call without a tab and, at first, without a token: MCP (it refuses every request with an
 #: ``Origin`` itself, NOTES-20 EC-4) and a connector registering, trading its code and revoking itself (OAuth, the
 #: shared module nexmcp).
-PROGRAM_PATHS = frozenset({"/api/mcp", "/api/oauth/register", "/api/oauth/token", "/api/oauth/revoke"})
+PROGRAM_PATHS = frozenset({"/api/mcp", "/api/oauth/register", "/api/oauth/token", "/api/oauth/revoke",
+                           # Another nex app trades a code, revokes, or ends an older key of nexfolk (nexverbinden).
+                           "/api/connect/token", "/api/connect/revoke", "/api/connect/retire"})
 #: Largest body an ordinary request may carry.
 MAX_BODY = 16 * 1024 * 1024
 #: Where a larger body is expected, with its own limit checked while streaming. An upload's limit is the operator's

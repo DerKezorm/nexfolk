@@ -10,6 +10,7 @@ import { AccountsTab } from './AccountsTab'
 import { AccountTab } from './AccountTab'
 import { AppearanceArea } from './AppearanceArea'
 import type { AreaSlug } from './areas'
+import { ConnectionsOperatorCard } from './connectCards'
 import { ConnectionsTab } from './ConnectionsTab'
 import { LanguagesCard } from './GeneralCards'
 import { AllKeysCard, InterfacesCard } from './keyCards'
@@ -41,6 +42,7 @@ export function AreaContent({ area }: { area: AreaSlug }) {
       return (
         <>
           <InterfacesCard />
+          <ConnectionsOperatorCard />
           <LanguagesCard />
         </>
       )

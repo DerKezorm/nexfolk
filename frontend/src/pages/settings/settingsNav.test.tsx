@@ -43,6 +43,14 @@ function answer(path: string): unknown {
     '/api/connections/interfaces': { api: true, mcp: true },
     '/api/connections/mcp/admin': { programs: true, max_level: 'write', levels: ['read', 'write'], blocked_tools: [], tools: [] },
     '/api/connections/mcp/requests': [],
+    '/api/connect/partners': ['nextime', 'nexmail', 'nexdiary'].map((partner) => ({
+      partner, state: 'none', address: '', address_from_operator: false, host: '', uses: [],
+      grants: partner === 'nexmail' ? ['contacts.read', 'contacts.write'] : ['contacts.read'],
+      uses_levels: {}, grants_levels: { 'contacts.read': 'read', 'contacts.write': 'write' }, account: null, since: null,
+      ok_at: null, used_at: null, stale_since: null, problem: null, areas_used: null, areas_granted: null, legacy: null,
+      areas_choice: [], version: null,
+    })),
+    '/api/connect/admin': { connections: true, partners: ['nextime', 'nexmail', 'nexdiary'], addresses: {} },
     '/api/connections/admin/keys': { keys: [] },
     '/api/server/sign-in': SIGN_IN,
     '/api/server/sign-in/readiness': { state: 'warn', open: 1, points: [] },
@@ -180,8 +188,8 @@ describe('every card in its area', () => {
     ['devices', ['carddav-devices', 'carddav-manual', 'carddav-hints']],
     ['move', ['save-vcard', 'load-vcard', 'move-sources']],
     ['notifications', ['notify-ways', 'birthdays']],
-    ['connections', ['nextime', 'nexmail', 'nex-apps-later', 'api-keys', 'ai-tools']],
-    ['general', ['interfaces', 'languages']],
+    ['connections', ['nextime', 'nexmail', 'nexdiary', 'nextime-feed', 'nexmail-carddav', 'nex-apps-later', 'api-keys', 'ai-tools']],
+    ['general', ['interfaces', 'nex-apps', 'languages']],
     ['security', ['security']],
     ['sign-in', ['sign-in-ready', 'sign-in', 'sign-in-providers', 'sign-in-authentik']],
     ['accounts', ['accounts', 'accounts-what-you-see', 'all-api-keys']],
@@ -259,7 +267,7 @@ describe('Notifications', () => {
 describe('the references to other apps and places (E39)', () => {
   it('Connections names the places of nextime and nexmail as they are now', async () => {
     await open('/settings/connections')
-    const nexmail = box.querySelector('[data-card="nexmail"]')!.textContent
+    const nexmail = box.querySelector('[data-card="nexmail-carddav"]')!.textContent
     expect(nexmail).toContain('Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse')
     expect(nexmail).toContain('Mein Konto › Auf iPhone und Co')
   })

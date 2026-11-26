@@ -1004,14 +1004,24 @@ class KontenStore:
 
     def purge_account(self, account_id: AccountId) -> None:
         """Gone for good with everything it owned (``content.account_purged``: address books, contacts, shares; its API
-        keys); its username and its former ones stay reserved for ever."""
+        and MCP keys; its connections with other nex apps); its username and its former ones stay reserved for ever."""
         from . import content
 
         row = self._row(account_id)
         if row is None:
             return
+        # Its connections with other nex apps end; the partners hear it now or later (nexverbinden).
+        from .verbinden import end_all_of
+
+        end_all_of(self.db, row.id)
         content.account_purged(self.db, row.id)
-        # Its API keys rested while it was deleted (E41); now they go with it.
+        # Its API and MCP keys rested while it was deleted (E41); now they go with it, with the rights per tool and
+        # what its programs spent.
+        from ..models_mcp import McpSpent, McpToolRight
+
+        keys = select(ApiToken.id).where(ApiToken.account_id == row.id)
+        self.db.execute(delete(McpToolRight).where(McpToolRight.key_id.in_(keys)))
+        self.db.execute(delete(McpSpent).where(McpSpent.key_id.in_(keys)))
         self.db.execute(delete(ApiToken).where(ApiToken.account_id == row.id))
         self.db.execute(update(FormerName).where(FormerName.account_id == row.id).values(account_id=None))
         self.db.add(FormerName(account_id=None, name=row.name))

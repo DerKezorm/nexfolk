@@ -26,8 +26,10 @@ from ..vendor import nexlog
 from ..vendor.nexlog import *
 
 #: The keys nexfolk's log blacked out before the module (inherited from its frame), and the prefixes of nexfolk's own
-#: tokens (devices, MCP, the card, the API): what follows them never reaches the log.
-KEY_PREFIXES = ("nxa_", "nxc_", "nxl_", "nxr_", "nfd_", "nf_mcp_", "nf_deck_", "nf_api_", "nfr_", "nfc_")
+#: tokens (devices, MCP, the card, the API; the refresh tokens and codes of MCP programs; the tokens of connections with
+#: other nex apps): what follows them never reaches the log.
+KEY_PREFIXES = ("nxa_", "nxc_", "nxl_", "nxr_", "nfd_", "nf_mcp_", "nf_deck_", "nf_api_", "nfr_", "nfc_", "nfv_",
+                "nfvr_", "nfvo_")
 #: Path segments followed by a secret of nexfolk's own: the address of the birthday calendar (the address is the key)
 #: and the setup link of a device behind its QR code.
 TOKEN_PATHS = ("birthdays", "device-setup")

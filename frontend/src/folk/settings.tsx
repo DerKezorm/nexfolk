@@ -211,10 +211,10 @@ export function ConnectionCards() {
   const navigate = useNavigate()
   return (
     <>
-      <Card id="nextime" icon="Plug" title="nextime" subtitle="Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.">
+      <Card id="nextime-feed" icon="Plug" title="nextime" subtitle="Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.">
         <Geburtstagskalender />
       </Card>
-      <Card id="nexmail" icon="Plug" title="nexmail" subtitle="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse, mit einem Gerätepasswort aus Mein Konto › Auf iPhone und Co.">
+      <Card id="nexmail-carddav" icon="Plug" title="nexmail" subtitle="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse, mit einem Gerätepasswort aus Mein Konto › Auf iPhone und Co.">
         <div>
           <Button kind="secondary" icon="Smartphone" onClick={() => navigate('/settings/devices')} testId="nexmail-device">
             Gerätepasswort für nexmail anlegen

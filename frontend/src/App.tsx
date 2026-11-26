@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { NotFoundPage } from './components/NotFound'
 import { EmailPage, ForgotPage, InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages'
-import { McpConsentPage, McpRequestPage } from './pages/McpPages'
+import { ConnectConsentPage, ConnectReturnPage, McpConsentPage, McpRequestPage } from './pages/McpPages'
 import { FormerAboutAddress, SettingsPage } from './pages/SettingsPage'
 import { FEATURE_ROUTES, LIST_LAYOUT, type FeatureRoute } from './extensions'
 import { SetupLinkPage } from './folk/geraete'
@@ -55,6 +55,23 @@ export default function App() {
         element={
           <SignedIn>
             <McpConsentPage />
+          </SignedIn>
+        }
+      />
+      {/* Another nex app asks to reach nexfolk, and the way back after a connection started here (nexverbinden). */}
+      <Route
+        path="connect/app"
+        element={
+          <SignedIn>
+            <ConnectConsentPage />
+          </SignedIn>
+        }
+      />
+      <Route
+        path="connect/return"
+        element={
+          <SignedIn>
+            <ConnectReturnPage />
           </SignedIn>
         }
       />

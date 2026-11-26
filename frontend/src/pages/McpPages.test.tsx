@@ -10,7 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import i18n from '../i18n'
-import { McpConsentPage, McpRequestPage } from './McpPages'
+import { ConnectConsentPage, McpConsentPage, McpRequestPage } from './McpPages'
 
 let root: Root
 let box: HTMLDivElement
@@ -33,6 +33,17 @@ const REQUEST = {
   summary: 'Move the contact x into the trash', dangerous: false,
 }
 
+const CONNECT = {
+  app: 'nexfolk',
+  partner: 'nextime',
+  partner_host: 'time.example.com',
+  account: 'kim',
+  partner_may: [{ id: 'birthdays.read', level: 'read' }, { id: 'contacts.read', level: 'read' }],
+  app_may: [],
+  areas: [{ id: 'b1', name: 'Family' }, { id: 'b2', name: 'Work' }],
+  replaces: false,
+}
+
 beforeEach(async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   asked = []
@@ -41,7 +52,7 @@ beforeEach(async () => {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input).split('?')[0]!
       asked.push({ path, method: init?.method ?? 'GET' })
-      const body = path === '/api/oauth/authorize' ? CONSENT : path.startsWith('/api/connections/mcp/requests/') ? REQUEST : {}
+      const body = path === '/api/oauth/authorize' ? CONSENT : path.startsWith('/api/connections/mcp/requests/') ? REQUEST : path === '/api/connect/consent' ? CONNECT : {}
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }),
   )
@@ -65,6 +76,7 @@ async function show(at: string): Promise<void> {
         <Routes>
           <Route path="/oauth/authorize" element={<McpConsentPage />} />
           <Route path="/mcp/requests/:id" element={<McpRequestPage />} />
+          <Route path="/connect/app" element={<ConnectConsentPage />} />
         </Routes>
       </MemoryRouter>,
     ),
@@ -89,5 +101,14 @@ describe('the pages of the AI tools', () => {
     const page = box.querySelector('[data-testid="request-page"]')!
     expect(page.textContent).toContain(i18n.t('mcp.tools.trash_contact'))
     expect(asked).toContainEqual({ path: '/api/connections/mcp/requests/7', method: 'GET' })
+  })
+
+  it('another nex app asks to reach nexfolk: what it may, and nexfolk\'s address books to give', async () => {
+    window.history.replaceState(null, '', '/connect/app?client_id=https%3A%2F%2Ftime.example.com&redirect_uri=https%3A%2F%2Ftime.example.com%2Fconnect%2Freturn&state=s&code_challenge=abc&code_challenge_method=S256')
+    await show('/connect/app')
+    const page = box.querySelector('[data-testid="connect-consent"]')!
+    expect(page.querySelector('[data-testid="consent-partner-may"]')).not.toBeNull()
+    expect(page.textContent).toContain('nextime')
+    expect(asked.some((call) => call.path === '/api/connect/consent' && call.method === 'GET')).toBe(true)
   })
 })

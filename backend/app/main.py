@@ -17,7 +17,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, models_folk, models_mcp, private  # noqa: F401  (the contact and MCP tables)
+from . import (  # noqa: F401  (the contact, MCP, connection tables)
+    __version__,
+    models_folk,
+    models_mcp,
+    models_verbinden,
+    private,
+)
 from .config import get_settings
 from .db import SessionLocal, init_db
 from .errors import detail
@@ -36,6 +42,8 @@ from .routers import (
     server_mail,
     server_signin,
     sources,
+    v1,
+    verbinden,
 )
 from .routers import accounts as accounts_router
 from .routers import avatars as avatars_router
@@ -60,7 +68,7 @@ logger = logging.getLogger("nexfolk")
 #: The frame's routers. The note features add theirs here (``FEATURE_ROUTERS``), each a module with ``router``.
 ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, passkeys_router, oidc, accounts_router, invites,
-    settings_router, server_signin, server_mail, connections, mcp,
+    settings_router, server_signin, server_mail, connections, mcp, v1, verbinden,
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.
@@ -94,11 +102,25 @@ async def _sweep_forever(stop: asyncio.Event) -> None:
         if rounds % 60 == 0:
             with SessionLocal() as db:
                 purge_sessions(db)
+        if rounds % 5 == 0:
+            # Revocations another nex app has not heard yet, tried again (nexverbinden), in a thread: it asks out.
+            try:
+                await asyncio.to_thread(_retry_connections)
+            except Exception:
+                logger.exception("Retrying revocations of connections failed")
         rounds += 1
         try:
             await asyncio.wait_for(stop.wait(), 60)
         except TimeoutError:
             continue
+
+
+def _retry_connections() -> None:
+    from .services.verbinden import CONFIG, VerbindenStore
+    from .vendor import nexverbinden
+
+    with SessionLocal() as db:
+        nexverbinden.retry_waiting(VerbindenStore(db), CONFIG, datetime.now(UTC))
 
 
 def _backup_before_update() -> None:

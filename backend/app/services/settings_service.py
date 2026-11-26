@@ -47,6 +47,10 @@ DEFAULTS: dict[str, Any] = {
     "mcp_programs": None,
     "mcp_max_level": None,
     "mcp_blocked_tools": None,
+    #: Connections with other nex apps (the shared module nexverbinden): the operator's switch (``None``: on, V1 7a)
+    #: and the addresses of the other nex apps the operator typed in once (V1 1b), partner -> address.
+    "nex_connections": None,
+    "nex_addresses": None,
     #: Members may make API tokens and programs may ask under ``/api/v1/`` (NOTES-25 AC-5), the nexdeck card too.
     #: On from the start; the MCP switch stays its own.
     "api_enabled": True,

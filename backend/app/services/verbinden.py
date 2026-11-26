@@ -1,0 +1,254 @@
+"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.1.1).
+
+nexfolk is a host only (catalog V2/V5): it grants ``birthdays.read``, ``contacts.read`` and ``contacts.write`` and uses
+nothing at its partners. Its partners are nextime (birthdays and contacts, "Teilnehmer aus Kontakten"), nexmail
+(contacts, read and change) and nexdiary (contacts, "Personen im Eintrag"). The areas a partner may reach are
+address books (V16: chosen on the consent page, or in nexfolk's card before the click). What a connection opens are
+nexfolk's routes under ``/api/v1`` (``routers/v1.py``); each asks ``nexverbinden.require`` for its purpose.
+
+Older ways stay as they are (V1 8a): the birthday calendar's secret address and the device passwords for CardDAV keep
+working for nextime, nexmail and every phone; they are no connections of the module and appear in their own cards.
+nexfolk made no connection with a key typed in by hand, so ``legacy`` is empty. An API key of nexfolk that a partner
+typed in by hand ends itself after a new connection (``retire_key``).
+"""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+
+from .. import __version__
+from ..models import TOKEN_API, ApiToken
+from ..models import Account as AccountRow
+from ..models_verbinden import (
+    AppConnection,
+    AppConnectionCode,
+    AppConnectionPending,
+    AppConnectionSpent,
+    AppConnectionWaiting,
+)
+from ..security import decrypt_secret, encrypt_secret
+from ..vendor import nexverbinden
+from ..vendor.nexverbinden import Code, Connection, Legacy, Pending, Waiting
+from . import folk, settings_service
+
+CONFIG = nexverbinden.AppConfig(
+    app_name="nexfolk",
+    version=__version__,
+    access_prefix="nfv_",
+    refresh_prefix="nfvr_",
+    code_prefix="nfvo_",
+)
+
+#: The module's settings under nexfolk's names: the switch "Verbindungen mit anderen nex-Apps" (``None``: on, V1 7a)
+#: and the addresses of the other nex apps the operator typed in (V1 1b).
+SETTINGS = {"connections": "nex_connections", "addresses": "nex_addresses"}
+#: Sealing context, so that a sealed token of a connection is never mistaken for another secret of nexfolk.
+SEAL = "nexverbinden"
+
+
+def _aware(moment: datetime | None) -> datetime | None:
+    if moment is None:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+class VerbindenStore:
+    """``nexverbinden.Store`` over nexfolk's tables (``models_verbinden.py``), inside one session."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    # --- connections ---------------------------------------------------------------------------------------------
+
+    @staticmethod
+    def _connection(row: AppConnection | None) -> Connection | None:
+        if row is None:
+            return None
+        return Connection(
+            id=row.id, account_id=row.account_id, partner=row.partner, partner_base=row.partner_base,
+            partner_account=row.partner_account, uses=tuple(row.uses or ()), grants=tuple(row.grants or ()),
+            areas_granted=list(row.areas_granted) if row.areas_granted is not None else None,
+            areas_used=list(row.areas_used) if row.areas_used is not None else None, held=row.held,
+            issued_access_hash=row.issued_access_hash, issued_refresh_hash=row.issued_refresh_hash,
+            issued_access_expires=_aware(row.issued_access_expires) or datetime.now(UTC),
+            created_at=_aware(row.created_at) or datetime.now(UTC), used_at=_aware(row.used_at),
+            ok_at=_aware(row.ok_at), state=row.state, stale_since=_aware(row.stale_since), problem=row.problem,
+            partner_version=row.partner_version or "",
+        )
+
+    def connections(self, account_id: Any) -> list[Connection]:
+        rows = self.db.scalars(select(AppConnection).where(AppConnection.account_id == int(account_id))
+                               .order_by(AppConnection.partner))
+        return [found for row in rows if (found := self._connection(row)) is not None]
+
+    def connection(self, account_id: Any, partner: str) -> Connection | None:
+        return self._connection(self.db.scalar(select(AppConnection).where(
+            AppConnection.account_id == int(account_id), AppConnection.partner == partner)))
+
+    def by_issued_access(self, token_hash: str) -> Connection | None:
+        return self._connection(self.db.scalar(select(AppConnection).where(
+            AppConnection.issued_access_hash == token_hash)))
+
+    def by_issued_refresh(self, token_hash: str) -> Connection | None:
+        return self._connection(self.db.scalar(select(AppConnection).where(
+            AppConnection.issued_refresh_hash == token_hash)))
+
+    def save(self, connection: Connection) -> None:
+        row = self.db.get(AppConnection, connection.id)
+        if row is None:
+            row = AppConnection(id=connection.id)
+            self.db.add(row)
+        row.account_id = int(connection.account_id)
+        row.partner, row.partner_base, row.partner_account = (connection.partner, connection.partner_base,
+                                                              connection.partner_account)
+        row.uses, row.grants = list(connection.uses), list(connection.grants)
+        row.areas_granted, row.areas_used = connection.areas_granted, connection.areas_used
+        row.held = connection.held
+        row.issued_access_hash, row.issued_refresh_hash = connection.issued_access_hash, connection.issued_refresh_hash
+        row.issued_access_expires, row.created_at = connection.issued_access_expires, connection.created_at
+        row.used_at, row.ok_at, row.state = connection.used_at, connection.ok_at, connection.state
+        row.stale_since, row.problem, row.partner_version = (connection.stale_since, connection.problem,
+                                                             connection.partner_version)
+        self.db.flush()
+
+    def remove(self, connection_id: str) -> None:
+        self.db.execute(delete(AppConnection).where(AppConnection.id == connection_id))
+        self.db.execute(delete(AppConnectionSpent).where(AppConnectionSpent.connection_id == connection_id))
+        self.db.flush()
+
+    # --- started connections and codes ----------------------------------------------------------------------------
+
+    def add_pending(self, pending: Pending) -> None:
+        self.db.add(AppConnectionPending(
+            state_hash=pending.state_hash, account_id=int(pending.account_id), partner=pending.partner,
+            partner_base=pending.partner_base, verifier=pending.verifier, areas_granted=pending.areas_granted,
+            created_at=pending.created_at))
+        self.db.flush()
+
+    def take_pending(self, state_hash: str) -> Pending | None:
+        row = self.db.get(AppConnectionPending, state_hash)
+        if row is None:
+            return None
+        found = Pending(state_hash=row.state_hash, account_id=row.account_id, partner=row.partner,
+                        partner_base=row.partner_base, verifier=row.verifier,
+                        areas_granted=list(row.areas_granted) if row.areas_granted is not None else None,
+                        created_at=_aware(row.created_at) or datetime.now(UTC))
+        self.db.delete(row)
+        self.db.flush()
+        return found
+
+    def add_code(self, code: Code) -> None:
+        self.db.add(AppConnectionCode(
+            code_hash=code.code_hash, account_id=int(code.account_id), partner=code.partner,
+            partner_base=code.partner_base, redirect_uri=code.redirect_uri, challenge=code.challenge,
+            areas_granted=code.areas_granted, expires_at=code.expires_at))
+        self.db.flush()
+
+    def take_code(self, code_hash: str) -> Code | None:
+        row = self.db.get(AppConnectionCode, code_hash)
+        if row is None:
+            return None
+        found = Code(code_hash=row.code_hash, account_id=row.account_id, partner=row.partner,
+                     partner_base=row.partner_base, redirect_uri=row.redirect_uri, challenge=row.challenge,
+                     areas_granted=list(row.areas_granted) if row.areas_granted is not None else None,
+                     expires_at=_aware(row.expires_at) or datetime.now(UTC))
+        self.db.delete(row)
+        self.db.flush()
+        return found
+
+    # --- spent ------------------------------------------------------------------------------------------------------
+
+    def spend(self, connection_id: str, token_hash: str, keep: int) -> None:
+        at = int(self.db.scalar(select(func.coalesce(func.max(AppConnectionSpent.at), 0))) or 0) + 1
+        self.db.merge(AppConnectionSpent(token_hash=token_hash, connection_id=connection_id, at=at))
+        self.db.flush()
+        kept = select(AppConnectionSpent.at).where(AppConnectionSpent.connection_id == connection_id).order_by(
+            AppConnectionSpent.at.desc()).limit(keep)
+        self.db.execute(delete(AppConnectionSpent).where(AppConnectionSpent.connection_id == connection_id,
+                                                         AppConnectionSpent.at.not_in(kept)))
+
+    def spent_by(self, token_hash: str) -> str | None:
+        row = self.db.get(AppConnectionSpent, token_hash)
+        return None if row is None else row.connection_id
+
+    # --- waiting revocations ----------------------------------------------------------------------------------------
+
+    def revoke_later(self, account_id: Any, partner_base: str, sealed_token: str, now: datetime) -> None:
+        self.db.add(AppConnectionWaiting(account_id=int(account_id), partner_base=partner_base, token=sealed_token,
+                                         since=now))
+        self.db.flush()
+
+    def waiting(self) -> list[Waiting]:
+        rows = self.db.scalars(select(AppConnectionWaiting).order_by(AppConnectionWaiting.id))
+        return [Waiting(row.id, row.partner_base, row.token, _aware(row.since) or datetime.now(UTC)) for row in rows]
+
+    def done_waiting(self, waiting_id: Any) -> None:
+        self.db.execute(delete(AppConnectionWaiting).where(AppConnectionWaiting.id == int(waiting_id)))
+
+    # --- the account and the app ----------------------------------------------------------------------------------
+
+    def _account(self, account_id: Any) -> AccountRow | None:
+        try:
+            return self.db.get(AccountRow, int(account_id))
+        except (TypeError, ValueError):
+            return None
+
+    def account_may(self, account_id: Any) -> bool:
+        """False while the account is blocked or deleted: its connections rest (E41)."""
+        row = self._account(account_id)
+        return row is not None and row.blocked_at is None and row.deleted_at is None
+
+    def account_name(self, account_id: Any) -> str:
+        row = self._account(account_id)
+        return row.name if row is not None else "?"
+
+    def areas(self, account_id: Any) -> list[dict[str, Any]]:
+        row = self._account(account_id)
+        if row is None:
+            return []
+        return [{"id": book.id, "name": book.name} for book, _right in folk.visible_books(self.db, row)]
+
+    def legacy(self, account_id: Any) -> list[Legacy]:
+        """nexfolk never connected to another app with a key typed in by hand."""
+        return []
+
+    def retire_key(self, token: str) -> bool:
+        """An API key of nexfolk (one a partner typed in by hand before) ends itself."""
+        digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        row = self.db.scalar(select(ApiToken).where(ApiToken.token_hash == digest, ApiToken.kind == TOKEN_API))
+        if row is None:
+            return False
+        self.db.delete(row)
+        self.db.flush()
+        return True
+
+    def setting(self, name: str) -> Any:
+        return settings_service.get(self.db, SETTINGS[name])
+
+    def set_setting(self, name: str, value: Any) -> None:
+        settings_service.save(self.db, {SETTINGS[name]: value}, commit=False)
+
+    def local_allowed(self) -> bool:
+        return bool(settings_service.get(self.db, "connections_local_network"))
+
+    def seal(self, text: str) -> str:
+        return encrypt_secret(text, SEAL)
+
+    def unseal(self, sealed: str) -> str:
+        return decrypt_secret(sealed, SEAL)
+
+    def commit(self) -> None:
+        self.db.commit()
+
+    def rollback(self) -> None:
+        self.db.rollback()
+
+
+def end_all_of(db: Session, account_id: int) -> None:
+    """The account is gone for good: its connections end, the partners hear it (or later, ``retry_waiting``)."""
+    nexverbinden.end_all(VerbindenStore(db), CONFIG, account_id, datetime.now(UTC))
