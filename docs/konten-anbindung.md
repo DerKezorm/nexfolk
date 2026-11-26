@@ -255,6 +255,10 @@ in 17 Dateien, build sauber.
   der Vorlage keine eigenen Tests dafür. `newSignInMailHint`, `offAction`, `made` nutzt nexfolk nicht.
 - schluessel 1.0.2 (35ed594) kopiert, `check` ok, Vorlage `nexschluessel.test.tsx` nachgezogen; den neuen `children`-Platz
   von `AllKeysCard` nutzt nexfolk nicht.
+- E59 A5: sprachen 1.0.2 (2a565f5) kopiert, `check` ok. Adapter `offered_template()`: nexfolks englische Texte samt
+  oidc, konten, post (wie `i18n/index.ts` sie zu `ENGLISH` zusammensetzt) durch `texts_only`, mit `_meta`;
+  `test_nexsprachen_template.py` grün. Vorlage `nexsprachen.test.tsx` 1.0.2 mit `ENGLISH` aus `i18n`; der Cast
+  `as Texts` an `ENGLISH` ist weg.
 
 ### Vor dem Durchgang „Einstellungen“
 

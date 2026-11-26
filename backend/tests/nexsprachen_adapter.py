@@ -63,6 +63,22 @@ class Adapter(StandardAdapter):
         locales.configure()
         shutil.rmtree(self._folder, ignore_errors=True)
 
+    def offered_template(self) -> dict[str, Any]:
+        """The template nexfolk's page offers (``LanguagesCard template={ENGLISH}``): its English texts with those of the
+        shared modules it merges in (``i18n/index.ts``: own, oidc, konten, post, in that order), through the module's
+        ``texts_only`` like the page's ``textsOnly``, with ``_meta``."""
+        import json
+
+        from app.vendor import nexsprachen
+
+        source = Path(__file__).resolve().parents[2] / "frontend" / "src"
+        english: dict[str, Any] = {}
+        for part in ("i18n/en.json", "vendor/nexoidc/oidc.en.json", "vendor/nexkonten/konten.en.json",
+                     "vendor/nexpost/post.en.json"):
+            english |= json.loads((source / part).read_text(encoding="utf-8"))
+        return {"_meta": {"name": "Name of the language in itself, for example Nederlands"},
+                **nexsprachen.texts_only(english)}
+
     def restart(self) -> None:
         """nexfolk's start on the same folder, the whole of it (``main.lifespan``: ``configure``, then
         ``tidy_at_start``, as in production)."""

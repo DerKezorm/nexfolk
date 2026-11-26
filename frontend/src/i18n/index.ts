@@ -26,7 +26,7 @@ import postDe from '../vendor/nexpost/post.de.json'
 import postEn from '../vendor/nexpost/post.en.json'
 import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import { ownLanguages, useLanguageOptions, type LanguageOption } from '../vendor/nexsprachen/languages'
-import { CODE, type Texts as FileTexts } from '../vendor/nexsprachen/sprachen'
+import { CODE } from '../vendor/nexsprachen/sprachen'
 import oidcDe from '../vendor/nexoidc/oidc.de.json'
 import oidcEn from '../vendor/nexoidc/oidc.en.json'
 import ownDe from './de.json'
@@ -52,7 +52,7 @@ export const BUILT_IN = [
 ] as const
 
 /** The English texts: the template for a translation the settings page hands out. */
-export const ENGLISH = en as FileTexts
+export const ENGLISH = en
 
 export type { LanguageOption }
 
