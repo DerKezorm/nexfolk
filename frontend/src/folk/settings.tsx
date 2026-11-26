@@ -205,8 +205,7 @@ function Geburtstagskalender() {
 }
 
 /** What nexfolk keeps for nextime beside the connection (V1 8a, V23): the birthday calendar's secret address, for
- * nextime by hand and for every phone. In the card "nextime" of the module verbinden, open while connected and under
- * "Von Hand verbinden" before. */
+ * nextime by hand and for every phone. Open in the card "nextime" of the module verbinden, in every state. */
 export function NextimeFeedPart() {
   return (
     <div className="flex flex-col gap-3" data-testid="nextime-feed">
@@ -217,7 +216,7 @@ export function NextimeFeedPart() {
 }
 
 /** What nexfolk keeps for nexmail beside the connection (V1 8a, V23): a device password for CardDAV. In the card
- * "nexmail" of the module verbinden. */
+ * "nexmail" of the module verbinden, open in every state. */
 export function NexmailCarddavPart() {
   useFolk()
   const navigate = useNavigate()

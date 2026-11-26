@@ -42,6 +42,9 @@ CONFIG = nexverbinden.AppConfig(
     access_prefix="nfv_",
     refresh_prefix="nfvr_",
     code_prefix="nfvo_",
+    # V20: every partner of nexfolk has a use here (CardDAV and contacts for nexmail, the birthday calendar and
+    # participants for nextime, people for nexdiary).
+    in_use=("nextime", "nexmail", "nexdiary"),
 )
 
 #: The module's settings under nexfolk's names: the switch "Verbindungen mit anderen nex-Apps" (``None``: on, V1 7a)

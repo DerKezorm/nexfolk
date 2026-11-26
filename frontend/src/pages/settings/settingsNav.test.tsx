@@ -269,10 +269,9 @@ describe('Notifications', () => {
 describe('the references to other apps and places (E39)', () => {
   it('Connections names the places of nextime and nexmail as they are now', async () => {
     await open('/settings/connections')
-    // Not connected: the older way stands under "Von Hand verbinden" of the module's card nexmail (V23).
+    // Not connected yet: the older way stands open in the module's card nexmail (V23).
     const card = box.querySelector('[data-card="nexmail"]')!
     await act(async () => card.querySelector<HTMLElement>('summary, [aria-expanded]')!.click())
-    await act(async () => card.querySelector<HTMLElement>('[data-testid="connection-manual"]')!.click())
     const nexmail = card.querySelector('[data-testid="nexmail-carddav"]')!.textContent
     expect(nexmail).toContain('Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse')
     expect(nexmail).toContain('Mein Konto › Auf iPhone und Co')
