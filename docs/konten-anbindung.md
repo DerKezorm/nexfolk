@@ -249,6 +249,10 @@ in 17 Dateien, build sauber.
   Kartenliste des Bausatzes; andere eigene Hüllen um mehrere Karten gibt es in den Einstellungen nicht. Der Test „shows
   its cards and no others“ prüft in jedem Bereich jede Hülle um mehrere Karten auf `space-y-6`/`gap-6`; Mutationsprobe
   (`space-y-5`) rot.
+- E57 (`bauplaene-stand` dcbd5d1): sprachen 1.0.1, konten 1.1.1, schluessel 1.0.1 kopiert, `check` ok; die drei
+  Vorlagen (`nexsprachen.test.tsx`, `nexkonten.cards.test.tsx`, `nexschluessel.test.tsx`) von Hand nachgezogen, Werte
+  der App unverändert. Entfernen einer eigenen Sprache fragt jetzt nach (`language-remove-dialog`); nexfolk hat außer
+  der Vorlage keine eigenen Tests dafür. `newSignInMailHint`, `offAction`, `made` nutzt nexfolk nicht.
 
 ### Vor dem Durchgang „Einstellungen“
 
