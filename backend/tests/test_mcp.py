@@ -23,6 +23,7 @@ from app.models_folk import AddressBook, CardChange, Contact
 from app.services import accounts, folk, settings_service
 
 from .conftest import make_account, new_client
+from .test_settings import smtp  # noqa: F401  (the fixture)
 
 REDIRECT = "http://127.0.0.1:33418/callback"
 
@@ -255,3 +256,33 @@ def test_mcp_is_off_until_the_operator_switches_it_on(client: TestClient, operat
     assert refused.status_code == 403 and refused.json()["detail"]["code"] == "mcp_off"
     assert client.put("/api/connections/interfaces", json={"mcp": True}).json()["mcp"] is True
     assert client.post("/api/connections/keys", json={"kind": "mcp", "name": "Probe"}).status_code == 201
+
+
+def test_a_request_waiting_for_the_yes_goes_to_the_account_by_mail(client: TestClient, operator: Account,
+                                                                   family: dict[str, Any], smtp: Any) -> None:  # noqa: F811
+    """MCP 14: nexfolk has no bell, so "Ein Programm wartet auf dein Ja" comes by mail (the shared module post), in the
+    account's language, with the program, the tool's line (as the bell and the request page show it) and the request's
+    page; never the arguments themselves."""
+    from app.services import post_store
+
+    from .test_settings import MAIL
+
+    assert client.put("/api/settings", json={**MAIL, "public_url": "https://folk.example.com"}).status_code == 200
+    with SessionLocal() as db:
+        row = db.get(Account, family["kim"].id)
+        assert row is not None
+        row.email, row.email_confirmed, row.language = "kim@example.com", True, "en"
+        db.commit()
+    with new_client(family["kim"]) as browser:
+        made = browser.post("/api/connections/keys", json={"kind": "mcp", "name": "Notebook", "right": "write"})
+        key = made.json()
+        rights = browser.put(f"/api/connections/mcp/keys/{key['key']['id']}/rights", json={"rights": {"create_contact": "ask"}})
+        assert rights.status_code == 200, rights.text
+    waiting = _call(client, key["secret"], "create_contact", given="Zelda", family="Secretname")["structuredContent"]
+    assert waiting["status"] == "waiting"
+    post_store.run_due()
+    message = smtp.sent[-1]
+    assert message["To"] == "kim@example.com" and message["Subject"] == "A program is waiting for your yes"
+    body = message.get_body(("plain",)).get_content() if message.is_multipart() else message.get_content()
+    assert "Notebook" in body and f"https://folk.example.com/mcp/requests/{waiting['request']}" in body
+    assert "Add the contact 'Zelda Secretname'" in body and '"family"' not in body

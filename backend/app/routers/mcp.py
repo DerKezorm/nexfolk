@@ -6,7 +6,8 @@
 the page ``/oauth/authorize``), and the pages' routes under ``/api/connections/mcp`` (rights per tool, requests, the
 operator's settings). MCP keys themselves are made, listed and revoked through the key module
 (``routers/connections.py``). The session cookie counts for nothing at ``/api/mcp``; a paired device's token opens
-none of the pages (``deps.DEVICE_REFUSED_PREFIXES``).
+none of the pages (``deps.DEVICE_REFUSED_PREFIXES``). A request waiting for the account's yes goes to it by mail
+(``services/mcp.notify``, MCP 14: nexfolk has no bell).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from fastapi import HTTPException, Request
 
 from ..deps import DbSession, client_ip, require_account, require_operator
 from ..services import settings_service
-from ..services.mcp import CONFIG, McpStore
+from ..services.mcp import CONFIG, McpStore, notify
 from ..vendor.nexmcp import McpRefused, api
 
 
@@ -39,4 +40,5 @@ def _error(refusal: McpRefused) -> Exception:
 
 
 router = api.router(config=CONFIG, store=_store, account=require_account, operator=require_operator,
-                    address=_address, sender=client_ip, prefix="/api/connections/mcp", error=_error, tags=["mcp"])
+                    address=_address, sender=client_ip, prefix="/api/connections/mcp", error=_error, tags=["mcp"],
+                    notify=notify)

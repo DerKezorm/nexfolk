@@ -613,3 +613,60 @@ def end_programs_of(db: Any, account_id: int) -> None:
             ApiToken.account_id == int(account_id), ApiToken.kind == TOKEN_MCP, ApiToken.client_id.is_not(None)))):
         store.end_program(key_id)
 
+
+
+# --- "Ein Programm wartet auf dein Ja" (MCP 14) -----------------------------------------------------------------------
+
+#: nexfolk has no bell: a request waiting for the account's yes goes to it by mail (the shared module post), in its
+#: language, with a link to the request's page.
+WAITING_WORDS = {
+    "de": {
+        "subject": "Ein Programm wartet auf dein Ja",
+        "asks": "{key} möchte in nexfolk: {what}.",
+        "where": "Du erlaubst oder lehnst ab auf der Seite der Rückfrage oder unter Einstellungen › Mein Konto › "
+                 "Verbindungen › KI-Werkzeuge (MCP). Ohne Antwort verfällt sie nach 24 Stunden, dann geschieht nichts.",
+        "action": "Rückfrage ansehen",
+    },
+    "en": {
+        "subject": "A program is waiting for your yes",
+        "asks": "{key} would like to do in nexfolk: {what}.",
+        "where": "You allow or decline on the request's page or under Settings › My account › Connections › AI tools "
+                 "(MCP). Without an answer it runs out after 24 hours, and nothing happens.",
+        "action": "See the request",
+    },
+}
+
+
+def notify(event: str, request: ToolRequest) -> None:
+    """The module's hook: a request waits (``waiting``) → one mail to the account, where it has a confirmed address and
+    the server a mail server. The mail names the program and what it asks, never its arguments."""
+    if event != "waiting":
+        return
+    from ..db import SessionLocal
+    from ..vendor import nexpost
+    from . import mailer
+    from .post_store import PostStore
+
+    with SessionLocal() as db:
+        account = db.get(AccountRow, int(request.account_id))
+        if account is None or not account.email or not account.email_confirmed or not mailer.configured(db):
+            return
+        language = mailer.language_for(db, account)
+        words = WAITING_WORDS.get(language, WAITING_WORDS["en"])
+        tool = next((found for found in TOOLS if found.name == request.tool), None)
+        what = request.summary or (tool.description.split(".")[0] if tool else request.tool)
+        base = settings_service.public_url(db)
+        try:
+            letter = nexpost.app_letters.write(
+                account.email, kind="mcp-request", language=language, subject=words["subject"],
+                paragraphs=(words["asks"].format(key=request.key_name, what=what), words["where"]),
+                link=f"{base}/mcp/requests/{request.id}" if base else "", action=words["action"] if base else "",
+                key=f"mcp-request:{request.id}",
+            )
+            nexpost.outbox.queue(PostStore(db), letter)
+            db.commit()
+        except nexpost.MailError as exc:
+            import logging
+
+            logging.getLogger("nexfolk.mcp").warning("Request mail not queued request_id=%s code=%s", request.id,
+                                                     exc.code)
