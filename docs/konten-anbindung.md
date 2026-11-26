@@ -136,6 +136,13 @@ Wege kamen dazu.
   (`3e9fcd1`): die Helfer in den Modulen, Vorlagen neu. Modulfehler 13 damit gelöst; der Test der Zustimmungsseite
   prüft „All address books, including later ones“ jetzt genau.
 
+#### Nachzug 84d152a (27.11.2026, letzte Runde vor „fest“)
+
+- **ui 1.1.3** (`93f86f4`): Server › Allgemein gibt `parts` = `GENERAL_PARTS` (`interfaces`, `nexApps`, `languages`,
+  `pages/settings/areas.ts`), der Untertitel nennt nur diese Karten („Schnittstellen, andere nex-Apps und eigene
+  Sprachen.“); Test in `settingsNav.test.tsx`, rot ohne `parts`. Kopf der `Collapsible` bricht als Ganzes um (V-15).
+- **verbinden 0.1.6** (`573bda2`, V-15) und **mcp 1.1.4** (`4c949ec`, M-20): nur Oberfläche, Vorlagen neu.
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig
