@@ -116,6 +116,8 @@ describe('the pages of the AI tools', () => {
     const page = box.querySelector('[data-testid="connect-consent"]')!
     expect(page.querySelector('[data-testid="consent-partner-may"]')).not.toBeNull()
     expect(page.textContent).toContain('nextime')
+    // MCP 20 (verbinden 0.1.4): "Ablehnen" on the left, "Verbinden erlauben" on the right.
+    expect(Array.from(page.querySelectorAll<HTMLElement>('[data-testid="consent-decline"], [data-testid="consent-allow"]')).map((found) => found.dataset.testid)).toEqual(['consent-decline', 'consent-allow'])
     expect(asked.some((call) => call.path === '/api/connect/consent' && call.method === 'GET')).toBe(true)
   })
 })

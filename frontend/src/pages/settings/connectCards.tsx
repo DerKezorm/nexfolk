@@ -1,8 +1,8 @@
 /**
- * The parts of the shared module verbinden (`vendor/nexverbinden`, 0.1.2) in nexfolk's places: the cards of the other
+ * The parts of the shared module verbinden (`vendor/nexverbinden`, 0.1.4) in nexfolk's places: the cards of the other
  * nex apps under Mein Konto › Verbindungen (Platz 3: nextime, nexmail, nexdiary, in the catalog's order, with the
  * partners' marks from the module; nexfolk is the host, they read birthdays and contacts here, nexmail also changes
- * contacts), the operator's card "Andere nex-Apps" under Server › Allgemein (switch and addresses), and the pages
+ * contacts), the operator's card "Andere nex-Apps" under Server › Allgemein (switch, own network, addresses), and the pages
  * `/connect/app` (consent) and `/connect/return`. nexfolk's older ways (the birthday calendar's address for nextime,
  * the device password for nexmail) stand open inside the card of the same partner in every state (V23).
  */

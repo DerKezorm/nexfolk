@@ -47,6 +47,17 @@ class Adapter(StandardAdapter):
         }
         self._main = TestClient(app, base_url=self.base, headers=TAB)
         self._main.__enter__()
+        # Every call of nexfolk's on_disconnected (V39), as the contract reads it.
+        from app.services import verbinden as service
+
+        self._ended: list[tuple[Any, str]] = []
+        self._disconnected = service.disconnected
+
+        def heard(store: Any, account_id: Any, partner: str) -> None:
+            self._ended.append((account_id, partner))
+            self._disconnected(store, account_id, partner)
+
+        service.disconnected = heard
         with SessionLocal() as db:
             settings_service.save(db, {"public_url": self.base})
             for role, books in (("owner", ("Family", "Work")), ("other", ("Club",))):
@@ -77,6 +88,9 @@ class Adapter(StandardAdapter):
         return VerbindenStore(session)
 
     def stop(self) -> None:
+        from app.services import verbinden as service
+
+        service.disconnected = self._disconnected
         for session in self._sessions:
             session.close()
         for client in self._clients.values():
@@ -103,6 +117,9 @@ class Adapter(StandardAdapter):
 
     def account_id(self, role: str) -> Any:
         return self._accounts[role].id
+
+    def disconnected(self) -> list[tuple[Any, str]]:
+        return list(self._ended)
 
     def block(self, role: str, blocked: bool = True) -> None:
         from app.db import SessionLocal

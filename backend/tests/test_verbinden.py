@@ -265,3 +265,16 @@ def test_people_give_only_id_name_and_mail_addresses(client: TestClient, kim: di
                         else "nexdiary")
     refused = _get(client, "/api/v1/people?q=cleo", other)
     assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"
+
+
+def test_the_box_in_the_card_and_the_older_setting_are_one_value(client: TestClient, operator: Account) -> None:
+    """verbinden 0.1.4 (V36): "Verbindungen ins eigene Netz" in the card "Andere nex-Apps" writes the setting that
+    ``PUT /api/settings`` (``connections_local_network``) wrote before; both ways show the same value."""
+    assert client.get("/api/connect/admin").json()["local"] is False
+    assert client.get("/api/settings").json()["connections_local_network"] is False
+    assert client.put("/api/connect/admin", json={"local": True}).json()["local"] is True
+    assert client.get("/api/settings").json()["connections_local_network"] is True
+    with SessionLocal() as db:
+        assert VerbindenStore(db).local_allowed() is True
+    assert client.put("/api/settings", json={"connections_local_network": False}).status_code == 200
+    assert client.get("/api/connect/admin").json()["local"] is False

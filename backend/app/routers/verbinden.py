@@ -1,4 +1,4 @@
-"""Connections with other nex apps: the routes of the shared module ``vendor/nexverbinden`` (verbinden 0.1.1) with
+"""Connections with other nex apps: the routes of the shared module ``vendor/nexverbinden`` (verbinden 0.1.4) with
 nexfolk's store (``services/verbinden.py``).
 
 The same places in every app: ``/.well-known/nex-app`` (who answers here), ``/api/connect/…`` (the cards, the consent,
@@ -15,6 +15,7 @@ from fastapi import HTTPException, Request
 
 from ..deps import DbSession, require_account, require_operator
 from ..services import settings_service
+from ..services import verbinden as verbinden_service
 from ..services.verbinden import CONFIG, VerbindenStore
 from ..vendor.nexverbinden import Refused, api
 
@@ -37,4 +38,7 @@ def _error(refusal: Refused) -> Exception:
 
 
 router = api.router(config=CONFIG, store=_store, account=require_account, operator=require_operator,
-                    address=_address, error=_error, tags=["connect"])
+                    address=_address, error=_error, tags=["connect"],
+                    # Through a small wrapper, so that the contract hears every call (V39).
+                    on_disconnected=lambda store, account_id, partner: verbinden_service.disconnected(
+                        store, account_id, partner))

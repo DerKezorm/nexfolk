@@ -239,6 +239,11 @@ class VerbindenStore:
     def local_allowed(self) -> bool:
         return bool(settings_service.get(self.db, "connections_local_network"))
 
+    def set_local_allowed(self, on: bool) -> None:
+        # verbinden 0.1.4 (V36): the box in the card "Andere nex-Apps" writes the same setting as the older
+        # ``PUT /api/settings`` with ``connections_local_network``; both show the same value.
+        settings_service.save(self.db, {"connections_local_network": bool(on)}, commit=False)
+
     def seal(self, text: str) -> str:
         return encrypt_secret(text, SEAL)
 
@@ -250,6 +255,15 @@ class VerbindenStore:
 
     def rollback(self) -> None:
         self.db.rollback()
+
+
+def disconnected(store: VerbindenStore, account_id: Any, partner: str) -> None:
+    """A connection ended here (verbinden 0.1.4, V39): by "Trennen" in nexfolk or because the partner ended it.
+
+    nexfolk is a host only and keeps no rows of its own for a connection: CardDAV and the birthday feed through a
+    connection read the module's token on each call, and the device passwords and the secret feed address are not tied
+    to it. So nothing is left to drop; the hook is wired so that a later own row has its place (and the contract hears
+    it)."""
 
 
 def end_all_of(db: Session, account_id: int) -> None:
