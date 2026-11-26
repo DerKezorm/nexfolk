@@ -285,4 +285,42 @@ def test_a_request_waiting_for_the_yes_goes_to_the_account_by_mail(client: TestC
     assert message["To"] == "kim@example.com" and message["Subject"] == "A program is waiting for your yes"
     body = message.get_body(("plain",)).get_content() if message.is_multipart() else message.get_content()
     assert "Notebook" in body and f"https://folk.example.com/mcp/requests/{waiting['request']}" in body
-    assert "Add the contact 'Zelda Secretname'" in body and '"family"' not in body
+    assert "Add the contact “Zelda Secretname”" in body and '"family"' not in body
+
+
+@pytest.mark.parametrize(("language", "lines"), [
+    ("de", ("Kontakt „Ada Example“ ändern", "Kontakt „Ada Example“ in den Papierkorb legen",
+            "Kontakt „Bea Boss“ mit „Ada Example“ zusammenführen", "Kontakt „Fay New“ in „Work“ anlegen",
+            "Etiketten von „Ada Example“ setzen")),
+    ("en", ("Change the contact “Ada Example”", "Move the contact “Ada Example” into the trash",
+            "Merge the contact “Bea Boss” into “Ada Example”", "Add the contact “Fay New” to “Work”",
+            "Set the labels of “Ada Example”")),
+])
+def test_a_request_says_what_it_asks_in_the_accounts_words(client: TestClient, family: dict[str, Any], language: str,
+                                                           lines: tuple[str, ...]) -> None:
+    """The line of a request (request page, "Wartende Rückfragen", mail) in the account's language and with the names
+    of the contacts and the address book, never their ids."""
+    with SessionLocal() as db:
+        row = db.get(Account, family["kim"].id)
+        assert row is not None
+        row.language = language
+        db.commit()
+    with new_client(family["kim"]) as browser:
+        made = browser.post("/api/connections/keys", json={"kind": "mcp", "name": "Notebook", "right": "write"}).json()
+        names = ("update_contact", "trash_contact", "merge_contacts", "create_contact", "set_labels")
+        assert browser.put(f"/api/connections/mcp/keys/{made['key']['id']}/rights",
+                           json={"rights": dict.fromkeys(names, "ask")}).status_code == 200
+        calls = (
+            ("update_contact", {"contact_id": family["mum"], "title": "Dr."}),
+            ("trash_contact", {"contact_id": family["mum"]}),
+            ("merge_contacts", {"keep_id": family["mum"], "drop_id": family["boss"]}),
+            ("create_contact", {"given": "Fay", "family": "New", "book_id": family["work"]}),
+            ("set_labels", {"contact_id": family["mum"], "labels": []}),
+        )
+        for name, args in calls:
+            assert _call(client, made["secret"], name, **args)["structuredContent"]["status"] == "waiting"
+        waiting = browser.get("/api/connections/mcp/requests", params={"status": "waiting"}).json()
+    summaries = {entry["tool"]: entry["summary"] for entry in waiting}
+    assert tuple(summaries[name] for name, _ in calls) == lines
+    for summary in summaries.values():
+        assert family["mum"] not in summary and family["boss"] not in summary

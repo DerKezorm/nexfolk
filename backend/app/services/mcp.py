@@ -19,6 +19,7 @@ and requests lie in the tables of ``models_mcp.py``.
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -294,6 +295,74 @@ def _named(args: dict[str, Any], key: str) -> str:
     return str(args.get(key) or "")[:100]
 
 
+# --- what a request asks, in the account's words ----------------------------------------------------------------
+#
+# A request set to "ask" keeps one line for the request page, the list "Wartende Rückfragen" and the mail (MCP 14).
+# The module fixes it when the program asks (``Tool.describe(args)``); nexfolk writes it in the language of the
+# account behind the key and with the names of the contacts and the address book, never their ids. The module hands
+# ``describe`` only the arguments: the account comes from the key just checked (``McpStore._caller`` notes it).
+
+#: The account whose key is calling now (set where the module learns who calls).
+_ASKING: ContextVar[int | None] = ContextVar("nexfolk_mcp_asking", default=None)
+
+DESCRIBE_WORDS = {
+    "de": {
+        "create": "Kontakt „{name}“ anlegen", "create_in": "Kontakt „{name}“ in „{book}“ anlegen",
+        "update": "Kontakt „{name}“ ändern", "labels": "Etiketten von „{name}“ setzen",
+        "trash": "Kontakt „{name}“ in den Papierkorb legen",
+        "merge": "Kontakt „{drop}“ mit „{keep}“ zusammenführen",
+        "someone": "einen Kontakt ohne Namen", "unknown": "einen unbekannten Kontakt",
+        "unknown_book": "ein unbekanntes Adressbuch",
+    },
+    "en": {
+        "create": "Add the contact “{name}”", "create_in": "Add the contact “{name}” to “{book}”",
+        "update": "Change the contact “{name}”", "labels": "Set the labels of “{name}”",
+        "trash": "Move the contact “{name}” into the trash",
+        "merge": "Merge the contact “{drop}” into “{keep}”",
+        "someone": "a contact without a name", "unknown": "an unknown contact",
+        "unknown_book": "an unknown address book",
+    },
+}
+
+
+def _describe(what: str, args: dict[str, Any]) -> str:
+    """The line of a request: the account's language (as its mails), the names the account sees."""
+    from ..db import SessionLocal
+    from . import mailer
+
+    with SessionLocal() as db:
+        account = db.get(AccountRow, _ASKING.get()) if _ASKING.get() is not None else None
+        language = mailer.language_for(db, account) if account is not None else "en"
+        words = DESCRIBE_WORDS.get(language, DESCRIBE_WORDS["en"])
+
+        def contact(key: str) -> str:
+            if account is None:
+                return words["unknown"]
+            try:
+                found, _right = folk.visible_contact(db, account, str(args.get(key) or ""))
+            except Exception:  # noqa: BLE001 - not the account's to see: no name
+                return words["unknown"]
+            fields = folk.contact_out(found, None)["fields"]
+            return _name(fields) or words["someone"]
+
+        def book(book_id: str) -> str:
+            try:
+                found, _right = folk.right_of(db, account, book_id) if account is not None else (None, "")
+            except Exception:  # noqa: BLE001
+                found = None
+            return found.name if found is not None else words["unknown_book"]
+
+        if what == "create":
+            name = f"{_named(args, 'given')} {_named(args, 'family')}".strip() or _named(args, "org") \
+                or _named(args, "nickname") or words["someone"]
+            if args.get("book_id"):
+                return words["create_in"].format(name=name, book=book(str(args["book_id"])))
+            return words["create"].format(name=name)
+        if what == "merge":
+            return words["merge"].format(drop=contact("drop_id"), keep=contact("keep_id"))
+        return words[what].format(name=contact("contact_id"))
+
+
 TOOLS = (
     nexmcp.Tool("list_address_books", "read", "read",
                 "The address books you see (own and shared with you), with your right and the number of contacts.",
@@ -317,26 +386,25 @@ TOOLS = (
                 "Add a contact, into your standard address book unless you name one; at least a name or a company. "
                 "It reaches the phones at their next sync.",
                 _schema({"book_id": _ID, **FIELDS}), create_contact,
-                describe=lambda args: "Add the contact '{}'".format(
-                    f"{_named(args, 'given')} {_named(args, 'family')}".strip() or _named(args, "org"))),
+                describe=lambda args: _describe("create", args)),
     nexmcp.Tool("update_contact", "change", "write",
                 "Change fields of a contact; only the fields named change (a list replaces the whole list). With the "
                 "etag from read_contact the change is refused if somebody changed the contact meanwhile.",
                 _schema({"contact_id": _ID, "etag": {"type": "string", "maxLength": 64}, **FIELDS}, ["contact_id"]),
-                update_contact, describe=lambda args: f"Change the contact {_named(args, 'contact_id')}"),
+                update_contact, describe=lambda args: _describe("update", args)),
     nexmcp.Tool("set_labels", "change", "write",
                 "Set your own labels of a contact to exactly these (an empty list takes them all off).",
                 _schema({"contact_id": _ID, "labels": {"type": "array", "maxItems": 200, "items": _ID}},
-                        ["contact_id", "labels"]), set_labels),
+                        ["contact_id", "labels"]), set_labels, describe=lambda args: _describe("labels", args)),
     nexmcp.Tool("trash_contact", "risky", "write",
                 f"Move a contact into the trash; it can be brought back there for {folk.TRASH_DAYS} days.",
                 _schema({"contact_id": _ID}, ["contact_id"]), trash_contact,
-                describe=lambda args: f"Move the contact {_named(args, 'contact_id')} into the trash"),
+                describe=lambda args: _describe("trash", args)),
     nexmcp.Tool("merge_contacts", "risky", "write",
                 "Merge two contacts: what keep lacks comes from drop (numbers, addresses, birthday, notes, labels), "
                 "then drop goes into the trash.",
                 _schema({"keep_id": _ID, "drop_id": _ID}, ["keep_id", "drop_id"]), merge_contacts,
-                describe=lambda args: f"Merge the contact {_named(args, 'drop_id')} into {_named(args, 'keep_id')}"),
+                describe=lambda args: _describe("merge", args)),
 )
 
 CONFIG = nexmcp.AppConfig(
@@ -368,6 +436,8 @@ class McpStore(SchluesselStore):
 
     def _caller(self, row: ApiToken, holder: Any) -> Caller:
         account = self.db.get(AccountRow, row.account_id)
+        # The account whose words a request's line is written in (``_describe``).
+        _ASKING.set(row.account_id)
         return Caller(
             key_id=row.id,
             key_name=row.name or "",
