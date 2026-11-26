@@ -42,6 +42,17 @@ class Adapter(StandardAdapter):
         self._main = TestClient(app, base_url="http://testserver", headers=TAB)
         self._main.__enter__()
         self.contacts: dict[str, str] = {}
+        # Every call of nexfolk's notify (MCP 14: a mail where a request waits), as the contract reads it.
+        from app.services import mcp as service
+
+        self._heard: list[tuple[str, Any]] = []
+        self._notify = service.notify
+
+        def heard(event: str, request: Any) -> None:
+            self._heard.append((event, request.id))
+            self._notify(event, request)
+
+        service.notify = heard
         with SessionLocal() as db:
             for role in ("owner", "other"):
                 account = db.get(Account, self._accounts[role].id)
@@ -55,6 +66,9 @@ class Adapter(StandardAdapter):
         self.start()
 
     def stop(self) -> None:
+        from app.services import mcp as service
+
+        service.notify = self._notify
         for client in self._clients.values():
             client.close()
         self._main.__exit__(None, None, None)
@@ -84,6 +98,19 @@ class Adapter(StandardAdapter):
 
     def foreign_call(self) -> tuple[str, dict[str, Any]]:
         return "read_contact", {"contact_id": self.contacts["other"]}
+
+    def notified(self) -> list[tuple[str, Any]]:
+        return list(self._heard)
+
+    def change_arguments(self, request_id: Any, arguments: str) -> None:
+        from app.db import SessionLocal
+        from app.models_mcp import McpRequest
+
+        with SessionLocal() as db:
+            row = db.get(McpRequest, int(request_id))
+            assert row is not None
+            row.arguments = arguments
+            db.commit()
 
     def legacy_keys(self) -> list[LegacyKey]:
         return []

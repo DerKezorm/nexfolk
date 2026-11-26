@@ -17,8 +17,9 @@ from collections.abc import Iterator
 from fastapi import HTTPException, Request
 
 from ..deps import DbSession, client_ip, require_account, require_operator
+from ..services import mcp as mcp_service
 from ..services import settings_service
-from ..services.mcp import CONFIG, McpStore, notify
+from ..services.mcp import CONFIG, McpStore
 from ..vendor.nexmcp import McpRefused, api
 
 
@@ -41,4 +42,4 @@ def _error(refusal: McpRefused) -> Exception:
 
 router = api.router(config=CONFIG, store=_store, account=require_account, operator=require_operator,
                     address=_address, sender=client_ip, prefix="/api/connections/mcp", error=_error, tags=["mcp"],
-                    notify=notify)
+                    notify=lambda event, request: mcp_service.notify(event, request))
