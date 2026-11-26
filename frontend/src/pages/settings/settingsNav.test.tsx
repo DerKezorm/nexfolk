@@ -220,3 +220,18 @@ describe('Notifications', () => {
     expect(JSON.parse(String(sent[0][1]!.body)).mail).toBe(true)
   })
 })
+
+describe('the references to other apps and places (E39)', () => {
+  it('Connections names the places of nextime and nexmail as they are now', async () => {
+    await open('/settings/connections')
+    const nexmail = box.querySelector('[data-card="nexmail"]')!.textContent
+    expect(nexmail).toContain('Kontakte › Adressbuch verbinden „Andere CardDAV-Adresse“')
+    expect(nexmail).toContain('„Auf iPhone und Co“')
+  })
+
+  it('Notifications points to the card nextime under Connections', async () => {
+    await open('/settings/notifications')
+    expect(box.querySelector('[data-card="birthdays"]')!.textContent).toContain('Einstellungen › Verbindungen, Karte „nextime“')
+    expect(box.textContent).not.toContain('(Verbindungen, nextime)')
+  })
+})

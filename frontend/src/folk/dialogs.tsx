@@ -175,7 +175,7 @@ function Teilen({ b: start, zu }: { b: Buch; zu: () => void }) {
           Hinzufügen
         </Button>
       </div>
-      <Leise>Fehlt jemand? Unter Einstellungen, Konten lädst du neue Personen ein.</Leise>
+      <Leise>Fehlt jemand? Unter Einstellungen › Konten lädst du neue Personen ein.</Leise>
       <Rows label="Wer es sieht" testId="share-rows">
         <Row name={KONTEN[b.besitzer]?.name ?? 'Unbekannt'} badge={<Badge tone="off">Eigentümer</Badge>} />
         {b.freigaben.map((f) => (

@@ -141,7 +141,7 @@
     "provider_first": "Richte zuerst einen Anmeldeanbieter ein, sonst kommt außer dir niemand mehr herein.",
     "public_url_change": "Mit dieser Adresse ändert sich, was authentik kennt. Bestätige das zuerst.",
     "public_url_invalid": "Diese Adresse lässt sich in nexfolk nicht verwenden. Prüf, wie sie geschrieben ist.",
-    "public_url_missing": "Für Mails braucht nexfolk seine öffentliche Adresse; der Betreiber trägt sie unter Einstellungen ein.",
+    "public_url_missing": "Für Mails braucht nexfolk seine öffentliche Adresse; der Betreiber trägt sie unter Einstellungen › Anmeldung ein.",
     "public_url_needed": "nexfolk hat noch keine öffentliche Adresse. Trag sie zuerst ein.",
     "reset_expired": "Dieser Link ist abgelaufen. Bitte den Betreiber um einen neuen.",
     "reset_invalid": "Dieser Link wurde schon benutzt oder durch einen neueren ersetzt.",

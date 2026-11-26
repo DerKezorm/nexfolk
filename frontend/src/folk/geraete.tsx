@@ -92,7 +92,7 @@ export function DevicesArea() {
       <Card id="carddav-devices" icon="Smartphone" title="Geräte" subtitle="Jedes Gerät bekommt ein eigenes Passwort und nur die Adressbücher, die du hier wählst. Aufs Gerät kommen nur die Felder, die jedes Gerät versteht.">
         {ueberblick && !ueberblick.https && (
           <Notice tone="warn" title="Nur über HTTPS" testId="devices-https">
-            Handys bekommen die Adressbücher nur, wenn nexfolk unter einer https-Adresse erreichbar ist. Richte HTTPS ein (Einstellungen, Anmeldung: öffentliche Adresse).
+            Handys bekommen die Adressbücher nur, wenn nexfolk unter einer https-Adresse erreichbar ist. Richte HTTPS ein (Einstellungen › Anmeldung, „Öffentliche Adresse“).
           </Notice>
         )}
         {gs.length > 0 ? (
