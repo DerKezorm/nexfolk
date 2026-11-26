@@ -140,3 +140,52 @@ def test_a_share_with_a_deleted_account_is_unseen_and_comes_back_with_it(client:
         assert db.query(BookShare).filter_by(account_id=kim.id).count() == 1, "the share stays for the 30 days"
         accounts.restore_account(db, db.get(Account, kim.id))
     assert shared() == [kim.id]
+
+
+def test_api_keys_rest_while_the_account_is_out_and_go_only_with_it_for_good(client: TestClient,
+                                                                            operator: Account) -> None:
+    """E41: blocking or deleting an account lets its API keys rest (refused), unblocking or bringing it back makes them
+    valid again; only removing the account for good takes them away. Paired devices' tokens end as before."""
+    from datetime import timedelta
+
+    from app.models import TOKEN_DEVICE, ApiToken, utcnow
+    from app.services import accounts
+
+    from .conftest import make_account, new_client
+
+    kim = make_account("kim")
+    with new_client(kim) as browser:
+        made = browser.post("/api/connections/keys", json={"kind": "api", "name": "script", "right": "read"})
+        assert made.status_code == 201, made.text
+        secret = made.json()["secret"]
+    with SessionLocal() as db:
+        db.add(ApiToken(account_id=kim.id, kind=TOKEN_DEVICE, name="iPhone", token_hash="d" * 64, prefix="nfd_"))
+        db.commit()
+
+    def probe() -> int:
+        return client.get("/api/v1/me", headers={"Authorization": f"Bearer {secret}"}).status_code
+
+    def kinds() -> list[str]:
+        with SessionLocal() as db:
+            return sorted(row.kind for row in db.query(ApiToken).filter_by(account_id=kim.id))
+
+    assert probe() == 200
+    with SessionLocal() as db:
+        accounts.block(db, db.get(Account, kim.id))
+    assert probe() == 401 and kinds() == ["api"], "the key rests, the paired device's token ends"
+    with SessionLocal() as db:
+        accounts.unblock(db, db.get(Account, kim.id))
+    assert probe() == 200
+    with SessionLocal() as db:
+        accounts.delete_account(db, db.get(Account, kim.id))
+    assert probe() == 401 and kinds() == ["api"]
+    with SessionLocal() as db:
+        accounts.restore_account(db, db.get(Account, kim.id))
+    assert probe() == 200
+    with SessionLocal() as db:
+        accounts.delete_account(db, db.get(Account, kim.id))
+        row = db.get(Account, kim.id)
+        row.deleted_at = utcnow() - timedelta(days=31)
+        db.commit()
+        assert accounts.purge_deleted(db) == 1
+    assert probe() == 401 and kinds() == []

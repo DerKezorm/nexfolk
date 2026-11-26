@@ -106,6 +106,16 @@ Vorlagen in `frontend/src/nex*.test.ts(x)` dreiseitig nachgezogen (Basis die Vor
 - **Lauf** `reihe.sh nexfolk ende`: ruff sauber, pytest 820 grün, 4 übersprungen (keiner aus Gründen eines Moduls),
   lint und `tsc -b` sauber, vitest 186 grün in 16 Dateien, build sauber.
 
+#### E41: API-Schlüssel ruhen beim Sperren und Löschen (26.11.2026)
+
+`KontenStore.shut_out` löscht nur noch die Tokens gekoppelter Geräte (`kind = 'device'`, wie bisher); die
+API-Schlüssel des Kontos und was es sonst für Programme angelegt hat, bleiben und ruhen: `authenticate` lehnt sie ab,
+solange das Konto draußen ist (`Holder.out`). Entsperren oder Zurückholen in den 30 Tagen macht sie wieder gültig;
+erst `purge_account` entfernt sie (ausdrücklich und über den Fremdschlüssel). Die DAV-Gerätepasswörter bleiben und
+ruhen wie bisher. Test `test_api_keys_rest_while_the_account_is_out_and_go_only_with_it_for_good` (sperren 401,
+entsperren 200, löschen 401, zurückholen 200, endgültig weg), Mutationsprobe auf `shut_out` rot. Vorher verlor ein
+gesperrtes Konto seine Schlüssel für immer.
+
 ### Vor dem Durchgang „Einstellungen“
 
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig

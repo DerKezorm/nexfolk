@@ -979,13 +979,15 @@ class KontenStore:
             self.db.flush()
 
     def shut_out(self, account_id: AccountId) -> None:
-        """What a block or a delete ended in nexfolk before the module: every token goes, no browser counts as known
-        any more. The browser sessions and a sign-in waiting for its code stay as they are but count for nothing while
-        the account is out (``security.account_out``), so that an open window hears that the account is blocked
-        instead of being sent to sign in; unblocking and bringing back end them (``end_sessions``). The address book
-        programs keep their device passwords, refused while the account is out (``devices.authenticate``)."""
+        """After a block or a delete: no browser counts as known any more, and the tokens of paired devices end, as
+        before. The account's API keys (and whatever else it made for programs) stay and rest (E41): while the account
+        is out, ``nexschluessel.authenticate`` refuses them (``Holder.out``); unblocking or bringing it back within its
+        30 days makes them valid again, only ``purge_account`` takes them away. The browser sessions and a sign-in
+        waiting for its code stay as they are but count for nothing while the account is out
+        (``security.account_out``); unblocking and bringing back end them (``end_sessions``). The address book programs
+        keep their device passwords, refused while the account is out (``devices.authenticate``)."""
         self.renew_device_key(account_id)
-        self.db.execute(delete(ApiToken).where(ApiToken.account_id == int(account_id)))
+        self.db.execute(delete(ApiToken).where(ApiToken.account_id == int(account_id), ApiToken.kind == TOKEN_DEVICE))
         self.db.flush()
 
     def deleted_before(self, moment: datetime) -> list[AccountId]:
@@ -994,14 +996,16 @@ class KontenStore:
         )
 
     def purge_account(self, account_id: AccountId) -> None:
-        """Gone for good with everything it owned (``content.account_purged``: address books, contacts, shares); its
-        username and its former ones stay reserved for ever."""
+        """Gone for good with everything it owned (``content.account_purged``: address books, contacts, shares; its API
+        keys); its username and its former ones stay reserved for ever."""
         from . import content
 
         row = self._row(account_id)
         if row is None:
             return
         content.account_purged(self.db, row.id)
+        # Its API keys rested while it was deleted (E41); now they go with it.
+        self.db.execute(delete(ApiToken).where(ApiToken.account_id == row.id))
         self.db.execute(update(FormerName).where(FormerName.account_id == row.id).values(account_id=None))
         self.db.add(FormerName(account_id=None, name=row.name))
         self.db.delete(row)
