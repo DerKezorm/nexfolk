@@ -253,6 +253,8 @@ in 17 Dateien, build sauber.
   Vorlagen (`nexsprachen.test.tsx`, `nexkonten.cards.test.tsx`, `nexschluessel.test.tsx`) von Hand nachgezogen, Werte
   der App unverändert. Entfernen einer eigenen Sprache fragt jetzt nach (`language-remove-dialog`); nexfolk hat außer
   der Vorlage keine eigenen Tests dafür. `newSignInMailHint`, `offAction`, `made` nutzt nexfolk nicht.
+- schluessel 1.0.2 (35ed594) kopiert, `check` ok, Vorlage `nexschluessel.test.tsx` nachgezogen; den neuen `children`-Platz
+  von `AllKeysCard` nutzt nexfolk nicht.
 
 ### Vor dem Durchgang „Einstellungen“
 
