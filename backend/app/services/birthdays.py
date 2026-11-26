@@ -130,7 +130,7 @@ def renew_feed(db: Session, account: Account) -> dict[str, Any]:
 def account_of_feed(db: Session, token: str) -> Account | None:
     if not token or len(token) < 20:
         return None
-    for account in db.scalars(select(Account).where(Account.deleted_at.is_(None), Account.blocked_at.is_(None))):
+    for account in reached(db):
         feed = feed_of(account)
         if feed.get("token") and secrets.compare_digest(str(feed["token"]), token):
             return account
@@ -210,6 +210,12 @@ def due(db: Session, account: Account, today: date) -> list[tuple[str, list[Occa
         day = today + timedelta(days=14)
         groups.append(("round", [o for o in occasions(db, account, day, day, False) if o.years in ROUND]))
     return [(key, items) for key, items in groups if items]
+
+
+def reached(db: Session) -> list[Account]:
+    """The accounts the reminder may reach: neither blocked nor deleted (konten 1.1.0, E38: nothing goes out to an
+    account that is out; its choices stay for when it is back)."""
+    return list(db.scalars(select(Account).where(Account.deleted_at.is_(None), Account.blocked_at.is_(None))))
 
 
 def send_due(db: Session, now: datetime) -> int:

@@ -390,7 +390,7 @@ function ConfirmAct({ row, name, pending, operatorHasPassword, onCancel, onDone 
     >
       {lines}
       {asksPassword && operatorHasPassword && (
-        <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+        <Field label={t('account.password')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
       )}
       <Outcome problem={action.problem} />
     </ConfirmDialog>

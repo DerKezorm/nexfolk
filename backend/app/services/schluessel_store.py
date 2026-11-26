@@ -126,12 +126,13 @@ class SchluesselStore:
         return []
 
     def keys_wait(self, account_id: object) -> bool:
-        """The operator requires a second factor this account has not set up (``totp.setup_required`` without a
-        session: a provider's check for one sign-in does not count for keys)."""
-        from . import totp
+        """The account owes a second factor, by the rule of the shared account module (E33: ``factor.state`` through
+        ``KontenStore.second_factor``, without a session: a provider's check for one sign-in does not count for keys;
+        the emergency hammer asks nothing; a passkey is a factor)."""
+        from ..vendor import nexkonten
+        from .konten_store import KontenStore
 
-        row = self.db.get(AccountRow, int(account_id))  # type: ignore[call-overload]
-        return row is not None and totp.factor_missing(self.db, row)
+        return KontenStore(self.db).second_factor(account_id) == nexkonten.SECOND_FACTOR_REQUIRED  # type: ignore[arg-type]
 
     def switch(self, name: str) -> bool:
         return bool(settings_service.get(self.db, SWITCH_KEYS[name]))

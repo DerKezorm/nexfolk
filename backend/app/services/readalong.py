@@ -262,11 +262,26 @@ def _pull(
     return pulled, gone
 
 
-def sync_all() -> None:
+def links_due(db: Session, account_id: int | None = None) -> list[SourceLink]:
+    """The links the sync takes: only of accounts that can sign in. While an account is blocked or deleted its books
+    read along stand still (konten 1.1.0, E38); the links stay, so that the sync goes on when it is back."""
+    from ..models import Account
+
+    query = (
+        select(SourceLink)
+        .join(Account, Account.id == SourceLink.account_id)
+        .where(Account.blocked_at.is_(None), Account.deleted_at.is_(None))
+    )
+    if account_id is not None:
+        query = query.where(SourceLink.account_id == account_id)
+    return list(db.scalars(query))
+
+
+def sync_all(account_id: int | None = None) -> None:
     from ..db import SessionLocal
 
     with SessionLocal() as db:
-        for link in list(db.scalars(select(SourceLink))):
+        for link in links_due(db, account_id):
             sync(db, link)
 
 

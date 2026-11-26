@@ -28,7 +28,7 @@ import { go } from '../../lib/providers'
 import { waitingChanges } from '../../state/account'
 import { useAuth } from '../../state/auth'
 import { SignOutCard, UnconfirmedEmailBox } from '../../vendor/nexkonten/AccountCards'
-import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, PAGES, passwordChanged, screenFields, SECOND_FACTOR_STATE, showUnconfirmed, USERNAME_MAX } from '../../vendor/nexkonten/konten'
+import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, PAGES, PASSWORD_MIN, passwordChanged, screenFields, SECOND_FACTOR_STATE, showUnconfirmed, USERNAME_MAX } from '../../vendor/nexkonten/konten'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
 import { Notice as Done, PasskeysBox, RemainingAccess, SecondFactorOffNotice, SessionsBox } from './SecurityBoxes'
@@ -236,7 +236,7 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
                 setOwn('')
               }}
             >
-              <Field label={t('account.currentPassword')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />
+              <Field label={t('account.password')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />
             </ConfirmDialog>
           )}
           {me.provider_email && (
@@ -269,7 +269,7 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
                 setOwn('')
               }}
             >
-              <Field label={t('account.currentPassword')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />
+              <Field label={t('account.password')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />
             </ConfirmDialog>
           )}
           <SelectField
@@ -340,8 +340,8 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
                 })
               }}
             >
-              <Field label={t('me.password.current')} value={current} onChange={(event) => setCurrent(event.target.value)} type="password" autoComplete="current-password" />
-              <Field label={t('me.password.new')} value={next} onChange={(event) => setNext(event.target.value)} type="password" autoComplete="new-password" hints={[t('setup.passwordHint', { count: me.min_password ?? 12 })]} />
+              <Field label={t(FIELDS.currentPassword.label)} value={current} onChange={(event) => setCurrent(event.target.value)} type="password" autoComplete="current-password" />
+              <Field label={t(FIELDS.newPassword.label)} value={next} onChange={(event) => setNext(event.target.value)} type="password" autoComplete="new-password" hints={[t('account.passwordRules', { minimum: me.min_password ?? PASSWORD_MIN })]} />
               <Field
                 label={t(FIELDS.passwordRepeat.label)}
                 name="password_confirm"
@@ -439,7 +439,7 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
                 )
               }}
             >
-              <Field label={t('auth.password')} value={linkPassword} onChange={(event) => setLinkPassword(event.target.value)} type="password" autoComplete="current-password" />
+              <Field label={t('account.password')} value={linkPassword} onChange={(event) => setLinkPassword(event.target.value)} type="password" autoComplete="current-password" />
             </ConfirmDialog>
           )}
         </Card>
@@ -562,7 +562,7 @@ function SecondFactor({ me }: { me: Me }) {
               {enrolment.secret.replace(/(.{4})/g, '$1 ').trim()}
             </code>
             <Field label={t('twofactor.code')} value={digits} onChange={(event) => setDigits(event.target.value)} autoComplete="one-time-code" autoFocus mono />
-            <Field label={t('auth.password')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" hints={[t('twofactor.passwordHint')]} />
+            <Field label={t('account.password')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" hints={[t('twofactor.passwordHint')]} />
             {problem && <Notice tone="danger">{problem}</Notice>}
             <div className="flex flex-wrap gap-2">
               <AccountButton name="cancel" onClick={close}>
@@ -596,7 +596,7 @@ function SecondFactor({ me }: { me: Me }) {
             })
           }
         >
-          <Field label={t('auth.password')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" />
+          <Field label={t('account.password')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" />
         </ConfirmDialog>
       )}
 
@@ -661,7 +661,7 @@ function SecondFactor({ me }: { me: Me }) {
             })
           }
         >
-          <Field label={t('auth.password')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" />
+          <Field label={t('account.password')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" />
         </ConfirmDialog>
       )}
     </>

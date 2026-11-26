@@ -76,3 +76,67 @@ def test_server_mail_shows_the_server_never_the_password(client: TestClient, ope
     assert client.get("/api/settings").json()["smtp_host"] == "smtp.example.com"
     member = TestClient(client.app, base_url="http://testserver")
     assert member.get("/api/server/mail").status_code == 401
+
+
+def test_an_account_that_is_out_gets_no_birthday_mail_and_its_books_read_along_stand_still(client: TestClient,
+                                                                                           operator: Account) -> None:
+    """E38: while an account is blocked or deleted, neither the birthday mail nor the sync of its books read along
+    takes it; the link stays, and both go on when it is back."""
+    from app.models_folk import AddressBook, SourceLink
+    from app.services import accounts, birthdays, readalong
+
+    from .conftest import make_account
+
+    kim = make_account("kim")
+    with SessionLocal() as db:
+        book = AddressBook(owner_id=kim.id, name="Read along", source_kind="carddav")
+        db.add(book)
+        db.flush()
+        db.add(SourceLink(book_id=book.id, account_id=kim.id, kind="carddav", url="https://dav.example.com/", user="kim",
+                          password_enc=""))
+        db.commit()
+
+    def taken() -> tuple[bool, bool]:
+        with SessionLocal() as db:
+            return (any(link.account_id == kim.id for link in readalong.links_due(db)),
+                    any(row.id == kim.id for row in birthdays.reached(db)))
+
+    assert taken() == (True, True)
+    for out, back in ((accounts.block, accounts.unblock), (accounts.delete_account, accounts.restore_account)):
+        with SessionLocal() as db:
+            out(db, db.get(Account, kim.id))
+        assert taken() == (False, False)
+        with SessionLocal() as db:
+            assert db.query(SourceLink).filter_by(account_id=kim.id).count() == 1, "the link stays"
+            back(db, db.get(Account, kim.id))
+        assert taken() == (True, True)
+
+
+def test_a_share_with_a_deleted_account_is_unseen_and_comes_back_with_it(client: TestClient, operator: Account) -> None:
+    """E33: a deleted account keeps its shares for its 30 days, nobody sees them, and bringing it back shows them
+    again."""
+    from app.models_folk import BookShare
+    from app.services import accounts, folk
+
+    from .conftest import make_account
+
+    kim = make_account("kim")
+    with SessionLocal() as db:
+        owner = db.get(Account, operator.id)
+        book = folk.create_book(db, owner, "Family", "#8a4f7d")
+        folk.set_share(db, owner, book.id, kim.id, "write")
+        book_id = book.id
+
+    def shared() -> list[int]:
+        with SessionLocal() as db:
+            found = next(entry for entry in folk.books_out(db, db.get(Account, operator.id)) if entry["id"] == book_id)
+            return [entry["account"] for entry in found["shares"]]
+
+    assert shared() == [kim.id]
+    with SessionLocal() as db:
+        accounts.delete_account(db, db.get(Account, kim.id))
+    assert shared() == []
+    with SessionLocal() as db:
+        assert db.query(BookShare).filter_by(account_id=kim.id).count() == 1, "the share stays for the 30 days"
+        accounts.restore_account(db, db.get(Account, kim.id))
+    assert shared() == [kim.id]

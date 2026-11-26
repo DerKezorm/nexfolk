@@ -51,7 +51,6 @@
       "submit": "Sign in",
       "title": "Sign in to nexfolk"
     },
-    "password": "Password",
     "reset": {
       "doneText": "Sign in with your new password now.",
       "doneTitle": "Password set",
@@ -184,7 +183,8 @@
     "backup_write_failed": "The backup could not be written. The older backups stay.",
     "keep_invalid": "Between 1 and 365.",
     "schedule_invalid": "Off, every night, every week or every month.",
-    "time_invalid": "Enter a time such as 03:00."
+    "time_invalid": "Enter a time such as 03:00.",
+    "restore_options_invalid": "The choices for the restore do not fit this backup."
   },
   "folders": {
     "style": {
@@ -202,9 +202,7 @@
       "languageHint": "(on all your devices)"
     },
     "password": {
-      "current": "Current password",
       "done": "Password changed. Other browsers and connected devices have to sign in again.",
-      "new": "New password",
       "submit": "Change password"
     },
     "profile": {

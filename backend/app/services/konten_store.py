@@ -928,6 +928,23 @@ class KontenStore:
     # --- Transaction ---------------------------------------------------------------------------------------------
     # === konten 1.1.0: the operator's account functions, the theme, the sign-in switches ==========================
 
+    def on_shut_out(self, account: KontoAccount) -> None:
+        """E38, after the commit of a block or a delete: nothing of nexfolk reaches the account any more. The birthday
+        mail and the sync of its books read along skip it by its state (``birthdays.reached``,
+        ``readalong.links_due``); its choices and links stay, so that it comes back whole."""
+        logger.info("Account out, birthday mail and read-along sync held account_id=%s", account.id)
+
+    def on_back(self, account: KontoAccount) -> None:
+        """E38, after it can sign in again: the birthday mail reaches it at its next hour, and its books read along
+        catch up at once (in the background, as the sync of every quarter hour does)."""
+        logger.info("Account back, birthday mail and read-along sync go on account_id=%s", account.id)
+        if get_settings().disable_background:
+            return
+        from . import readalong
+
+        threading.Thread(target=readalong.sync_all, args=(int(account.id),), name="nexfolk-read-along",
+                         daemon=True).start()
+
     def active_operators(self) -> int:
         """Operators who can still sign in: neither blocked nor deleted (as nexfolk counted before the module)."""
         return int(

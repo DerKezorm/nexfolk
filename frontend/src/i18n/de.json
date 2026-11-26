@@ -51,7 +51,6 @@
       "submit": "Anmelden",
       "title": "Bei nexfolk anmelden"
     },
-    "password": "Passwort",
     "reset": {
       "doneText": "Melde dich jetzt mit dem neuen Passwort an.",
       "doneTitle": "Passwort gesetzt",
@@ -184,7 +183,8 @@
     "backup_write_failed": "Die Sicherung ließ sich nicht schreiben. Die älteren Sicherungen bleiben.",
     "keep_invalid": "Zwischen 1 und 365.",
     "schedule_invalid": "Aus, jede Nacht, jede Woche oder jeden Monat.",
-    "time_invalid": "Bitte eine Uhrzeit wie 03:00."
+    "time_invalid": "Bitte eine Uhrzeit wie 03:00.",
+    "restore_options_invalid": "Die Angaben zum Wiederherstellen passen nicht zu dieser Sicherung."
   },
   "folders": {
     "style": {
@@ -202,9 +202,7 @@
       "languageHint": "(gilt auf allen deinen Geräten)"
     },
     "password": {
-      "current": "Jetziges Passwort",
       "done": "Passwort geändert. Andere Browser und verbundene Geräte müssen sich neu anmelden.",
-      "new": "Neues Passwort",
       "submit": "Passwort ändern"
     },
     "profile": {

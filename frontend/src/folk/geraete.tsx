@@ -175,7 +175,7 @@ function GeraetForm({ g, zu }: { g?: Geraet; zu: () => void }) {
   if (fertig) {
     const apple = ['iphone', 'ipad', 'mac'].includes(art)
     return (
-      <KitDialog title={`${fertig.device.name} einrichten`} onClose={zu} closeLabel={kit.close} wide testId="device-made">
+      <KitDialog title={`${fertig.device.name} einrichten`} onClose={zu} closeLabel={kit.close} wide dismissable={false} testId="device-made">
         <div className="flex flex-col gap-3 text-sm">
           {apple ? (
             <div className="flex flex-wrap items-start gap-4">

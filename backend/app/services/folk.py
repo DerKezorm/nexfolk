@@ -36,9 +36,17 @@ FIELD_NAMES = tuple(f.name for f in dataclass_fields(vcard.Fields) if f.name not
 
 
 def _shares(db: Session, book_ids: list[str]) -> dict[str, list[BookShare]]:
+    """The shares of the books as their owner sees them. A share with a deleted account stays for its 30 days, so that
+    bringing it back is whole, but nobody sees it (E33); it goes when the account goes for good."""
     out: dict[str, list[BookShare]] = {book_id: [] for book_id in book_ids}
     if book_ids:
-        for share in db.scalars(select(BookShare).where(BookShare.book_id.in_(book_ids)).order_by(BookShare.id)):
+        query = (
+            select(BookShare)
+            .join(Account, Account.id == BookShare.account_id)
+            .where(BookShare.book_id.in_(book_ids), Account.deleted_at.is_(None))
+            .order_by(BookShare.id)
+        )
+        for share in db.scalars(query):
             out[share.book_id].append(share)
     return out
 

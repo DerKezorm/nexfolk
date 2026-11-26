@@ -476,3 +476,25 @@ class Adapter(StandardAdapter):
         answer = browser.get("/api/server/sign-in/readiness")
         assert answer.status_code == 200, answer.text
         return dict(answer.json())
+
+    def push_ready(self, account_id: Any) -> bool | None:
+        """nexfolk has no pushes; what reaches an account by itself is the birthday mail and the sync of its books read
+        along. True when both would take the account now (it has a book read along, made here once)."""
+        from app.db import SessionLocal
+        from app.models import Account
+        from app.models_folk import AddressBook, SourceLink
+        from app.services import birthdays, readalong
+
+        with SessionLocal() as db:
+            link = db.query(SourceLink).filter_by(account_id=account_id).first()
+            if link is None:
+                book = AddressBook(owner_id=account_id, name="Read along", source_kind="carddav")
+                db.add(book)
+                db.flush()
+                db.add(SourceLink(book_id=book.id, account_id=account_id, kind="carddav", url="https://dav.example.com/",
+                                  user="kim", password_enc=""))
+                db.commit()
+            syncs = any(found.account_id == account_id for found in readalong.links_due(db))
+            mails = any(found.id == account_id for found in birthdays.reached(db))
+            assert db.get(Account, account_id) is not None
+            return syncs and mails

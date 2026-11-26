@@ -2,11 +2,13 @@
  * Server › Storage and backups: the cards "Speicher" and "Sicherung" of the shared module sicherung
  * (`vendor/nexsicherung`, bauplaene/sicherung 1.0.1) over its routes (`/api/server/storage`). nexfolk hands it its
  * sentence of what a backup holds, the counts of an entry (contacts in their address books, photos) and what a
- * restore changes in the contacts (numbers for all, names only of contacts in the asking account's own books).
+ * restore changes in the contacts (numbers for all, names only of contacts in the asking account's own books), and its
+ * way of writing a moment (the reader's own time, as everywhere in nexfolk).
  */
 import { useTranslation } from 'react-i18next'
 
 import { tabId } from '../../api/client'
+import { moment } from '../../lib/time'
 import { useAuth } from '../../state/auth'
 import { StorageArea as SharedStorageArea } from '../../vendor/nexsicherung/StorageArea'
 import { makeSicherungApi, type Brief, type Entry } from '../../vendor/nexsicherung/sicherung'
@@ -66,6 +68,7 @@ export function StorageArea() {
       facts={facts}
       details={details}
       language={languageOf(i18n.language)}
+      when={(iso, language) => moment(iso, language)}
     />
   )
 }
