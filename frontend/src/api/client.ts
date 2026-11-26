@@ -29,6 +29,14 @@ function randomId(): string {
 
 let clientId: string | null = null
 
+/** The way of a shared module's card to the server (the module "sprachen"): `fetch` with this tab's
+ * `X-Nexfolk-Client`, so its changes are let through. */
+export function clientFetch(path: string, init: RequestInit): Promise<Response> {
+  const headers = new Headers(init.headers)
+  headers.set('X-Nexfolk-Client', tabId())
+  return fetch(path, { credentials: 'same-origin', ...init, headers })
+}
+
 /** One id per tab: sessionStorage survives a reload of the tab but is not shared with other tabs. */
 export function tabId(): string {
   if (clientId) return clientId
@@ -383,7 +391,6 @@ export type BackupBrief = {
   usable: boolean
 }
 
-export type ExtraLocale = { code: string; name: string; keys: number }
 
 /** An entry of the provider list as the operator sees it: never the secret, only whether one is stored. */
 export type OidcProvider = {
@@ -598,11 +605,6 @@ export const backupsApi = {
   remove: (name: string, password: string) => api<void>(`/api/backups/${encodeURIComponent(name)}`, { method: 'DELETE', body: { password } }),
   download: (name: string, password: string) =>
     api<Blob>(`/api/backups/${encodeURIComponent(name)}/download`, { method: 'POST', body: { password }, blob: true }),
-}
-
-export const localesApi = {
-  list: () => api<ExtraLocale[]>('/api/locales'),
-  read: (code: string) => api<Record<string, unknown>>(`/api/locales/${encodeURIComponent(code)}`),
 }
 
 /** The operator's sign-in providers (Settings, Server, Sign-in) and the authentik button. */

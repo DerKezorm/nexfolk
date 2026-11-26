@@ -18,7 +18,7 @@ import { api, authApi, type Me, type MyProvider } from '../../api/client'
 import { AccountButton } from '../../components/AccountButton'
 import { Avatar } from '../../components/Avatar'
 import { ACCOUNT_SECTIONS } from '../../extensions'
-import { browserLanguage, changeLanguage, languageOptions, type LanguageOption } from '../../i18n'
+import { browserLanguage, changeLanguage, useLanguages } from '../../i18n'
 import { confirmOf } from '../../lib/accountButton'
 import { copyText } from '../../lib/copy'
 import { errorText, problemText, signInErrorText } from '../../lib/errors'
@@ -68,10 +68,7 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
   const [problem, setProblem] = useState<string | null>(params.get('error') ? signInErrorText(params.get('error')!) : null)
   const [dialogProblem, setDialogProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [languages, setLanguages] = useState<LanguageOption[]>([])
-  useEffect(() => {
-    void languageOptions().then(setLanguages)
-  }, [])
+  const languages = useLanguages()
 
   if (!me) return null
 
