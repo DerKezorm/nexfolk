@@ -49,6 +49,32 @@ entfernt, E42 entfernt, MCP ab Werk an, Betreiber-Einstellungen aus „Schnittst
 (Diff leer), grün auf der Datenbank von 0.1.0. `test_openapi_names.py` grün: alle Namen von vorher bleiben, nur neue
 Wege kamen dazu.
 
+#### Runde 2 (26.11.2026, AUFTRAG-RUNDE2, V18 bis V23, MCP 14)
+
+- **sicherung 1.0.4** (de70ac2, E64) kopiert, `check` ok, neuer Vertragstest grün; nichts in der App nachzuziehen.
+- **Teil A, nexfolk als Gastgeberin (V18, V1 8a):** CardDAV (`/dav/`) öffnet sich auch mit dem Token einer Verbindung
+  (`Authorization: Bearer nfv_…`, `routers/dav.py` `_connection`): `contacts.read` liest die gegebenen Bücher,
+  `contacts.write` darf sie ändern, sonst lesen alle; ohne `contacts.read` 403, ein falscher Token zählt wie ein
+  falsches Passwort. Das Geburtstags-Abo kommt mit `birthdays.read` unter `GET /api/v1/birthdays.ics` (nur die
+  gegebenen Bücher, `birthdays.ics(books_reached=…)`). Gerätepasswort und geheime Abo-Adresse bleiben unverändert; die
+  Tests vergleichen beide Wege (gleiche Bücher, gleiche Termine).
+- **V20/V23:** nexfolks eigene Teile stehen in der Karte des Partners: Geburtstags-Abo in „nextime“, Gerätepasswort in
+  „nexmail“ (`NextimeFeedPart`, `NexmailCarddavPart` in `folk/settings.tsx`); offen, solange verbunden (`children`),
+  vorher unter „Von Hand verbinden“ (`manual`; `TODO verbinden 0.1.1`: `ConnectionCard` zeigt `children` nur verbunden).
+  Keine zweite Karte gleichen Namens; die Karte „kommt später“ nennt nur noch nextasks und nexpaper. Alle drei Partner
+  bekommen eine Karte, weil nexfolk ihre Zwecke wirklich gewährt.
+- **V22:** „Andere nex-Apps“ steht nach „Schnittstellen“, vor „Sprachen“ (so gebaut).
+- **MCP 14:** eine Rückfrage meldet sich per Mail über `post` (`services/mcp.notify`, Art `mcp-request`, Schlüssel
+  `mcp-request:<id>`, Sprache des Kontos, Zeile des Werkzeugs und Link auf `/mcp/requests/<id>`, nie die Argumente).
+- **Teil B (V19):** nextime (`contacts.read`, Teilnehmer) und nexdiary (`contacts.read`, Personen im Eintrag) finden
+  Leute über `GET /api/v1/contacts?q=` (Name oder Mailadresse, nur die gegebenen Bücher); Ändern und Geburtstage ohne
+  den Zweck 403 `purpose_missing`.
+- **Offen:** Logos der Partner (verbinden 0.1.2, V21), Satz der Einrichtung ohne Glocke (updates 0.1.2).
+- **Tests neu:** `test_verbinden.py` (CardDAV per Verbindung wie per Gerätepasswort, Abo per Verbindung wie per
+  Adresse, Teilnehmer/Personen je Partner), `test_mcp.py` (Mail bei wartender Rückfrage), `settingsNav.test.tsx` (Karte
+  „nextime“ verbunden mit offenem Abo, keine zweite). Mutationsproben rot: Lese-Herabstufung in CardDAV entfernt,
+  Bücherfilter des Abos entfernt, `notify` nicht verdrahtet, `require` entfernt, `children` entfernt.
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig
