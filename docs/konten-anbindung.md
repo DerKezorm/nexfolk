@@ -14,6 +14,41 @@ eingerichtete Gerät ausgesperrt.
 
 ## 0. Stand
 
+### Durchgang „Module“ (26.11.2026)
+
+Zweig `einst-module`, Module aus `bauplaene-module` (Zweig `einst-module`, 21844cf, sicherung aus 2d2f228) je mit
+`tools/sync.py copy`, `check` für alle elf Module ok. Maßgeblich: Bauplan Einstellungen (E53, E55, E61, E62, E63),
+Entwurf MCP-Modul samt Entscheidungen 1 bis 13, Entwurf Update-Prüfung (U1 bis U21), Entwurf Apps verbinden (V1 bis
+V17). Keine KI (nexfolk ist keine KI-App). Fragen und Modulfehler: `einst-fragen/nexfolk-module.md`.
+
+| Modul | Fassung | was nexfolk dafür gebaut hat | alte Wege |
+|---|---|---|---|
+| sicherung | 1.0.3 | nichts Eigenes: `when` gibt schon „26.11.2026, 17:15“ (eine der drei Formen von E62); kein App-Test suchte „Sicherung vom …“ oder drückte „Jetzt sichern“ | unverändert |
+| ui | 1.1.1 | `AboutPage showUpdates` (Karte „Aktualisierungen“ nur für Betreiber) | – |
+| schluessel | 1.1.0 | Art `mcp` (`nf_mcp_`, `read`/`write`, auf Adressbücher begrenzbar, Schalter `mcp` = `mcp_enabled`), `programs=True`, `mcp_path`; Store über `api_tokens` (`kind` `api` und `mcp`, Adressbücher in `folder_ids`); Widerrufen räumt Rechte je Werkzeug und Verbrauchtes mit weg; Vorlage `nexschluessel.test.tsx` 1.1.0 | `nf_api_` unverändert, nur lesen |
+| updates | 0.1.1 | `services/updates.py` = `configure` (Schalter `update_check`, nichts gespeichert = an, Repo `DerKezorm/nexfolk`, Projektseite wie bisher die Repo-Adresse, keine Glocke: U19, kein Blick im Hintergrund); `routers/about.py` = Router des Moduls mit nexfolks Zusammenfassungen (E53); Einrichtung mit `UpdateSetupRow` und `update_check` in `POST /api/setup` (optional, ohne Feld bleibt nichts gespeichert); Über-Seite mit `useUpdates`, Satz „was hinausgeht“ nennt die Quellen mitgelesener Adressbücher (U11) | `GET/POST/PUT /api/about…` gleiche Namen; Mitglied bekommt dieselbe Form leer mit `hidden` (U15, U21); `PUT /api/settings` `update_check` schreibt wie bisher |
+| mcp | 1.1.0 neu | Werkzeuge nach Bauplan-Tabelle (`services/mcp.py`): lesen `list_address_books`, `search_contacts`, `read_contact`, `upcoming_birthdays`, `list_labels`; ändern `create_contact`, `update_contact`, `set_labels`; riskant `trash_contact`, `merge_contacts`; Bereiche = Adressbücher, alles über `services/folk.py`; `McpStore` (eine Klasse für schluessel und mcp), Tabellen `models_mcp.py` (`mcp_clients`, `mcp_codes`, `mcp_spent`, `mcp_tool_rights`, `mcp_requests`) und Spalten `api_tokens.refreshed_at`, `extras`; Wände: aus 404, falscher Schlüssel 401 `token_invalid`; Vorsilben `nf_mcp_`, `nfr_`, `nfc_` (auch im Log geschwärzt); OAuth unter `/api/oauth`, Zustimmung `/oauth/authorize`, Rückfrage `/mcp/requests/<id>`; Karte „KI-Werkzeuge (MCP)“ mit „Rechte je Werkzeug“ und „Wartende Rückfragen“, Betreiber-Einstellungen unter „Schnittstellen“; MCP-Zugang ab Werk aus (Entscheidung 5, `mcp_enabled` jetzt `False`); E42: Sperren trennt Programme (`KontenStore.shut_out`), MCP-Schlüssel ruhen (E41); endgültiges Löschen räumt Schlüssel, Rechte, Verbrauchtes | nexfolk hatte kein MCP: keine alten Schlüssel oder Programme |
+| verbinden | 0.1.1 | nur Gastgeberin (Partner nextime, nexmail, nexdiary; Zwecke `birthdays.read`, `contacts.read`, `contacts.write`): `services/verbinden.py` (`VerbindenStore`, Tabellen `models_verbinden.py` nach der Vorlage, Vorsilben `nfv_`, `nfvr_`, `nfvo_`, versiegelt mit `encrypt_secret`), `routers/verbinden.py`, `routers/v1.py` (`/api/v1/address-books`, `/contacts`, `/contacts/{id}`, `/birthdays` für API-Schlüssel und Verbindungen; `/address-books/writable`, `POST/PATCH /contacts` nur für Verbindungen mit `contacts.write`); Karten der Partner unter Verbindungen (Platz 3), „Andere nex-Apps“ unter Server › Allgemein, Seiten `/connect/app`, `/connect/return`; Widerrufe, die warten, alle fünf Minuten erneut (`_sweep_forever`); endgültig gelöschtes Konto beendet seine Verbindungen | Geburtstags-Abo (geheime Adresse) und Gerätepasswörter (CardDAV) laufen unverändert, eigene Karten heißen jetzt `nextime-feed`, `nexmail-carddav` (Titel gleich); kein Weg und keine Tabelle geändert |
+
+**Umwege mit TODO:** `tests/nexupdates_adapter.py` (`TODO updates 0.1.1`: Glocken-Fälle übersprungen, Frage 1);
+`pages/settings/connectCards.tsx` (`TODO verbinden 0.1.1`: eigene Liste der `ConnectionCard`s mit 24 px, Frage 6);
+`nexverbinden.test.tsx` mit dem Beispielpaar der Vorlage (`TODO verbinden 0.1.1`, Frage 7).
+
+**Tests neu:** `test_mcp.py` (Bereiche, ganzes Konto nie mehr, Lese-Schlüssel ohne ändernde Werkzeuge, geteiltes
+Buch nur lesen, Änderungen über die Dienste samt Telefon-Abgleich, Etiketten/Papierkorb/Zusammenführen, Geburtstage,
+Log ohne Inhalte, E41/E42, MCP ab Werk aus), `test_verbinden.py` (API-Schlüssel liest alles und ändert nichts,
+Verbindung nur ihre Zwecke und Bücher, Ändern über `contacts.write`, Abo und Gerätepasswort laufen neben und nach einer
+Verbindung), `test_updates.py` (Mitglied leer mit `hidden`, Einrichtung mit und ohne Feld, Kennung `nex-update-check`),
+Vertragstests `tests/nexupdates`, `tests/nexmcp`, `tests/nexverbinden`, vitest `nexupdates.test.tsx`,
+`nexmcp.test.tsx`, `nexverbinden.test.tsx`, `pages/McpPages.test.tsx`, Fälle in `settingsNav.test.tsx` (Mitglied ohne
+Karte „Aktualisierungen“, Satz der Karte, Betreiber-Einstellungen MCP, Karten der Verbindungen). Mutationsproben je
+neuem Test rot (Rückgabecode): `showUpdates` fest an, `others` leer, `at_setup` entfernt, Bereichsfilter der Werkzeuge
+entfernt, E42 entfernt, MCP ab Werk an, Betreiber-Einstellungen aus „Schnittstellen“ entfernt.
+
+**Bestand:** nexfolk hat keinen Block `AFTER_THE_CHANGE`; `tests/test_bestand.py` und `tests/bestand/` unverändert
+(Diff leer), grün auf der Datenbank von 0.1.0. `test_openapi_names.py` grün: alle Namen von vorher bleiben, nur neue
+Wege kamen dazu.
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig
