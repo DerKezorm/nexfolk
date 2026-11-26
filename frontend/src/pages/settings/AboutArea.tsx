@@ -12,9 +12,8 @@
 import { useTranslation } from 'react-i18next'
 
 import { tabId } from '../../api/client'
-import { moment } from '../../lib/time'
 import { useAuth } from '../../state/auth'
-import { AboutPage, Notice, type BuiltWith } from '../../vendor/nexui'
+import { AboutPage, Notice, formatMoment, type BuiltWith } from '../../vendor/nexui'
 import { useUpdates, useUpdatesTexts, whatGoesOut, type Fetcher } from '../../vendor/nexupdates/updates'
 
 const PARTS: BuiltWith[] = [
@@ -48,7 +47,7 @@ export function AboutArea() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const operator = me?.role === 'operator'
-  const state = useUpdates({ fetcher: aboutFetch, operator, when: (iso) => moment(iso, i18n.language), language: i18n.language })
+  const state = useUpdates({ fetcher: aboutFetch, operator, when: (iso) => formatMoment(iso, i18n.language), language: i18n.language })
   const words = useUpdatesTexts(i18n.language)
 
   if (!state.about) return state.problem ? <Notice tone="danger">{state.problem}</Notice> : null

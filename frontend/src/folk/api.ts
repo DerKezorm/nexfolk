@@ -3,6 +3,7 @@
  * the mock-up were built on (`data.ts`).
  */
 import { api } from '../api/client'
+import { formatMoment } from '../vendor/nexui'
 import type { Adr, Buch, Etikett, Kontakt, Konto, Mail, PaArt, Recht, Tel, TelArt, Web } from './data'
 
 type Kind = 'home' | 'work'
@@ -86,7 +87,8 @@ export const gemeinsamVon = (k: Kontakt) => ({
   account: k.konto,
 })
 
-const uhrzeit = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+// The one form of a moment (ui 1.1.2, E65), in German like the pages that show it.
+const uhrzeit = (iso: string) => formatMoment(iso, 'de')
 
 export function buchVon(b: ApiBook, ich: number): Buch {
   return {

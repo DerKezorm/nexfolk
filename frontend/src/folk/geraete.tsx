@@ -11,7 +11,7 @@ import { Logo } from '../components/Logo'
 import { copyText } from '../lib/copy'
 import { errorText, problemText } from '../lib/errors'
 import { useTitle } from '../lib/title'
-import { Button, Buttons, Card, CheckboxRow, CopyRow, Dialog as KitDialog, Field, Notice, Row, Rows, SelectField, useNexuiTexts } from '../vendor/nexui'
+import { Button, Buttons, Card, CheckboxRow, CopyRow, Dialog as KitDialog, Field, Notice, Row, Rows, SelectField, formatMoment, useNexuiTexts } from '../vendor/nexui'
 import type { Geraet } from './data'
 import { notiz, oeffnen } from './host'
 import { buch, changed, meineBuecher, quellName, S, useFolk, vorname } from './store'
@@ -38,12 +38,9 @@ const artVon = (client: string): Geraet['art'] =>
 
 let ueberblick: Overview | null = null
 
+// The one form of a moment (ui 1.1.2, E65), in German like the rest of this page.
 function wann(iso: string | null): string {
-  if (!iso) return 'noch nie'
-  const d = new Date(iso)
-  const heute = new Date()
-  const zeit = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-  return d.toDateString() === heute.toDateString() ? `heute ${zeit}` : `${d.toLocaleDateString('de-DE')} ${zeit}`
+  return iso ? formatMoment(iso, 'de') : 'noch nie'
 }
 
 /** The devices anew from the server, into the shapes of the pages. */

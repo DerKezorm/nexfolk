@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { NexmailCarddavPart, NextimeFeedPart } from '../../folk/settings'
-import { moment } from '../../lib/time'
+import { formatMoment } from '../../vendor/nexui'
 import { ConnectionsArea as SharedArea, ConnectionsOperatorCard as SharedOperator } from '../../vendor/nexverbinden'
 import { connectRequest } from './mcpWords'
 
@@ -28,7 +28,7 @@ export function ConnectionsArea() {
       request={connectRequest}
       areaWord={t('mcp.areas')}
       language={i18n.language}
-      when={(iso, language) => moment(iso, language)}
+      when={(iso, language) => formatMoment(iso, language)}
       extra={(view) => OWN[view.partner]?.()}
     />
   )

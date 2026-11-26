@@ -12,7 +12,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { api } from '../../api/client'
-import { moment } from '../../lib/time'
+import { formatMoment } from '../../vendor/nexui'
 import { useAuth } from '../../state/auth'
 import { McpOperatorSettings, PendingRequests, ToolRights } from '../../vendor/nexmcp'
 import { AllKeysCard as SharedAllKeys, ApiKeysCard as SharedApiKeys, InterfacesCard as SharedInterfaces, ToolsCard as SharedToolsCard } from '../../vendor/nexschluessel'
@@ -24,8 +24,8 @@ const DOCS = '/api/v1/docs'
 
 const request: KeyRequest = <T,>(path: string, init: Parameters<KeyRequest>[1] = {}) => api<T>(path, init)
 
-/** A moment in the reader's own time, as everywhere in nexfolk. */
-const when = (iso: string, language: string) => moment(iso, language)
+/** A moment in the one form of all nex apps (ui 1.1.2, E65), in the reader's own time. */
+const when = (iso: string, language: string) => formatMoment(iso, language)
 
 export function ApiKeysCard() {
   const { t, i18n } = useTranslation()

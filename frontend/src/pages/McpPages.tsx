@@ -13,7 +13,7 @@ import { useParams } from 'react-router-dom'
 
 import { Logo } from '../components/Logo'
 import { ThemeSwitcher } from '../components/ThemeSwitcher'
-import { moment } from '../lib/time'
+import { formatMoment } from '../vendor/nexui'
 import { useTitle } from '../lib/title'
 import { ConsentPage, RequestPage } from '../vendor/nexmcp'
 import { ConsentPage as ConnectConsent, ReturnPage } from '../vendor/nexverbinden'
@@ -69,7 +69,7 @@ export function McpRequestPage() {
   return (
     <div className="nn-scroll flex h-full flex-col overflow-y-auto px-4 py-6">
       <div className="mx-auto w-full max-w-2xl">
-        <RequestPage request={mcpRequest} id={id} words={words.tools} language={i18n.language} when={(iso, language) => moment(iso, language)} />
+        <RequestPage request={mcpRequest} id={id} words={words.tools} language={i18n.language} when={(iso, language) => formatMoment(iso, language)} />
       </div>
     </div>
   )

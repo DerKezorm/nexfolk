@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import i18n from '../i18n'
+import { formatMoment } from '../vendor/nexui'
 import { ConnectConsentPage, McpConsentPage, McpRequestPage } from './McpPages'
 
 let root: Root
@@ -105,6 +106,8 @@ describe('the pages of the AI tools', () => {
     await show('/mcp/requests/7')
     const page = box.querySelector('[data-testid="request-page"]')!
     expect(page.textContent).toContain(i18n.t('mcp.tools.trash_contact'))
+    // E65: the moments of the request in the one form of all nex apps ("26/11/2026, 10:00", never "11/26/2026").
+    expect(page.textContent).toContain(formatMoment('2026-11-26T09:00:00Z', 'en'))
     // MCP 20: decline on the left, allow on the right.
     expect(Array.from(page.querySelectorAll<HTMLElement>('[data-size]')).map((found) => found.dataset.testid)).toEqual(['request-decline', 'request-approve'])
     expect(asked).toContainEqual({ path: '/api/connections/mcp/requests/7', method: 'GET' })

@@ -8,7 +8,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { tabId } from '../../api/client'
-import { moment } from '../../lib/time'
+import { formatMoment } from '../../vendor/nexui'
 import { useAuth } from '../../state/auth'
 import { StorageArea as SharedStorageArea } from '../../vendor/nexsicherung/StorageArea'
 import { makeSicherungApi, type Brief, type Entry } from '../../vendor/nexsicherung/sicherung'
@@ -68,7 +68,7 @@ export function StorageArea() {
       facts={facts}
       details={details}
       language={languageOf(i18n.language)}
-      when={(iso, language) => moment(iso, language)}
+      when={(iso, language) => formatMoment(iso, language)}
     />
   )
 }
