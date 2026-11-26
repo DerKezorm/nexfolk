@@ -185,6 +185,26 @@ Server › Anmeldung, einem Mitglied, dass der Betreiber die Adresse eintragen m
 und entfernbar. Tests: `test_the_security_answer_says_whether_a_passkey_can_be_added_here` und drei Fälle in
 `settingsNav.test.tsx` (Mutationsprobe rot).
 
+#### Modul `sprachen` 1.0.0 (`bauplaene-stand` 4a5bb15, dazu `schluessel` aus 4f3e75e)
+
+sprachen kopiert, `check` ok; der Eigenbau für eigene Sprachen ist durch das Modul ersetzt.
+
+| Teil | alt | neu |
+|---|---|---|
+| Server | `services/locales.py` mit eigener Prüfung, Liste, Lesen, Schreiben, Löschen; `routers/locales.py` | `services/locales.py` ruft nur `nexsprachen.configure(AppConfig(app_name="nexfolk", folder=<locales_dir>, built_in={"de", "en"}))`, `routers/locales.py` hängt `api.router(operator=require_operator, error=…)` mit nexfolks Fehlerform (`{"detail": {"code", "message", …}}`) ein |
+| Wege | `GET/PUT/DELETE /api/locales[/{code}]` | dieselben Wege und Antworten; die Liste nennt zuerst die eingebauten Sprachen und hat dazu `built_in`, `own` (Felder `code`, `name`, `keys` bleiben, Test `test_the_list_names_the_built_in_languages_first_and_keeps_the_fields_of_before`); `GET /api/locales/template` antwortet 404, die Seite macht die Vorlage selbst |
+| Gründe | Log nannte den Typ des Werts (`int`, `list`) | feste Wörter des Moduls („only texts and groups of texts are allowed“), nie ein Wort der Datei; die Kennungen der Gründe kommen mit eigenen Sätzen (`sprachen.*.json`), deshalb `nexsprachen` in `SHARED` von `test_texts.py`; nexfolks Satz `errors.locale_unusable` entfällt |
+| Profilsprache | Vergleich mit den gelieferten Codes und der Liste | `nexsprachen.known(code)` (`routers/auth.py`) |
+| Karte | eigene `LanguagesCard` in `GeneralCards.tsx` mit `server.languages*`, `server.template`, `server.upload`, `server.builtIn`, `server.texts*`, `server.languageCode`, `server.languageAdded` | `LanguagesCard` des Moduls unter Server › Allgemein (`template` = nexfolks englische Texte, `fetcher` = `clientFetch` mit `X-Nexfolk-Client`, `onChange` = `own.forget`); die alten Texte sind weg |
+| i18n | `addedLanguages`, `fetchAdded`, `loadTexts`, `languageOptions`, `forgetAddedLanguages`, `byName`, `templateFile` | `own = ownLanguages({ base: '/api/locales' })`, `BUILT_IN`, `useLanguages()` (= `useLanguageOptions`) im Profil; die Anmeldeseite hat kein Sprachmenü |
+| Tests | | `tests/nexsprachen` mit `nexsprachen_adapter.py`, `frontend/src/nexsprachen.test.tsx` (APP-Stellen: `/api/locales`, `nexfolk`, de/en, „Deutsch und Englisch sind eingebaut.“), `order.test.ts` auf `own.options` samt Fall „Server antwortet nicht“; Mutationsproben (Reihenfolge der eingebauten Sprachen, `BUILT_IN` ohne en) rot |
+
+schluessel aus 4f3e75e neu kopiert (`check` ok): „Neuer MCP-Schlüssel“ ist `md` secondary Plus; die Testvorlage
+`nexschluessel.test.tsx` von Hand nachgezogen (Kopfzeile bleibt 1.0.0).
+
+Lauf `reihe.sh nexfolk ende`: ruff sauber, pytest 890 grün, 4 übersprungen, lint und `tsc -b` sauber, vitest 216 grün
+in 17 Dateien, build sauber.
+
 ### Vor dem Durchgang „Einstellungen“
 
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig
