@@ -19,4 +19,22 @@ def _error(code: str, message: str, status: int, values: dict[str, Any]) -> Exce
     return refusal(code, message, status, **values)
 
 
-router = api.router(operator=require_operator, error=_error, tags=["locales"])
+#: The names the routes had in ``/openapi.json`` before the module (FastAPI's ids from nexfolk's own functions, the
+#: summaries, ``LocaleEntry`` for the list's entries and the answer of an upload): a client generated from the old
+#: description keeps working. The template is new and keeps the module's names.
+OPERATION_IDS = {
+    "list": "list_locales_api_locales_get",
+    "read": "read_locale_api_locales__code__get",
+    "upload": "upload_locale_api_locales__code__put",
+    "remove": "delete_locale_api_locales__code__delete",
+}
+SUMMARIES = {
+    "list": "Languages the operator added",
+    "read": "The texts of one added language",
+    "upload": "Add or replace a language (operator)",
+    "remove": "Remove an added language (operator)",
+}
+SCHEMA_NAMES = {"LanguageEntry": "LocaleEntry", "LocaleEntry": "LocaleEntry"}
+
+router = api.router(operator=require_operator, error=_error, tags=["locales"], operation_ids=OPERATION_IDS,
+                    summaries=SUMMARIES, schema_names=SCHEMA_NAMES)
