@@ -178,7 +178,8 @@ Alle sieben Module neu kopiert, `check` ok (keine Vorlage der App betroffen; `ne
 
 konten neu kopiert, `check` ok, die Vorlage `nexkonten.cards.test.tsx` um „the box Passkeys without a public https
 address“ ergänzt. `GET /api/auth/me` sagt `passkeys_can_add` (`passkeys.can_add` mit denselben Eingaben wie das
-Hinzufügen: öffentliche Adresse sonst die der Anfrage, `Origin`, Adresse der Anfrage). Der Kasten „Passkeys“ unter
+Hinzufügen: die öffentliche Adresse, wie sie gesetzt ist, `Origin`, Adresse der Anfrage; seit c0b07ab zählt eine gesetzte
+Adresse allein und nur mit https, ohne Adresse nur localhost). Der Kasten „Passkeys“ unter
 Mein Konto › Sicherheit zeigt `PasskeyAddition`: den Knopf, sonst dem Betreiber den Hinweis mit Verweis auf
 Server › Anmeldung, einem Mitglied, dass der Betreiber die Adresse eintragen muss; vorhandene Passkeys bleiben sichtbar
 und entfernbar. Tests: `test_the_security_answer_says_whether_a_passkey_can_be_added_here` und drei Fälle in

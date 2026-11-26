@@ -499,10 +499,11 @@ def logout_everywhere(request: Request, response: Response, account: Account, db
 
 
 def passkeys_can_add(request: Request, db: Session) -> bool:
-    """Since konten 1.1.0 (E49): whether the box "Passkeys" offers "Add a passkey" here, with the same inputs as adding
-    one (``routers/passkeys._party``: a public https address, or the page on localhost)."""
-    base = settings_service.public_url(db) or str(request.base_url).rstrip("/")
-    return konten_passkeys.can_add(base, origin=request.headers.get("origin", ""), request_url=str(request.url))
+    """Since konten 1.1.0 (E49): whether the box "Passkeys" offers "Add a passkey" here. The public address as set
+    (empty without one): a set address counts alone and only with https; without one, only the page on localhost
+    (``passkeys.can_add``, as ``party`` reckons)."""
+    return konten_passkeys.can_add(settings_service.public_url(db), origin=request.headers.get("origin", ""),
+                                   request_url=str(request.url))
 
 
 @router.get("/auth/me", summary="The signed-in account, and what this server offers it")
