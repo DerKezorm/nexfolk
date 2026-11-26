@@ -38,6 +38,10 @@ from .folk import FieldsIn, Id
 router = APIRouter(prefix="/api/v1", tags=["api"])
 
 CONTACTS_READ, CONTACTS_WRITE, BIRTHDAYS_READ = "contacts.read", "contacts.write", "birthdays.read"
+#: V29: the lean purpose for nextime (participants) and nexdiary (people): only id, name and mail addresses of a person.
+#: TODO verbinden 0.1.3: the catalog names the purpose then; until then its id here is a guess and no connection has it,
+#: so ``/people`` also opens with ``contacts.read``.
+PEOPLE_READ = "people.read"
 
 
 def _bearer(request: Request) -> str:
@@ -45,14 +49,16 @@ def _bearer(request: Request) -> str:
     return header[7:].strip() if header[:7].lower() == "bearer " else ""
 
 
-def _caller(request: Request, db: Any, purpose: str) -> tuple[AccountRow, set[str] | None]:
-    """The account behind the key or connection, and the address books it reaches (``None``: all it sees). A key
-    reads only: the changing routes take connections only."""
+def _caller(request: Request, db: Any, purpose: str, *alternatives: str) -> tuple[AccountRow, set[str] | None]:
+    """The account behind the key or connection, and the address books it reaches (``None``: all it sees). A
+    connection needs ``purpose`` (or one of ``alternatives``). A key reads only: the changing routes take connections
+    only."""
     token = _bearer(request)
     if token.startswith(CONNECTIONS.access_prefix) or purpose == CONTACTS_WRITE:
         try:
             caller = nexverbinden.authenticate(VerbindenStore(db), CONNECTIONS, token, datetime.now(UTC))
-            nexverbinden.require(caller, purpose)
+            if not any(caller.may(other) for other in alternatives):
+                nexverbinden.require(caller, purpose)
         except nexverbinden.Refused as refusal:
             raise HTTPException(status_code=refusal.status, detail=refusal.as_dict()) from None
         account = db.get(AccountRow, int(caller.account_id))
@@ -127,6 +133,28 @@ def contacts(
                 continue
         found.append(_contact_out(contact))
     return {"contacts": found[offset:offset + limit], "total": len(found)}
+
+
+@router.get("/people", summary="People by name or mail address: only id, name and mail addresses")
+def people(
+    request: Request,
+    db: DbSession,
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> dict[str, Any]:
+    """V29: what nextime needs for the participants of an event and nexdiary for the people of an entry, and nothing
+    more: a person's id, the name as nexfolk shows it, the mail addresses. Only the books the caller reaches."""
+    account, areas = _caller(request, db, PEOPLE_READ, CONTACTS_READ)
+    words = q.casefold().strip()
+    found = []
+    for contact in folk.contacts_out(db, account, [book.id for book, _ in _books(db, account, areas)]):
+        fields = contact["fields"]
+        name = " ".join(part for part in (fields.get("given"), fields.get("family")) if part) or fields.get("org") \
+            or fields.get("nickname") or ""
+        emails = [item["value"] for item in fields.get("emails") or []]
+        if words in " ".join([name, fields.get("nickname") or "", *emails]).casefold():
+            found.append({"id": contact["id"], "name": name, "emails": emails})
+    return {"people": found[:limit], "more": len(found) > limit}
 
 
 @router.get("/contacts/{contact_id}", summary="One contact")

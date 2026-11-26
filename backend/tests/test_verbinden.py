@@ -237,3 +237,27 @@ def test_partners_find_people_in_the_contacts(client: TestClient, kim: dict[str,
     refused = client.post("/api/v1/contacts", json={"book": kim["home"], "fields": {"given": "Eve"}},
                           headers={"Authorization": f"Bearer {token}"})
     assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"
+
+
+@pytest.mark.parametrize("partner", ["nextime", "nexdiary"])
+def test_people_give_only_id_name_and_mail_addresses(client: TestClient, kim: dict[str, Any], partner: str) -> None:
+    """V29: the lean way for participants and people: only id, name and mail addresses, only the books given; a
+    connection without a reading purpose gets 403."""
+    with SessionLocal() as db:
+        me = db.get(Account, kim["account"].id)
+        assert me is not None
+        cleo = folk.create_contact(db, me, kim["home"], {"fields": {
+            "given": "Cleo", "family": "Example", "note": "private", "birthday": "1990-05-06",
+            "emails": [{"kind": "home", "value": "cleo@example.com"}],
+            "phones": [{"kind": "mobile", "value": "+49 30 1234567"}]}})
+    token = _connection(kim["account"].id, ("contacts.read",), [kim["home"]], partner=partner)
+    for words in ("cleo", "CLEO@EXAMPLE"):
+        answer = _get(client, f"/api/v1/people?q={words}", token).json()
+        assert answer == {"people": [{"id": cleo.id, "name": "Cleo Example", "emails": ["cleo@example.com"]}],
+                          "more": False}, words
+    assert _get(client, "/api/v1/people?q=bea", token).json()["people"] == []
+    assert _get(client, "/api/v1/people?q=", token).status_code == 422
+    other = _connection(kim["account"].id, ("birthdays.read",), None, partner="nextime" if partner == "nexdiary"
+                        else "nexdiary")
+    refused = _get(client, "/api/v1/people?q=cleo", other)
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"

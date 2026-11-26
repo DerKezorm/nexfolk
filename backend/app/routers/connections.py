@@ -60,6 +60,7 @@ ROUTES = [
     ("GET", "/api/v1/address-books", "The address books the account sees: id, name, its right, number of contacts."),
     ("GET", "/api/v1/contacts", "Contacts by name, with their fields; ?book=<id>, ?q=<words>, ?limit=, ?offset=."),
     ("GET", "/api/v1/contacts/{id}", "One contact with its fields, relations and anniversaries."),
+    ("GET", "/api/v1/people", "People by name or mail address (?q=, ?limit=): only id, name and mail addresses."),
     ("GET", "/api/v1/birthdays", "Birthdays and anniversaries from today on, with the age; ?days=1 to 366 (30)."),
 ]
 
