@@ -218,6 +218,23 @@ schluessel aus 4f3e75e neu kopiert (`check` ok): „Neuer MCP-Schlüssel“ ist 
 Lauf `reihe.sh nexfolk ende`: ruff sauber, pytest 890 grün, 4 übersprungen, lint und `tsc -b` sauber, vitest 216 grün
 in 17 Dateien, build sauber.
 
+#### Start mit Hintergrund, E53 (`bauplaene-stand` 0e372f1)
+
+- **Fehler aus dem Stand `konten`:** `services/post_store.py` rief `configure()` beim Import vor der Definition von
+  `run_due` (`NameError`, nur mit eingeschaltetem Hintergrund, also im Betrieb). Der Aufruf steht jetzt am Ende des
+  Moduls. `tests/test_start.py` startet nexfolk in einem eigenen Prozess mit Hintergrund auf einem leeren
+  Wegwerf-Datenordner (Update-Prüfung auf einen geschlossenen Port, kein Netz); mit dem alten `post_store.py` rot.
+- **E53:** sicherung und sprachen neu kopiert, `check` ok. `routers/backups.py` gibt `schema_names=routes.FORMER_SCHEMAS`
+  und `legacy_router(..., **routes.former_names("/api/backups"))`; der Adapter nimmt dieselben Namen und reicht
+  `app.openapi()` als `description()`. `test_nexsicherung_openapi.py` grün, Mutationsproben (ohne `former_names`, ohne
+  `schema_names`) rot. sprachen: nichts weiter, die Namen stehen schon seit Schritt 9.
+- `openapi-namen/vergleichen.py` gegen `konten`: nur Zusätze. nexfolk hat selbst nichts umbenannt.
+- `tests/test_openapi_names.py` hält die Namen von `konten` fest (`tests/openapi_names.json`: 149 Wege mit operationId,
+  summary und Schema des Körpers, 73 Schemas); neue Wege dürfen dazukommen. Mutationsproben (eine summary, ein
+  Schemaname) rot.
+- `test_no_other_app_speaks_in_the_server` liest nur noch nexfolks eigenen Code: sicherung nennt seit E53 in einem
+  Kommentar die Apps, deren alte Namen es kennt. Mutationsprobe („nexlore“ in `services/folk.py`) rot.
+
 ### Vor dem Durchgang „Einstellungen“
 
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig

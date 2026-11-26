@@ -1,0 +1,956 @@
+{
+ "operations": {
+  "DELETE /api/accounts/{account_id}": {
+   "body": [
+    "OperatorConfirmIn"
+   ],
+   "operationId": "delete_account_api_accounts__account_id__delete",
+   "summary": "Delete an account (brought back within 30 days)"
+  },
+  "DELETE /api/accounts/{account_id}/email": {
+   "body": [
+    "OperatorConfirmIn"
+   ],
+   "operationId": "remove_email_api_accounts__account_id__email_delete",
+   "summary": "Take an account's address away (never set one)"
+  },
+  "DELETE /api/auth/avatar": {
+   "body": [],
+   "operationId": "remove_avatar_api_auth_avatar_delete",
+   "summary": "Remove the own profile picture"
+  },
+  "DELETE /api/auth/passkeys/{uid}": {
+   "body": [
+    "RemoveIn"
+   ],
+   "operationId": "remove_api_auth_passkeys__uid__delete",
+   "summary": "Remove a passkey; needs the password"
+  },
+  "DELETE /api/auth/sessions/{uid}": {
+   "body": [],
+   "operationId": "end_one_session_api_auth_sessions__uid__delete",
+   "summary": "Sign one browser or device of the own account out"
+  },
+  "DELETE /api/backups/{name}": {
+   "body": [
+    "app__routers__backups__PasswordIn"
+   ],
+   "operationId": "delete_api_backups__name__delete",
+   "summary": "Delete"
+  },
+  "DELETE /api/books/{book_id}": {
+   "body": [],
+   "operationId": "delete_book_api_books__book_id__delete",
+   "summary": "Delete an own address book with its contacts"
+  },
+  "DELETE /api/books/{book_id}/shares/{account_id}": {
+   "body": [],
+   "operationId": "remove_share_api_books__book_id__shares__account_id__delete",
+   "summary": "End a share (the owner), or leave a book shared with oneself"
+  },
+  "DELETE /api/devices/{device_id}": {
+   "body": [],
+   "operationId": "lock_out_api_devices__device_id__delete",
+   "summary": "Lock a device out"
+  },
+  "DELETE /api/invites/{invite_id}": {
+   "body": [],
+   "operationId": "withdraw_api_invites__invite_id__delete",
+   "summary": "Withdraw an invitation (operator)"
+  },
+  "DELETE /api/labels/{label_id}": {
+   "body": [],
+   "operationId": "delete_label_api_labels__label_id__delete",
+   "summary": "Delete a label; the contacts stay"
+  },
+  "DELETE /api/locales/{code}": {
+   "body": [],
+   "operationId": "delete_locale_api_locales__code__delete",
+   "summary": "Remove an added language (operator)"
+  },
+  "DELETE /api/logs": {
+   "body": [],
+   "operationId": "clear_logs_api_logs_delete",
+   "summary": "Clear the log"
+  },
+  "DELETE /api/me/email/pending": {
+   "body": [],
+   "operationId": "withdraw_email_api_me_email_pending_delete",
+   "summary": "Withdraw the address that waits for its link"
+  },
+  "DELETE /api/oidc/admin/accounts/{account_id}/links/{provider_id}": {
+   "body": [
+    "OperatorConfirmIn"
+   ],
+   "operationId": "operator_unlink_api_oidc_admin_accounts__account_id__links__provider_id__delete",
+   "summary": "Operator: unlink an account from a provider (with the own password)"
+  },
+  "DELETE /api/oidc/admin/providers/{provider_id}": {
+   "body": [],
+   "operationId": "remove_provider_api_oidc_admin_providers__provider_id__delete",
+   "summary": "Remove a provider with its links"
+  },
+  "DELETE /api/oidc/me/address": {
+   "body": [],
+   "operationId": "decline_offered_address_api_oidc_me_address_delete",
+   "summary": "Do not offer the provider's address any more"
+  },
+  "DELETE /api/oidc/{slug}/link": {
+   "body": [],
+   "operationId": "unlink_api_oidc__slug__link_delete",
+   "summary": "Unlink the own account from a provider"
+  },
+  "DELETE /api/trash": {
+   "body": [],
+   "operationId": "purge_all_api_trash_delete",
+   "summary": "Empty the trash"
+  },
+  "DELETE /api/trash/{contact_id}": {
+   "body": [],
+   "operationId": "purge_one_api_trash__contact_id__delete",
+   "summary": "Delete a contact of the trash for good"
+  },
+  "GET /api/about": {
+   "body": [],
+   "operationId": "about_api_about_get",
+   "summary": "About nexfolk"
+  },
+  "GET /api/about/updates": {
+   "body": [],
+   "operationId": "update_state_api_about_updates_get",
+   "summary": "Whether a newer nexfolk is out (asked once a day)"
+  },
+  "GET /api/accounts": {
+   "body": [],
+   "operationId": "list_accounts_api_accounts_get",
+   "summary": "All accounts, with storage and last use (no contents)"
+  },
+  "GET /api/accounts/{account_id}/impact": {
+   "body": [],
+   "operationId": "delete_impact_api_accounts__account_id__impact_get",
+   "summary": "What deleting the account takes away: numbers only"
+  },
+  "GET /api/accounts/{account_id}/totp/reset": {
+   "body": [],
+   "operationId": "operator_reset_overview_api_accounts__account_id__totp_reset_get",
+   "summary": "Operator: what a reset of the second factor takes away"
+  },
+  "GET /api/auth/access": {
+   "body": [],
+   "operationId": "remaining_access_api_auth_access_get",
+   "summary": "What still has access after a password set through a link"
+  },
+  "GET /api/auth/me": {
+   "body": [],
+   "operationId": "me_api_auth_me_get",
+   "summary": "The signed-in account, and what this server offers it"
+  },
+  "GET /api/auth/methods": {
+   "body": [],
+   "operationId": "methods_api_auth_methods_get",
+   "summary": "How one can sign in here (no sign-in needed)"
+  },
+  "GET /api/auth/passkeys": {
+   "body": [],
+   "operationId": "my_passkeys_api_auth_passkeys_get",
+   "summary": "The own passkeys"
+  },
+  "GET /api/auth/sessions": {
+   "body": [],
+   "operationId": "my_sessions_api_auth_sessions_get",
+   "summary": "Where the own account is signed in: browsers and paired devices"
+  },
+  "GET /api/auth/totp/setup": {
+   "body": [],
+   "operationId": "waiting_setup_api_auth_totp_setup_get",
+   "summary": "The authenticator that waits for its first code, once more"
+  },
+  "GET /api/avatars/{account_id}": {
+   "body": [],
+   "operationId": "get_avatar_api_avatars__account_id__get",
+   "summary": "A profile picture, for those who may see it"
+  },
+  "GET /api/backups": {
+   "body": [],
+   "operationId": "listing_api_backups_get",
+   "summary": "Listing"
+  },
+  "GET /api/birthdays/{token}.ics": {
+   "body": [],
+   "operationId": "feed_api_birthdays__token__ics_get",
+   "summary": "The birthdays as a calendar to subscribe to (the address is the key)"
+  },
+  "GET /api/contacts/{contact_id}/photo": {
+   "body": [],
+   "operationId": "photo_api_contacts__contact_id__photo_get",
+   "summary": "The photo of a contact"
+  },
+  "GET /api/contacts/{contact_id}/vcard": {
+   "body": [],
+   "operationId": "card_api_contacts__contact_id__vcard_get",
+   "summary": "The card of a contact as a .vcf file"
+  },
+  "GET /api/device-setup/{code}": {
+   "body": [],
+   "operationId": "setup_page_api_device_setup__code__get",
+   "summary": "What the setup page on the phone shows"
+  },
+  "GET /api/device-setup/{code}/profile": {
+   "body": [],
+   "operationId": "setup_profile_api_device_setup__code__profile_get",
+   "summary": "The profile for iPhone and iPad, one account per book"
+  },
+  "GET /api/devices": {
+   "body": [],
+   "operationId": "list_devices_api_devices_get",
+   "summary": "Own devices and what to type into an address book program"
+  },
+  "GET /api/email/{token}": {
+   "body": [],
+   "operationId": "email_link_state_api_email__token__get",
+   "summary": "Which address a confirmation link confirms (no sign-in needed)"
+  },
+  "GET /api/export.vcf": {
+   "body": [],
+   "operationId": "export_api_export_vcf_get",
+   "summary": "The cards of a book, or of every book, as one vCard file"
+  },
+  "GET /api/folk": {
+   "body": [],
+   "operationId": "everything_api_folk_get",
+   "summary": "Everything the contacts page shows: books, contacts, labels, accounts, the default book"
+  },
+  "GET /api/folk/reminders": {
+   "body": [],
+   "operationId": "reminders_api_folk_reminders_get",
+   "summary": "How the account is reminded of birthdays, and its calendar feed"
+  },
+  "GET /api/health": {
+   "body": [],
+   "operationId": "health_api_health_get",
+   "summary": "Is nexfolk running?"
+  },
+  "GET /api/health/clock": {
+   "body": [],
+   "operationId": "clock_api_health_clock_get",
+   "summary": "The server's time in milliseconds"
+  },
+  "GET /api/invite/{token}": {
+   "body": [],
+   "operationId": "invite_state_api_invite__token__get",
+   "summary": "What an invitation offers (no sign-in needed)"
+  },
+  "GET /api/invites": {
+   "body": [],
+   "operationId": "list_invites_api_invites_get",
+   "summary": "Open invitations (operator)"
+  },
+  "GET /api/locales": {
+   "body": [],
+   "operationId": "list_locales_api_locales_get",
+   "summary": "Languages the operator added"
+  },
+  "GET /api/locales/{code}": {
+   "body": [],
+   "operationId": "read_locale_api_locales__code__get",
+   "summary": "The texts of one added language"
+  },
+  "GET /api/logs": {
+   "body": [],
+   "operationId": "read_logs_api_logs_get",
+   "summary": "The newest lines"
+  },
+  "GET /api/logs/level": {
+   "body": [],
+   "operationId": "read_level_api_logs_level_get",
+   "summary": "Which level applies"
+  },
+  "GET /api/oidc/admin/providers": {
+   "body": [],
+   "operationId": "admin_providers_api_oidc_admin_providers_get",
+   "summary": "The provider list for the operator (never a secret)"
+  },
+  "GET /api/oidc/admin/providers/{provider_id}/impact": {
+   "body": [],
+   "operationId": "provider_impact_api_oidc_admin_providers__provider_id__impact_get",
+   "summary": "Who loses a link when the issuer changes or it goes"
+  },
+  "GET /api/oidc/authentik/address": {
+   "body": [],
+   "operationId": "authentik_address_api_oidc_authentik_address_get",
+   "summary": "What the authentik card shows about the public address"
+  },
+  "GET /api/oidc/authentik/blueprint": {
+   "body": [],
+   "operationId": "authentik_blueprint_api_oidc_authentik_blueprint_get",
+   "summary": "Download a blueprint that creates the same objects in authentik"
+  },
+  "GET /api/oidc/callback": {
+   "body": [],
+   "operationId": "legacy_callback_api_oidc_callback_get",
+   "summary": "The return from the provider of the entry oidc (the address before the list)"
+  },
+  "GET /api/oidc/me": {
+   "body": [],
+   "operationId": "my_providers_api_oidc_me_get",
+   "summary": "The active providers and whether the own account is linked to each"
+  },
+  "GET /api/oidc/providers": {
+   "body": [],
+   "operationId": "public_providers_api_oidc_providers_get",
+   "summary": "The active sign-in providers: slug and label (no sign-in needed)"
+  },
+  "GET /api/oidc/{slug}/callback": {
+   "body": [],
+   "operationId": "callback_api_oidc__slug__callback_get",
+   "summary": "The return from the provider (no sign-in needed)"
+  },
+  "GET /api/oidc/{slug}/start": {
+   "body": [],
+   "operationId": "start_api_oidc__slug__start_get",
+   "summary": "Send the browser to the provider (no sign-in needed)"
+  },
+  "GET /api/reset/{token}": {
+   "body": [],
+   "operationId": "reset_state_api_reset__token__get",
+   "summary": "Whom a reset link is for (no sign-in needed)"
+  },
+  "GET /api/settings": {
+   "body": [],
+   "operationId": "read_api_settings_get",
+   "summary": "Read"
+  },
+  "GET /api/setup": {
+   "body": [],
+   "operationId": "setup_state_api_setup_get",
+   "summary": "Does nexfolk still need its first account, and is this browser signed in?"
+  },
+  "GET /api/trash": {
+   "body": [],
+   "operationId": "trash_api_trash_get",
+   "summary": "Deleted contacts of the books the account may change, for 30 days"
+  },
+  "PATCH /api/books/{book_id}": {
+   "body": [
+    "BookPatch"
+   ],
+   "operationId": "update_book_api_books__book_id__patch",
+   "summary": "Rename an own address book or give it another colour"
+  },
+  "PATCH /api/contacts/{contact_id}": {
+   "body": [
+    "ContactPatch"
+   ],
+   "operationId": "update_contact_api_contacts__contact_id__patch",
+   "summary": "Change a contact: its fields, what nexfolk keeps beside it, its book, or the account's own (favourite, labels, gift ideas)"
+  },
+  "PATCH /api/devices/{device_id}": {
+   "body": [
+    "DevicePatch"
+   ],
+   "operationId": "update_device_api_devices__device_id__patch",
+   "summary": "Rename a device or change the books it gets"
+  },
+  "PATCH /api/labels/{label_id}": {
+   "body": [
+    "LabelPatch"
+   ],
+   "operationId": "update_label_api_labels__label_id__patch",
+   "summary": "Rename a label or give it another colour"
+  },
+  "PATCH /api/sources/{book_id}": {
+   "body": [
+    "WriteIn"
+   ],
+   "operationId": "set_write_api_sources__book_id__patch",
+   "summary": "Write changes back to the source, or not"
+  },
+  "POST /api/about/updates/check": {
+   "body": [],
+   "operationId": "check_now_api_about_updates_check_post",
+   "summary": "Ask now, also with the daily check off"
+  },
+  "POST /api/accounts/{account_id}/block": {
+   "body": [
+    "OperatorConfirmIn"
+   ],
+   "operationId": "block_account_api_accounts__account_id__block_post",
+   "summary": "Block an account (out on every device at once)"
+  },
+  "POST /api/accounts/{account_id}/reset-link": {
+   "body": [
+    "ResetLinkIn"
+   ],
+   "operationId": "reset_link_api_accounts__account_id__reset_link_post",
+   "summary": "A link with which the person sets a new password themselves (mailed, or shown once)"
+  },
+  "POST /api/accounts/{account_id}/restore": {
+   "body": [
+    "OperatorConfirmIn"
+   ],
+   "operationId": "restore_account_api_accounts__account_id__restore_post",
+   "summary": "Bring a deleted account back"
+  },
+  "POST /api/accounts/{account_id}/sign-out": {
+   "body": [],
+   "operationId": "sign_out_account_api_accounts__account_id__sign_out_post",
+   "summary": "End every session of an account"
+  },
+  "POST /api/accounts/{account_id}/totp/reset": {
+   "body": [
+    "FactorResetIn"
+   ],
+   "operationId": "operator_reset_api_accounts__account_id__totp_reset_post",
+   "summary": "Operator: take the second factor of a locked-out account"
+  },
+  "POST /api/accounts/{account_id}/unblock": {
+   "body": [
+    "OperatorConfirmIn"
+   ],
+   "operationId": "unblock_account_api_accounts__account_id__unblock_post",
+   "summary": "Let a blocked account in again"
+  },
+  "POST /api/auth/access/disconnect": {
+   "body": [],
+   "operationId": "disconnect_all_api_auth_access_disconnect_post",
+   "summary": "Disconnect all: every device, API token and passkey of the account"
+  },
+  "POST /api/auth/access/seen": {
+   "body": [],
+   "operationId": "remaining_access_seen_api_auth_access_seen_post",
+   "summary": "The list of what still has access is put away"
+  },
+  "POST /api/auth/forgot": {
+   "body": [
+    "ForgotIn"
+   ],
+   "operationId": "forgot_api_auth_forgot_post",
+   "summary": "Forgot your password? A link by mail (with a mail server)"
+  },
+  "POST /api/auth/login": {
+   "body": [
+    "LoginIn"
+   ],
+   "operationId": "login_api_auth_login_post",
+   "summary": "Sign in with username or email and password"
+  },
+  "POST /api/auth/login/totp": {
+   "body": [
+    "CodeIn"
+   ],
+   "operationId": "login_code_api_auth_login_totp_post",
+   "summary": "Second step of the sign-in: the code from the app or a recovery code"
+  },
+  "POST /api/auth/login/totp/cancel": {
+   "body": [],
+   "operationId": "cancel_code_api_auth_login_totp_cancel_post",
+   "summary": "Give up the second step and start over"
+  },
+  "POST /api/auth/logout": {
+   "body": [],
+   "operationId": "logout_api_auth_logout_post",
+   "summary": "Sign out in this browser"
+  },
+  "POST /api/auth/logout-all": {
+   "body": [],
+   "operationId": "logout_everywhere_api_auth_logout_all_post",
+   "summary": "Sign out every other browser of the own account"
+  },
+  "POST /api/auth/passkey/begin": {
+   "body": [],
+   "operationId": "begin_sign_in_api_auth_passkey_begin_post",
+   "summary": "Sign in with a passkey: the challenge (no sign-in needed)"
+  },
+  "POST /api/auth/passkey/finish": {
+   "body": [
+    "FinishIn"
+   ],
+   "operationId": "finish_sign_in_api_auth_passkey_finish_post",
+   "summary": "Sign in with a passkey: the browser's answer"
+  },
+  "POST /api/auth/passkeys/begin": {
+   "body": [
+    "BeginAddIn"
+   ],
+   "operationId": "begin_add_api_auth_passkeys_begin_post",
+   "summary": "Start adding a passkey; needs the password"
+  },
+  "POST /api/auth/passkeys/finish": {
+   "body": [
+    "FinishIn"
+   ],
+   "operationId": "finish_add_api_auth_passkeys_finish_post",
+   "summary": "Finish adding a passkey with the browser's answer"
+  },
+  "POST /api/auth/totp/begin": {
+   "body": [],
+   "operationId": "begin_api_auth_totp_begin_post",
+   "summary": "Start enrolling an authenticator app; the seed is shown once"
+  },
+  "POST /api/auth/totp/confirm": {
+   "body": [
+    "ConfirmIn"
+   ],
+   "operationId": "confirm_api_auth_totp_confirm_post",
+   "summary": "Finish enrolling: a code from the app and the password"
+  },
+  "POST /api/auth/totp/disable": {
+   "body": [
+    "app__routers__totp__PasswordIn"
+   ],
+   "operationId": "disable_api_auth_totp_disable_post",
+   "summary": "Turn the second factor off; needs the password"
+  },
+  "POST /api/auth/totp/recovery": {
+   "body": [
+    "app__routers__totp__PasswordIn"
+   ],
+   "operationId": "new_recovery_codes_api_auth_totp_recovery_post",
+   "summary": "New recovery codes; the old ones stop working"
+  },
+  "POST /api/backups": {
+   "body": [
+    "CreateIn"
+   ],
+   "operationId": "create_api_backups_post",
+   "summary": "Create"
+  },
+  "POST /api/backups/upload": {
+   "body": [],
+   "operationId": "upload_api_backups_upload_post",
+   "summary": "Bring in an archive from elsewhere (the body is the ZIP); needs the password again"
+  },
+  "POST /api/backups/{name}/check": {
+   "body": [],
+   "operationId": "check_api_backups__name__check_post",
+   "summary": "Check"
+  },
+  "POST /api/backups/{name}/download": {
+   "body": [
+    "DownloadIn"
+   ],
+   "operationId": "download_api_backups__name__download_post",
+   "summary": "The archive itself, to keep a copy elsewhere; needs the password again"
+  },
+  "POST /api/backups/{name}/restore": {
+   "body": [
+    "app__routers__backups__PasswordIn"
+   ],
+   "operationId": "restore_api_backups__name__restore_post",
+   "summary": "Restore"
+  },
+  "POST /api/books": {
+   "body": [
+    "BookIn"
+   ],
+   "operationId": "create_book_api_books_post",
+   "summary": "A new address book of the own account"
+  },
+  "POST /api/contacts": {
+   "body": [
+    "ContactIn"
+   ],
+   "operationId": "create_contact_api_contacts_post",
+   "summary": "A new contact in a book the account may change"
+  },
+  "POST /api/contacts/delete": {
+   "body": [
+    "Ids"
+   ],
+   "operationId": "delete_api_contacts_delete_post",
+   "summary": "Put contacts into the trash"
+  },
+  "POST /api/contacts/label": {
+   "body": [
+    "LabelSet"
+   ],
+   "operationId": "label_api_contacts_label_post",
+   "summary": "Give contacts one of the own labels, or take it away"
+  },
+  "POST /api/contacts/merge": {
+   "body": [
+    "MergeIn"
+   ],
+   "operationId": "merge_api_contacts_merge_post",
+   "summary": "Two contacts that are one person: the second goes into the first"
+  },
+  "POST /api/contacts/move": {
+   "body": [
+    "app__routers__folk__MoveIn"
+   ],
+   "operationId": "move_api_contacts_move_post",
+   "summary": "Move contacts into another book"
+  },
+  "POST /api/contacts/{contact_id}/sorted": {
+   "body": [],
+   "operationId": "sorted_in_api_contacts__contact_id__sorted_post",
+   "summary": "A contact made on a phone is sorted in"
+  },
+  "POST /api/device-setup/{code}/credentials": {
+   "body": [],
+   "operationId": "setup_credentials_api_device_setup__code__credentials_post",
+   "summary": "Address, name and password to type"
+  },
+  "POST /api/devices": {
+   "body": [
+    "DeviceIn"
+   ],
+   "operationId": "create_device_api_devices_post",
+   "summary": "A device with its own password and a setup link"
+  },
+  "POST /api/duplicates/dismiss": {
+   "body": [
+    "PairIn"
+   ],
+   "operationId": "dismiss_api_duplicates_dismiss_post",
+   "summary": "Two contacts are two people: not offered again"
+  },
+  "POST /api/email/{token}": {
+   "body": [],
+   "operationId": "confirm_email_api_email__token__post",
+   "summary": "Confirm a new address with the link sent there (no sign-in needed)"
+  },
+  "POST /api/folk/feed/renew": {
+   "body": [],
+   "operationId": "renew_feed_api_folk_feed_renew_post",
+   "summary": "A new address for the calendar feed; the old one stops working"
+  },
+  "POST /api/health/clock": {
+   "body": [
+    "BrowserClockIn"
+   ],
+   "operationId": "compare_clock_api_health_clock_post",
+   "summary": "A browser tells its time; the log warns when the server's clock is far off"
+  },
+  "POST /api/import/vcard": {
+   "body": [],
+   "operationId": "import_vcard_api_import_vcard_post",
+   "summary": "A vCard file into a book (or a new one)"
+  },
+  "POST /api/invite/{token}": {
+   "body": [
+    "AcceptIn"
+   ],
+   "operationId": "accept_api_invite__token__post",
+   "summary": "Accept an invitation with a new account and a password"
+  },
+  "POST /api/invites": {
+   "body": [
+    "InviteIn"
+   ],
+   "operationId": "invite_api_invites_post",
+   "summary": "Invite a person; the link is shown once (operator)"
+  },
+  "POST /api/labels": {
+   "body": [
+    "LabelIn"
+   ],
+   "operationId": "create_label_api_labels_post",
+   "summary": "A new label of the own account"
+  },
+  "POST /api/me/email/resend": {
+   "body": [],
+   "operationId": "resend_email_link_api_me_email_resend_post",
+   "summary": "Send the link for the address that waits once more"
+  },
+  "POST /api/me/password-reset-notice/seen": {
+   "body": [],
+   "operationId": "password_reset_notice_seen_api_me_password_reset_notice_seen_post",
+   "summary": "The notice that the password was set through the operator's reset link is read"
+  },
+  "POST /api/me/whats-new/seen": {
+   "body": [],
+   "operationId": "whats_new_seen_api_me_whats_new_seen_post",
+   "summary": "What's new of the running version is read or put away"
+  },
+  "POST /api/oidc/admin/providers": {
+   "body": [
+    "ProviderIn"
+   ],
+   "operationId": "add_provider_api_oidc_admin_providers_post",
+   "summary": "Add a provider; the issuer is checked by discovery"
+  },
+  "POST /api/oidc/authentik/address": {
+   "body": [
+    "AddressIn"
+   ],
+   "operationId": "authentik_save_address_api_oidc_authentik_address_post",
+   "summary": "Save the public address, asking first when it changes what authentik knows"
+  },
+  "POST /api/oidc/authentik/setup": {
+   "body": [
+    "app__routers__oidc__SetupIn"
+   ],
+   "operationId": "authentik_setup_api_oidc_authentik_setup_post",
+   "summary": "Set up provider and application in authentik with a one-time token"
+  },
+  "POST /api/oidc/me/address": {
+   "body": [],
+   "operationId": "take_offered_address_api_oidc_me_address_post",
+   "summary": "Take the address a provider knows the own account by"
+  },
+  "POST /api/oidc/{slug}/link": {
+   "body": [
+    "app__routers__oidc__PasswordIn"
+   ],
+   "operationId": "link_start_api_oidc__slug__link_post",
+   "summary": "Start linking the own account to a provider; needs the password"
+  },
+  "POST /api/reset/{token}": {
+   "body": [
+    "ResetIn"
+   ],
+   "operationId": "reset_password_api_reset__token__post",
+   "summary": "Set a new password with a reset link; signs in nowhere"
+  },
+  "POST /api/settings/mail-test": {
+   "body": [
+    "TestMailIn"
+   ],
+   "operationId": "mail_test_api_settings_mail_test_post",
+   "summary": "Send a test mail through the configured server"
+  },
+  "POST /api/setup": {
+   "body": [
+    "app__routers__auth__SetupIn"
+   ],
+   "operationId": "setup_api_setup_post",
+   "summary": "Create the operator account"
+  },
+  "POST /api/sources/books": {
+   "body": [
+    "Login"
+   ],
+   "operationId": "remote_books_api_sources_books_post",
+   "summary": "The address books behind an account at iCloud or a CardDAV server"
+  },
+  "POST /api/sources/move": {
+   "body": [
+    "app__routers__sources__MoveIn"
+   ],
+   "operationId": "move_api_sources_move_post",
+   "summary": "Move address books from iCloud or a CardDAV server into nexfolk"
+  },
+  "POST /api/sources/read-along": {
+   "body": [
+    "ReadAlongIn"
+   ],
+   "operationId": "read_along_api_sources_read_along_post",
+   "summary": "Read address books along from iCloud or a CardDAV server"
+  },
+  "POST /api/sources/{book_id}/sync": {
+   "body": [],
+   "operationId": "sync_now_api_sources__book_id__sync_post",
+   "summary": "Sync a book read along now"
+  },
+  "POST /api/trash/{contact_id}/restore": {
+   "body": [],
+   "operationId": "restore_api_trash__contact_id__restore_post",
+   "summary": "Bring a contact back from the trash"
+  },
+  "PUT /api/about/updates": {
+   "body": [
+    "UpdateSwitchIn"
+   ],
+   "operationId": "switch_api_about_updates_put",
+   "summary": "Switch the daily check"
+  },
+  "PUT /api/accounts/{account_id}/display-name": {
+   "body": [
+    "DisplayNameIn"
+   ],
+   "operationId": "set_display_name_api_accounts__account_id__display_name_put",
+   "summary": "Give an account another display name"
+  },
+  "PUT /api/accounts/{account_id}/name": {
+   "body": [
+    "NameIn"
+   ],
+   "operationId": "set_name_api_accounts__account_id__name_put",
+   "summary": "Give an account another username"
+  },
+  "PUT /api/accounts/{account_id}/role": {
+   "body": [
+    "RoleIn"
+   ],
+   "operationId": "set_role_api_accounts__account_id__role_put",
+   "summary": "Make an account operator or member"
+  },
+  "PUT /api/accounts/{account_id}/storage-limit": {
+   "body": [
+    "LimitIn"
+   ],
+   "operationId": "set_limit_api_accounts__account_id__storage_limit_put",
+   "summary": "Set or remove the storage limit of an account (deprecated)"
+  },
+  "PUT /api/auth/avatar": {
+   "body": [],
+   "operationId": "set_avatar_api_auth_avatar_put",
+   "summary": "Set the own profile picture (the picture itself as the body)"
+  },
+  "PUT /api/auth/password": {
+   "body": [
+    "PasswordChangeIn"
+   ],
+   "operationId": "change_password_api_auth_password_put",
+   "summary": "Change the own password"
+  },
+  "PUT /api/books/{book_id}/shares/{account_id}": {
+   "body": [
+    "ShareIn"
+   ],
+   "operationId": "set_share_api_books__book_id__shares__account_id__put",
+   "summary": "Share an own address book with an account, to read or to change"
+  },
+  "PUT /api/folk/default-book": {
+   "body": [
+    "DefaultIn"
+   ],
+   "operationId": "set_default_api_folk_default_book_put",
+   "summary": "Where new contacts go when no book is open"
+  },
+  "PUT /api/folk/feed": {
+   "body": [
+    "FeedIn"
+   ],
+   "operationId": "set_feed_api_folk_feed_put",
+   "summary": "The calendar feed of the birthdays on or off"
+  },
+  "PUT /api/folk/reminders": {
+   "body": [
+    "RemindersIn"
+   ],
+   "operationId": "set_reminders_api_folk_reminders_put",
+   "summary": "Change how the account is reminded of birthdays"
+  },
+  "PUT /api/locales/{code}": {
+   "body": [],
+   "operationId": "upload_locale_api_locales__code__put",
+   "summary": "Add or replace a language (operator)"
+  },
+  "PUT /api/logs/level": {
+   "body": [
+    "LogModeChange"
+   ],
+   "operationId": "set_level_api_logs_level_put",
+   "summary": "Change the level, effective at once"
+  },
+  "PUT /api/me/language": {
+   "body": [
+    "LanguageIn"
+   ],
+   "operationId": "set_language_api_me_language_put",
+   "summary": "The language of the own account, on every device; empty follows the browser"
+  },
+  "PUT /api/me/new-sign-in-mail": {
+   "body": [
+    "SwitchIn"
+   ],
+   "operationId": "set_new_sign_in_mail_api_me_new_sign_in_mail_put",
+   "summary": "A mail when a browser signs in for the first time: on or off"
+  },
+  "PUT /api/me/profile": {
+   "body": [
+    "ProfileIn"
+   ],
+   "operationId": "set_profile_api_me_profile_put",
+   "summary": "The own display name, username and address"
+  },
+  "PUT /api/oidc/admin/providers/order": {
+   "body": [
+    "OrderIn"
+   ],
+   "operationId": "order_providers_api_oidc_admin_providers_order_put",
+   "summary": "Put the providers in this order (the drag handle)"
+  },
+  "PUT /api/oidc/admin/providers/{provider_id}": {
+   "body": [
+    "ProviderIn"
+   ],
+   "operationId": "save_provider_api_oidc_admin_providers__provider_id__put",
+   "summary": "Save a provider; another issuer drops its links"
+  },
+  "PUT /api/settings": {
+   "body": [
+    "SettingsIn"
+   ],
+   "operationId": "save_api_settings_put",
+   "summary": "Save"
+  }
+ },
+ "schemas": [
+  "AcceptIn",
+  "Address",
+  "AddressIn",
+  "Anniversary",
+  "BeginAddIn",
+  "BookIn",
+  "BookPatch",
+  "BrowserClockIn",
+  "CodeIn",
+  "ConfirmIn",
+  "ContactIn",
+  "ContactPatch",
+  "CreateIn",
+  "DefaultIn",
+  "DeviceIn",
+  "DevicePatch",
+  "DisplayNameIn",
+  "DownloadIn",
+  "FactorResetIn",
+  "FeedIn",
+  "FieldsIn",
+  "FinishIn",
+  "ForgotIn",
+  "HTTPValidationError",
+  "Idea",
+  "Ids",
+  "InviteIn",
+  "LabelIn",
+  "LabelPatch",
+  "LabelSet",
+  "LanguageIn",
+  "LimitIn",
+  "LocaleEntry",
+  "LogEntry",
+  "LogMode",
+  "LogModeChange",
+  "Login",
+  "LoginIn",
+  "MergeIn",
+  "NameIn",
+  "OperatorConfirmIn",
+  "OrderIn",
+  "PairIn",
+  "PasswordChangeIn",
+  "PersonalIn",
+  "Phone",
+  "Place",
+  "ProfileIn",
+  "ProviderIn",
+  "ReadAlongIn",
+  "Relation",
+  "RemindersIn",
+  "RemoveIn",
+  "ResetIn",
+  "ResetLinkIn",
+  "RoleIn",
+  "SettingsIn",
+  "SettingsOut",
+  "ShareIn",
+  "SwitchIn",
+  "TakeAddressIn",
+  "TestMailIn",
+  "UpdateSwitchIn",
+  "UpdatesOut",
+  "ValidationError",
+  "WriteIn",
+  "app__routers__auth__SetupIn",
+  "app__routers__backups__PasswordIn",
+  "app__routers__folk__MoveIn",
+  "app__routers__oidc__PasswordIn",
+  "app__routers__oidc__SetupIn",
+  "app__routers__sources__MoveIn",
+  "app__routers__totp__PasswordIn"
+ ]
+}

@@ -14,9 +14,11 @@ import secrets
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from sicherung_contract import StandardAdapter
+
+from app.vendor.nexsicherung.routes import former_names
 
 
 class Adapter(StandardAdapter):
@@ -24,6 +26,17 @@ class Adapter(StandardAdapter):
     prefix = "/api/server/storage"
     legacy_prefix = "/api/backups"
     legacy_header = "x-nexfolk-password"
+    # E53: what nexfolk gives the routers for its description (``routers/backups.py``): the names its own backup routes
+    # had before the module, as the module lists them for /api/backups.
+    operation_ids: ClassVar[dict[str, str]] = former_names(legacy_prefix)["operation_ids"]
+    summaries: ClassVar[dict[str, str]] = former_names(legacy_prefix)["summaries"]
+    schema_names: ClassVar[dict[str, str]] = former_names(legacy_prefix)["schema_names"]
+
+    def description(self) -> dict[str, Any]:
+        """nexfolk publishes its description only with ``NEXFOLK_API_DOCS``: its own, never one only for the tests."""
+        from app.main import app
+
+        return app.openapi()
 
     def start(self) -> None:
         from fastapi.testclient import TestClient

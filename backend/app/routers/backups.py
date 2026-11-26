@@ -39,7 +39,7 @@ def _viewer(account: Any) -> int:
 
 router = APIRouter()
 router.include_router(routes.router(operator=OperatorAccount, confirm=_confirm, error=_error, viewer=_viewer,
-                                    prefix="/api/server/storage"))
+                                    prefix="/api/server/storage", schema_names=routes.FORMER_SCHEMAS))
 router.include_router(routes.legacy_router(prefix="/api/backups", password_header="x-nexfolk-password",
                                            operator=OperatorAccount, confirm=_confirm, error=_error, viewer=_viewer,
-                                           check_raises_too_new=True))
+                                           check_raises_too_new=True, **routes.former_names("/api/backups")))

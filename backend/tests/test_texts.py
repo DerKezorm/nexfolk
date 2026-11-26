@@ -109,7 +109,11 @@ def test_no_api_message_is_the_code_spelt_out() -> None:
 
 
 def test_no_other_app_speaks_in_the_server() -> None:
-    assert re.findall(r"nexcanvas|nexlore|\bboards?\b|Give an address", _sources(APP, (".py",))) == []
+    # nexfolk's own words; the shared modules under ``vendor/`` name the apps they serve in their comments (sicherung
+    # since E53: whose backup routes had which names) and are not nexfolk's to word.
+    own = "\n".join(path.read_text(encoding="utf-8") for path in sorted(APP.rglob("*.py")) if "vendor" not in path.parts)
+    assert len(own) > 100_000
+    assert re.findall(r"nexcanvas|nexlore|\bboards?\b|Give an address", own) == []
 
 
 def test_the_public_address_refusal_names_no_other_app(client: TestClient, operator: Account) -> None:
