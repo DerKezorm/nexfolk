@@ -19,6 +19,6 @@ export function useMcpWords(): { tools: McpWords; keys: AppWords } {
   const { t } = useTranslation()
   return {
     tools: { tools: Object.fromEntries(TOOL_NAMES.map((name) => [name, t(`mcp.tools.${name}`)])) },
-    keys: { areas: t('mcp.areas'), areasAll: t('mcp.areasAll'), areasSome: t('mcp.areasSome') },
+    keys: { areas: t('mcp.areas') },
   }
 }

@@ -192,8 +192,6 @@
   },
   "mcp": {
     "areas": "Address books",
-    "areasAll": "All address books, later ones too",
-    "areasSome": "Only these address books",
     "consentTitle": "Connect a program",
     "requestTitle": "A program's request",
     "connectTitle": "Connect with a nex app",
