@@ -137,6 +137,42 @@ Verweise (alt → neu):
 Die Karte „nextasks, nexpaper, nexdiary“ nennt keinen Ort in diesen Apps (die Runde kommt erst); unverändert. Test:
 `settingsNav.test.tsx` „the references to other apps and places“ (Mutationsprobe rot). README nennt keine Orte.
 
+#### Gemeinsame Runde auf `bauplaene-stand` 86a0cce (E45 bis E48, 26.11.2026)
+
+Alle sieben Module neu kopiert, `check` ok (keine Vorlage der App betroffen; `nexoidc.spec.ts` hat nexfolk nicht).
+
+- **E45:** neue Konten beginnen mit `theme = system` auf jedem Weg (`KontenStore.add_account` schreibt `new.theme`,
+  `oidc_store.create_account` und `accounts.create_with_password` setzen `system`); Bestandskonten behalten `""` und
+  übernehmen einmal den Wert, den der Browser wirklich gespeichert hat (`lib/theme.keptMode`, nur `localStorage`).
+  `theme_default_before` bleibt die Vorgabe (nexfolk kannte nur „Wie das System“).
+- **E46, Ortsangaben (alt → neu):**
+
+| Wo | alt | neu |
+|---|---|---|
+| Auf iPhone und Co, HTTPS | „(Einstellungen › Anmeldung, „Öffentliche Adresse“)“ | „Server › Anmeldung › Öffentliche Adresse“ |
+| Einrichtungsseite am Handy | „unter „Auf iPhone und Co““ | „unter Einstellungen › Mein Konto › Auf iPhone und Co“ |
+| Erste Schritte (zwei Stellen) | „unter „Auf iPhone und Co““, „unter „Adressbücher und Konten““, „unter „Mitnehmen und umziehen““ | „unter Einstellungen › Mein Konto › …“ |
+| Adressbuch angelegt (Meldung) | „Unter „Auf iPhone und Co““ | „Unter Einstellungen › Mein Konto › Auf iPhone und Co“ |
+| Umgezogen (Fenster) | „Unter „Auf iPhone und Co““ | „Unter Einstellungen › Mein Konto › Auf iPhone und Co“ |
+| Fenster Teilen | „Unter Einstellungen › Konten lädst du …“ | „Unter Einstellungen › Server › Konten lädt der Betreiber …“ |
+| Benachrichtigungen › Geburtstage | „(Einstellungen › Verbindungen, Karte „nextime“)“ | „(Mein Konto › Verbindungen › nextime)“ |
+| Verbindungen › nexmail | „Kontakte › Adressbuch verbinden „Andere CardDAV-Adresse“ … aus „Auf iPhone und Co““ | „Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse … aus Mein Konto › Auf iPhone und Co“ |
+| Geburtstagsmail, Fuß | „Einstellungen › Benachrichtigungen“ / „Settings › Notifications“ | „Einstellungen › Mein Konto › Benachrichtigungen“ / „Settings › My account › Notifications“ |
+| Fehler `public_url_missing` | „Einstellungen › Anmeldung“ / „Settings › Sign-in“ | „Einstellungen › Server › Anmeldung“ / „Settings › Server › Sign-in“ |
+| Hinweis nach Reset-Link | „unter „Mein Konto““ | „unter Mein Konto › Sicherheit“ |
+
+  Wächtertest in `settingsNav.test.tsx` (kein Komma oder Pfeil zwischen Gruppe und Bereich, kein „…, Karte „…““, kein
+  Bereich in Anführung nach „unter“), Mutationsprobe rot. Die Wege auf dem iPhone („Einstellungen › Apps › Kontakte“)
+  bleiben, wie Apple sie schreibt.
+- **„angleichen“ aus der Galerie:** „Beschreibung der Schnittstelle“ in „API-Schlüssel“ und „Schnittstellen“ (`sm`
+  secondary BookOpen, wie nexnotes) führt auf `GET /api/v1/docs` (`routers/connections.py`): eine Seite für angemeldete
+  Browser mit Anmeldung per Schlüssel, Fehlern und den Wegen (heute `GET /api/v1/me`), Hinweis bei abgeschalteter
+  Schnittstelle; Tests (Seite, Link je Karte mit Mutationsprobe).
+- **E48:** Karte „nextasks, nexpaper, nexdiary“ erlaubt; „Sprachen“ war schon wie nexnotes (Satz nennt Deutsch und
+  Englisch, „Sprachcode“ mit „Sprache hochladen“, „Vorlage herunterladen“); „Über“ hat keine Zwischenüberschrift für
+  Schriften (nexfolk führt sie in „Gebaut mit“ ohne eigenen Abschnitt).
+- **Lauf** siehe unten in der Liste der Läufe des Berichts.
+
 ### Vor dem Durchgang „Einstellungen“
 
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig
