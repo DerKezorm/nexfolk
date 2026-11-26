@@ -304,7 +304,8 @@
     },
     "saved": "Saved.",
     "title": "Settings",
-    "things": "contacts"
+    "things": "contacts",
+    "thingsDative": "contacts"
   },
   "setup": {
     "folder": "Data folder {{path}}",

@@ -18,7 +18,7 @@ import { areaText, NEXUI_TEXTS } from '../../vendor/nexui'
 import { resolveArea } from './areas'
 
 const KIT = NEXUI_TEXTS.en
-const title = (slug: string) => areaText(KIT, slug, { app: 'nexfolk', things: 'contacts' })!.title
+const title = (slug: string) => areaText(KIT, slug, { app: 'nexfolk', things: 'contacts', thingsDative: 'contacts' })!.title
 
 let role: 'member' | 'operator' = 'operator'
 let root: Root
@@ -194,7 +194,7 @@ describe('every card in its area', () => {
   it('the heading and line of a shared area are the kit\'s', async () => {
     await open('/settings/connections')
     expect(heading()).toBe(title('connections'))
-    expect($('settings-area-connections')!.textContent).toContain(areaText(KIT, 'connections', { app: 'nexfolk', things: 'contacts' })!.text)
+    expect($('settings-area-connections')!.textContent).toContain(areaText(KIT, 'connections', { app: 'nexfolk', things: 'contacts', thingsDative: 'contacts' })!.text)
   })
 
   it('an own area keeps nexfolk\'s heading and line', async () => {

@@ -304,7 +304,8 @@
     },
     "saved": "Gespeichert.",
     "title": "Einstellungen",
-    "things": "Kontakten"
+    "things": "Kontakte",
+    "thingsDative": "Kontakten"
   },
   "setup": {
     "folder": "Datenordner {{path}}",

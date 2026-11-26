@@ -21,7 +21,7 @@ const when = (iso: string, language: string) => moment(iso, language)
 export function ApiKeysCard() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
-  return <SharedApiKeys request={request} things={t('settings.things')} operator={me?.role === 'operator'} language={i18n.language} when={when} />
+  return <SharedApiKeys request={request} things={t('settings.things')} thingsDative={t('settings.thingsDative')} operator={me?.role === 'operator'} language={i18n.language} when={when} />
 }
 
 export function InterfacesCard() {
