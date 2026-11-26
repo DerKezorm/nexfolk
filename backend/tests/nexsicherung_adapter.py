@@ -31,6 +31,8 @@ class Adapter(StandardAdapter):
     operation_ids: ClassVar[dict[str, str]] = former_names(legacy_prefix)["operation_ids"]
     summaries: ClassVar[dict[str, str]] = former_names(legacy_prefix)["summaries"]
     schema_names: ClassVar[dict[str, str]] = former_names(legacy_prefix)["schema_names"]
+    # The old routes check {name} as nexfolk's own did (pattern and length, ``former_names`` hands it to the router).
+    name_pattern = True
 
     def description(self) -> dict[str, Any]:
         """nexfolk publishes its description only with ``NEXFOLK_API_DOCS``: its own, never one only for the tests."""

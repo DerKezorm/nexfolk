@@ -235,6 +235,9 @@ in 17 Dateien, build sauber.
 - sicherung aus 130e4e9 neu kopiert (`check` ok): die Kommentare nennen keine App mehr, `test_no_other_app_speaks_in_the_server`
   liest wieder den ganzen Server samt `vendor/` (wie vorher ohne die Module mit eigenen Sätzen, `SHARED`). Die
   Referenz-Vorlage (`make_app()`) betrifft nexfolks Adapter nicht.
+- sicherung aus 155621a (`check` ok): die alten Wege unter `/api/backups` prüfen `{name}` wieder mit Muster und Länge 64
+  wie auf `konten` (über `former_names`, Router unverändert); Adapter `name_pattern = True`, `test_nexsicherung_names.py`
+  grün, Mutationsprobe (`name_pattern` aus) rot.
 
 ### Vor dem Durchgang „Einstellungen“
 
