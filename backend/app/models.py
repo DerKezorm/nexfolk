@@ -356,6 +356,10 @@ class ApiToken(Base):
     refresh_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     refresh_old_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     signed_in_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: A program's last refresh (MCP, ``vendor/nexmcp``): 30 days without one, it signs in again.
+    refreshed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: The extras of an MCP key or program that are on (``vendor/nexmcp``); nexfolk's tools need none so far.
+    extras: Mapped[Any] = mapped_column(JSON, nullable=True)
     #: An API token may also be used at ``/api/mcp`` (NOTES-25 AC-4); off from the start.
     allow_mcp: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
     #: The folders an API token is limited to, with everything below them (NOTES-25 AC-7); ``None`` for all notes.

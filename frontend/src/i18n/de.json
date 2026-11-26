@@ -190,6 +190,25 @@
       "icon": "Symbol"
     }
   },
+  "mcp": {
+    "areas": "Adressbücher",
+    "areasAll": "Alle Adressbücher, auch spätere",
+    "areasSome": "Nur diese Adressbücher",
+    "consentTitle": "Programm verbinden",
+    "requestTitle": "Rückfrage eines Programms",
+    "tools": {
+      "list_address_books": "Adressbücher auflisten",
+      "search_contacts": "Kontakte suchen",
+      "read_contact": "Kontakt lesen",
+      "upcoming_birthdays": "Kommende Geburtstage",
+      "list_labels": "Etiketten auflisten",
+      "create_contact": "Kontakt anlegen",
+      "update_contact": "Kontakt ändern",
+      "set_labels": "Etiketten setzen",
+      "trash_contact": "Kontakt in den Papierkorb",
+      "merge_contacts": "Kontakte zusammenführen"
+    }
+  },
   "me": {
     "emailDeclined": "nexfolk fragt nicht mehr nach dieser Adresse.",
     "emailTaken": "Adresse übernommen.",

@@ -39,8 +39,14 @@ DEFAULTS: dict[str, Any] = {
     "link_previews": True,
     #: Members may make read links for people without an account (NOTES-13).
     "share_links": True,
-    #: Members may make keys for MCP tools, and the tools may ask (NOTES-20).
-    "mcp_enabled": True,
+    #: AI tools (MCP, the shared module nexmcp): members may make MCP keys and programs may connect. Off on every
+    #: installation until the operator switches it on (MCP plan, decision 5; nexfolk had no MCP before).
+    "mcp_enabled": False,
+    #: The operator's settings of the AI tools (the shared module nexmcp): programs may connect by OAuth, the highest
+    #: level of a key, the tools blocked for every account. ``None``: the module's default (on, write, none).
+    "mcp_programs": None,
+    "mcp_max_level": None,
+    "mcp_blocked_tools": None,
     #: Members may make API tokens and programs may ask under ``/api/v1/`` (NOTES-25 AC-5), the nexdeck card too.
     #: On from the start; the MCP switch stays its own.
     "api_enabled": True,

@@ -1,0 +1,257 @@
+"""nexfolk's AI tools (MCP, ``services/mcp.py``): the cases the module's contract tests leave to the app.
+
+Each tool sees only what the account sees, and only the address books its key is limited to; a contact elsewhere
+answers "Not found." like one that is not there. A key of level ``read`` has no changing tool, and a book shared for
+reading takes no change. The tools go through the same services as the pages (the phones learn every change). A
+blocked account's connected programs end and its keys rest (E41, E42). The log names the tool, never what was asked.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import secrets
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.db import SessionLocal
+from app.models import Account, ApiToken
+from app.models_folk import AddressBook, CardChange, Contact
+from app.services import accounts, folk, settings_service
+
+from .conftest import make_account, new_client
+
+REDIRECT = "http://127.0.0.1:33418/callback"
+
+
+def _switch_on() -> None:
+    with SessionLocal() as db:
+        settings_service.save(db, {"mcp_enabled": True})
+
+
+def _key(browser: TestClient, *, right: str = "write", areas: Any = "all") -> str:
+    made = browser.post("/api/connections/keys", json={"kind": "mcp", "name": "Probe", "right": right, "areas": areas})
+    assert made.status_code == 201, made.text
+    return str(made.json()["secret"])
+
+
+def _rpc(client: TestClient, secret: str, method: str, params: dict[str, Any] | None = None) -> Any:
+    return client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}},
+                       headers={"Authorization": f"Bearer {secret}"})
+
+
+def _call(client: TestClient, secret: str, name: str, **args: Any) -> dict[str, Any]:
+    answer = _rpc(client, secret, "tools/call", {"name": name, "arguments": args})
+    assert answer.status_code == 200, answer.text
+    return answer.json()["result"]
+
+
+def _names(client: TestClient, secret: str) -> set[str]:
+    return {tool["name"] for tool in _rpc(client, secret, "tools/list").json()["result"]["tools"]}
+
+
+@pytest.fixture
+def family() -> dict[str, Any]:
+    """Kim with two books (Family, Work), each with a contact, and a book Hollis shares with Kim for reading only."""
+    _switch_on()
+    kim, hollis = make_account("kim"), make_account("hollis")
+    with SessionLocal() as db:
+        me, other = db.get(Account, kim.id), db.get(Account, hollis.id)
+        assert me is not None and other is not None
+        home = folk.create_book(db, me, "Family", "#8a4f7d")
+        work = folk.create_book(db, me, "Work", "#8a4f7d")
+        theirs = folk.create_book(db, other, "Neighbours", "#8a4f7d")
+        folk.set_share(db, other, theirs.id, me.id, "read")
+        mum = folk.create_contact(db, me, home.id, {"fields": {
+            "given": "Ada", "family": "Example", "birthday": "1960-01-02",
+            "emails": [{"kind": "home", "value": "ada@example.com"}]}})
+        boss = folk.create_contact(db, me, work.id, {"fields": {"given": "Bea", "family": "Boss"}})
+        neighbour = folk.create_contact(db, other, theirs.id, {"fields": {"given": "Cy", "family": "Next"}})
+        label = folk.create_label(db, me, "Close", "#8a4f7d")
+        return {"kim": kim, "home": home.id, "work": work.id, "theirs": theirs.id, "mum": mum.id, "boss": boss.id,
+                "neighbour": neighbour.id, "label": label.id}
+
+
+def test_a_key_limited_to_a_book_reaches_nothing_else(client: TestClient, family: dict[str, Any]) -> None:
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser, areas=[family["home"]])
+    books = _call(client, secret, "list_address_books")["structuredContent"]["address_books"]
+    assert [book["id"] for book in books] == [family["home"]]
+    found = _call(client, secret, "search_contacts")["structuredContent"]["contacts"]
+    assert [contact["id"] for contact in found] == [family["mum"]]
+    assert _call(client, secret, "read_contact", contact_id=family["mum"])["structuredContent"]["name"] == "Ada Example"
+    for name, args in (
+        ("read_contact", {"contact_id": family["boss"]}),
+        ("read_contact", {"contact_id": family["neighbour"]}),
+        ("update_contact", {"contact_id": family["boss"], "given": "Bob"}),
+        ("set_labels", {"contact_id": family["boss"], "labels": [family["label"]]}),
+        ("trash_contact", {"contact_id": family["boss"]}),
+        ("merge_contacts", {"keep_id": family["mum"], "drop_id": family["boss"]}),
+        ("create_contact", {"book_id": family["work"], "given": "Dee"}),
+        ("search_contacts", {"book_id": family["work"]}),
+    ):
+        answer = _call(client, secret, name, **args)
+        assert answer["isError"] and answer["content"][0]["text"] == "Not found.", (name, answer)
+    with SessionLocal() as db:
+        boss = db.get(Contact, family["boss"])
+        assert boss is not None and boss.deleted_at is None and boss.fields["given"] == "Bea"
+
+
+def test_the_whole_account_but_never_more(client: TestClient, family: dict[str, Any]) -> None:
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser)
+    books = {book["id"]: book for book in _call(client, secret, "list_address_books")["structuredContent"]
+             ["address_books"]}
+    assert set(books) == {family["home"], family["work"], family["theirs"]}
+    assert books[family["theirs"]]["right"] == "read"
+    found = {contact["id"] for contact in _call(client, secret, "search_contacts", query="e")["structuredContent"]
+             ["contacts"]}
+    assert family["neighbour"] in found
+    stranger = make_account("stranger")
+    with new_client(stranger) as browser:
+        other = _key(browser)
+    assert _call(client, other, "read_contact", contact_id=family["mum"])["content"][0]["text"] == "Not found."
+    assert _call(client, other, "search_contacts")["structuredContent"]["contacts"] == []
+    assert _call(client, other, "upcoming_birthdays", days=366)["structuredContent"]["occasions"] == []
+
+
+def test_a_read_key_has_no_changing_tool_and_a_shared_book_for_reading_takes_no_change(
+    client: TestClient, family: dict[str, Any]
+) -> None:
+    with new_client(family["kim"]) as browser:
+        reader, writer = _key(browser, right="read"), _key(browser)
+    assert _names(client, reader) == {"list_address_books", "search_contacts", "read_contact", "upcoming_birthdays",
+                                       "list_labels", "request_status"}
+    answer = _call(client, reader, "create_contact", given="Eve")
+    assert answer["isError"] and answer["content"][0]["text"] == "No tool called 'create_contact'."
+    refused = _call(client, writer, "update_contact", contact_id=family["neighbour"], given="Changed")
+    assert refused["isError"] and refused["content"][0]["text"] == "You may only read this address book."
+    refused = _call(client, writer, "trash_contact", contact_id=family["neighbour"])
+    assert refused["isError"]
+    with SessionLocal() as db:
+        neighbour = db.get(Contact, family["neighbour"])
+        assert neighbour is not None and neighbour.deleted_at is None and neighbour.fields["given"] == "Cy"
+
+
+def test_changes_go_through_the_services_the_phones_learn_them(client: TestClient, family: dict[str, Any]) -> None:
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser)
+    with SessionLocal() as db:
+        settings = db.get(Account, family["kim"].id)
+        assert settings is not None
+        folk.set_default_book(db, settings, family["work"])
+    made = _call(client, secret, "create_contact", given="Fay", family="New",
+                 phones=[{"kind": "mobile", "value": "+49 30 1234567"}])["structuredContent"]
+    assert made["book_id"] == family["work"] and made["fields"]["phones"][0]["value"] == "+49 30 1234567"
+    read = _call(client, secret, "read_contact", contact_id=family["mum"])["structuredContent"]
+    changed = _call(client, secret, "update_contact", contact_id=family["mum"], etag=read["etag"],
+                    title="Dr.")["structuredContent"]
+    # Only the field named changes; the rest of the card stays.
+    assert changed["fields"]["title"] == "Dr." and changed["fields"]["emails"] == read["fields"]["emails"]
+    assert changed["fields"]["birthday"] == "1960-01-02"
+    stale = _call(client, secret, "update_contact", contact_id=family["mum"], etag=read["etag"], title="Prof.")
+    assert stale["isError"] and stale["content"][0]["text"] == "Somebody changed this contact in the meantime."
+    with SessionLocal() as db:
+        book = db.get(AddressBook, family["home"])
+        assert book is not None and book.revision >= 2
+        assert db.query(CardChange).filter_by(book_id=family["home"]).count() >= 2
+        mum = db.get(Contact, family["mum"])
+        assert mum is not None and "TITLE:Dr." in mum.vcard
+
+
+def test_labels_trash_and_merge(client: TestClient, family: dict[str, Any]) -> None:
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser)
+    labelled = _call(client, secret, "set_labels", contact_id=family["mum"], labels=[family["label"]])
+    assert labelled["structuredContent"]["personal"]["labels"] == [family["label"]]
+    found = _call(client, secret, "search_contacts", label_id=family["label"])["structuredContent"]["contacts"]
+    assert [contact["id"] for contact in found] == [family["mum"]]
+    assert _call(client, secret, "set_labels", contact_id=family["mum"], labels=["no-such-label"])["isError"]
+    assert _call(client, secret, "set_labels", contact_id=family["mum"], labels=[])["structuredContent"][
+        "personal"]["labels"] == []
+    assert _call(client, secret, "list_labels")["structuredContent"]["labels"][0]["name"] == "Close"
+    merged = _call(client, secret, "merge_contacts", keep_id=family["mum"], drop_id=family["boss"])
+    assert not merged["isError"], merged
+    trashed = _call(client, secret, "trash_contact", contact_id=family["mum"])["structuredContent"]
+    assert trashed == {"id": family["mum"], "trashed": True, "days": folk.TRASH_DAYS}
+    with SessionLocal() as db:
+        for contact_id in (family["mum"], family["boss"]):
+            gone = db.get(Contact, contact_id)
+            assert gone is not None and gone.deleted_at is not None, contact_id
+
+
+def test_upcoming_birthdays_name_the_age(client: TestClient, family: dict[str, Any]) -> None:
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser)
+    found = _call(client, secret, "upcoming_birthdays", days=366)["structuredContent"]
+    ada = [occasion for occasion in found["occasions"] if occasion["contact_id"] == family["mum"]]
+    assert len(ada) == 1 and ada[0]["kind"] == "birthday" and ada[0]["years"] >= 66
+
+
+def test_the_log_names_the_tool_never_what_was_asked(client: TestClient, family: dict[str, Any],
+                                                    caplog: pytest.LogCaptureFixture) -> None:
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser)
+    caplog.set_level("DEBUG")
+    _call(client, secret, "search_contacts", query="Example")
+    _call(client, secret, "create_contact", given="Zelda", family="Secretname")
+    logged = caplog.text
+    assert "search_contacts" in logged and "create_contact" in logged
+    assert "Secretname" not in logged and "Example" not in logged and secret not in logged
+
+
+def _pkce() -> tuple[str, str]:
+    verifier = secrets.token_urlsafe(48)
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return verifier, base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def _connect(client: TestClient, browser: TestClient) -> str:
+    """A program registers, the account agrees, the code is traded: the program's access token."""
+    client_id = client.post("/api/oauth/register",
+                            json={"client_name": "Probe", "redirect_uris": [REDIRECT]}).json()["client_id"]
+    verifier, challenge = _pkce()
+    params = {"client_id": client_id, "redirect_uri": REDIRECT, "response_type": "code", "code_challenge": challenge,
+              "code_challenge_method": "S256", "state": "s"}
+    assert browser.get("/api/oauth/authorize", params=params).status_code == 200
+    redirect = browser.post("/api/oauth/authorize", json={**params, "allow": True}).json()["redirect"]
+    code = parse_qs(urlsplit(redirect).query)["code"][0]
+    traded = client.post("/api/oauth/token", data={"grant_type": "authorization_code", "code": code,
+                                                    "redirect_uri": REDIRECT, "client_id": client_id,
+                                                    "code_verifier": verifier})
+    assert traded.status_code == 200, traded.text
+    return str(traded.json()["access_token"])
+
+
+def test_blocking_ends_the_programs_and_lets_the_keys_rest(client: TestClient, family: dict[str, Any]) -> None:
+    """E41, E42: the MCP key made by hand rests while the account is blocked and works again after; the program that
+    connected by OAuth ends with the sessions and devices and has to connect anew."""
+    kim = family["kim"]
+    with new_client(kim) as browser:
+        secret = _key(browser)
+        program = _connect(client, browser)
+    assert _rpc(client, secret, "ping").status_code == 200 and _rpc(client, program, "ping").status_code == 200
+    with SessionLocal() as db:
+        accounts.block(db, db.get(Account, kim.id))
+    assert _rpc(client, secret, "ping").status_code == 401 and _rpc(client, program, "ping").status_code == 401
+    with SessionLocal() as db:
+        accounts.unblock(db, db.get(Account, kim.id))
+        programs = db.query(ApiToken).filter(ApiToken.account_id == kim.id, ApiToken.client_id.is_not(None)).count()
+    assert _rpc(client, secret, "ping").status_code == 200
+    assert _rpc(client, program, "ping").status_code == 401 and programs == 0
+
+
+def test_mcp_is_off_until_the_operator_switches_it_on(client: TestClient, operator: Account) -> None:
+    """Decision 5 for an app new to MCP: off, and then the endpoint is not there (404) and no MCP key is made."""
+    with SessionLocal() as db:
+        assert settings_service.get(db, "mcp_enabled") is False
+    answer = client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"},
+                         headers={"Authorization": "Bearer nf_mcp_x"})
+    assert answer.status_code == 404
+    refused = client.post("/api/connections/keys", json={"kind": "mcp", "name": "Probe"})
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "mcp_off"
+    assert client.put("/api/connections/interfaces", json={"mcp": True}).json()["mcp"] is True
+    assert client.post("/api/connections/keys", json={"kind": "mcp", "name": "Probe"}).status_code == 201

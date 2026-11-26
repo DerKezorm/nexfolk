@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, models_folk, private  # noqa: F401  (the contact tables)
+from . import __version__, models_folk, models_mcp, private  # noqa: F401  (the contact and MCP tables)
 from .config import get_settings
 from .db import SessionLocal, init_db
 from .errors import detail
@@ -31,6 +31,7 @@ from .routers import (
     folk,
     health,
     invites,
+    mcp,
     oidc,
     server_mail,
     server_signin,
@@ -59,7 +60,7 @@ logger = logging.getLogger("nexfolk")
 #: The frame's routers. The note features add theirs here (``FEATURE_ROUTERS``), each a module with ``router``.
 ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, passkeys_router, oidc, accounts_router, invites,
-    settings_router, server_signin, server_mail, connections,
+    settings_router, server_signin, server_mail, connections, mcp,
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.

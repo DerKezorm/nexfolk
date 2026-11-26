@@ -987,9 +987,14 @@ class KontenStore:
         30 days makes them valid again, only ``purge_account`` takes them away. The browser sessions and a sign-in
         waiting for its code stay as they are but count for nothing while the account is out
         (``security.account_out``); unblocking and bringing back end them (``end_sessions``). The address book programs
-        keep their device passwords, refused while the account is out (``devices.authenticate``)."""
+        keep their device passwords, refused while the account is out (``devices.authenticate``). Connected AI programs
+        end (E42); the MCP keys made by hand rest like the API keys."""
         self.renew_device_key(account_id)
         self.db.execute(delete(ApiToken).where(ApiToken.account_id == int(account_id), ApiToken.kind == TOKEN_DEVICE))
+        # E42: the AI programs it connected by OAuth end like its sessions and devices; its MCP keys rest (E41).
+        from .mcp import end_programs_of
+
+        end_programs_of(self.db, int(account_id))
         self.db.flush()
 
     def deleted_before(self, moment: datetime) -> list[AccountId]:

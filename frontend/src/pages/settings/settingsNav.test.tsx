@@ -40,7 +40,9 @@ function answer(path: string): unknown {
     '/api/folk/reminders': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false }, feed: { on: false, age: false, url: '' }, mail: true },
     '/api/devices': { devices: [], https: true, address: 'https://folk.example.com/dav/', user: 'tester', minutes: 30 },
     '/api/connections/keys': KEYS,
-    '/api/connections/interfaces': { api: true },
+    '/api/connections/interfaces': { api: true, mcp: true },
+    '/api/connections/mcp/admin': { programs: true, max_level: 'write', levels: ['read', 'write'], blocked_tools: [], tools: [] },
+    '/api/connections/mcp/requests': [],
     '/api/connections/admin/keys': { keys: [] },
     '/api/server/sign-in': SIGN_IN,
     '/api/server/sign-in/readiness': { state: 'warn', open: 1, points: [] },
@@ -178,7 +180,7 @@ describe('every card in its area', () => {
     ['devices', ['carddav-devices', 'carddav-manual', 'carddav-hints']],
     ['move', ['save-vcard', 'load-vcard', 'move-sources']],
     ['notifications', ['notify-ways', 'birthdays']],
-    ['connections', ['nextime', 'nexmail', 'nex-apps-later', 'api-keys']],
+    ['connections', ['nextime', 'nexmail', 'nex-apps-later', 'api-keys', 'ai-tools']],
     ['general', ['interfaces', 'languages']],
     ['security', ['security']],
     ['sign-in', ['sign-in-ready', 'sign-in', 'sign-in-providers', 'sign-in-authentik']],
@@ -215,6 +217,13 @@ describe('every card in its area', () => {
     expect(card.textContent).toContain('api.github.com')
     expect(card.textContent).toContain(i18n.t('about.updates.otherCalls'))
     expect(card.textContent).not.toContain('only call')
+  })
+
+  it('Server › Allgemein › Schnittstellen has the switch MCP-Zugang and the operator\'s settings of the AI tools below it', async () => {
+    await open('/settings/general')
+    const card = box.querySelector('[data-card="interfaces"]')!
+    expect(card.querySelector('[data-testid="mcp-operator"]')).not.toBeNull()
+    expect(card.textContent).toContain('MCP')
   })
 
   it('the heading and line of a shared area are the kit\'s', async () => {

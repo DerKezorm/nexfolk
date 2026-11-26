@@ -190,6 +190,25 @@
       "icon": "Symbol"
     }
   },
+  "mcp": {
+    "areas": "Address books",
+    "areasAll": "All address books, later ones too",
+    "areasSome": "Only these address books",
+    "consentTitle": "Connect a program",
+    "requestTitle": "A program's request",
+    "tools": {
+      "list_address_books": "List address books",
+      "search_contacts": "Search contacts",
+      "read_contact": "Read a contact",
+      "upcoming_birthdays": "Upcoming birthdays",
+      "list_labels": "List labels",
+      "create_contact": "Add a contact",
+      "update_contact": "Change a contact",
+      "set_labels": "Set labels",
+      "trash_contact": "Move a contact into the trash",
+      "merge_contacts": "Merge contacts"
+    }
+  },
   "me": {
     "emailDeclined": "nexfolk no longer asks about this address.",
     "emailTaken": "Address taken.",

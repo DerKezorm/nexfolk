@@ -3,7 +3,10 @@
 The contract tests in ``backend/tests/nexschluessel/`` run the module inside nexfolk: its store over ``api_tokens``
 (``services/schluessel_store.py``), its routes under ``/api/connections`` and the route a key reaches,
 ``GET /api/v1/me``. The database is the one of the test session (``tests/conftest.py`` empties it before every test).
-nexfolk's keys read only and reach every contact the account sees: no areas.
+nexfolk's API keys read only and reach every contact the account sees: no areas. Its MCP keys (with the module mcp)
+read or write and may be limited to address books: ``owner`` and ``other`` have one each. The operator's MCP switch
+is off on a fresh installation (MCP decision 5); here it is on, as an operator would have it, so that MCP keys can be
+made (the contract switches it off where it tests the switch).
 """
 
 from __future__ import annotations
@@ -35,6 +38,17 @@ class Adapter(StandardAdapter):
         self._clients: dict[str, Any] = {}
         self._main = TestClient(app, base_url="http://testserver", headers=TAB)
         self._main.__enter__()
+        from app.db import SessionLocal
+        from app.models import Account
+        from app.services import folk, settings_service
+
+        self._books: dict[str, str] = {}
+        with SessionLocal() as db:
+            settings_service.save(db, {"mcp_enabled": True})
+            for role in ("owner", "other"):
+                account = db.get(Account, self._accounts[role].id)
+                assert account is not None
+                self._books[role] = folk.create_book(db, account, f"{role} book", "#8a4f7d").id
 
     def stop(self) -> None:
         for client in self._clients.values():
@@ -77,7 +91,12 @@ class Adapter(StandardAdapter):
         return token
 
     def probe(self, kind: str, secret: str) -> int:
-        return self.client("anonymous").get("/api/v1/me", headers={"Authorization": f"Bearer {secret}"}).status_code
+        headers = {"Authorization": f"Bearer {secret}"}
+        if kind == "mcp":
+            return self.client("anonymous").post(
+                "/api/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}
+            ).status_code
+        return self.client("anonymous").get("/api/v1/me", headers=headers).status_code
 
     def owe_factor(self) -> None:
         """The operator requires a second factor; the owner has none. Its browser signed in through a provider that
@@ -96,4 +115,4 @@ class Adapter(StandardAdapter):
         self.client("owner").cookies.set(SESSION_COOKIE, token)
 
     def foreign_area(self) -> Any:
-        return None
+        return self._books["other"]

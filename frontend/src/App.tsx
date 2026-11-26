@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { NotFoundPage } from './components/NotFound'
 import { EmailPage, ForgotPage, InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages'
+import { McpConsentPage, McpRequestPage } from './pages/McpPages'
 import { FormerAboutAddress, SettingsPage } from './pages/SettingsPage'
 import { FEATURE_ROUTES, LIST_LAYOUT, type FeatureRoute } from './extensions'
 import { SetupLinkPage } from './folk/geraete'
@@ -48,6 +49,15 @@ export default function App() {
       <Route path="reset/:token" element={<ResetPage />} />
       <Route path="forgot" element={<ForgotPage />} />
       <Route path="email/:token" element={<EmailPage />} />
+      {/* A program that connects by OAuth asks the signed-in account here (MCP, without the shell around it). */}
+      <Route
+        path="oauth/authorize"
+        element={
+          <SignedIn>
+            <McpConsentPage />
+          </SignedIn>
+        }
+      />
       <Route
         element={
           <SignedIn>
@@ -59,6 +69,8 @@ export default function App() {
         {FEATURE_ROUTES.some(inLayout) && <Route element={LIST_LAYOUT.element}>{FEATURE_ROUTES.filter(inLayout).map(featureRoute)}</Route>}
         {FEATURE_ROUTES.filter((route) => !inLayout(route)).map(featureRoute)}
         <Route path="settings" element={<SettingsPage />} />
+        {/* What a program asked for, waiting for the account's yes (MCP). */}
+        <Route path="mcp/requests/:id" element={<McpRequestPage />} />
         <Route path="settings/:tab" element={<SettingsPage />} />
         {/* "About nexfolk" is an area of the settings; the address of before leads there. */}
         <Route path="about" element={<FormerAboutAddress />} />

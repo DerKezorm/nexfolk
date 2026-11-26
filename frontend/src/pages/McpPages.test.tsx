@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+/**
+ * nexfolk's pages of the AI tools: "Programm verbinden" (`/oauth/authorize`) shows the program, nexfolk's address
+ * books under nexfolk's word and agrees through `/api/oauth/authorize`; the page of one request
+ * (`/mcp/requests/<id>`) shows the tool in nexfolk's words and decides through the module's route.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import i18n from '../i18n'
+import { McpConsentPage, McpRequestPage } from './McpPages'
+
+let root: Root
+let box: HTMLDivElement
+let asked: { path: string; method: string }[]
+
+const CONSENT = {
+  app: 'nexfolk',
+  client: { id: 'c1', name: 'Probe program' },
+  redirect_uri: 'http://127.0.0.1:33418/callback',
+  redirect_host: '127.0.0.1:33418',
+  levels: ['read', 'write'],
+  level: 'read',
+  areas: [{ id: 'b1', name: 'Family' }],
+  extras: [],
+  ai_allowed: true,
+}
+const REQUEST = {
+  id: 7, key_id: 3, key_name: 'Notebook', tool: 'trash_contact', arguments: { contact_id: 'x' }, digest: 'd', status: 'waiting',
+  created_at: '2026-11-26T09:00:00Z', expires_at: '2026-11-27T09:00:00Z', decided_at: null, decided_by: '', result: null,
+  summary: 'Move the contact x into the trash', dangerous: false,
+}
+
+beforeEach(async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  asked = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input).split('?')[0]!
+      asked.push({ path, method: init?.method ?? 'GET' })
+      const body = path === '/api/oauth/authorize' ? CONSENT : path.startsWith('/api/connections/mcp/requests/') ? REQUEST : {}
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }),
+  )
+  window.history.replaceState(null, '', '/oauth/authorize?client_id=c1&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback&response_type=code&code_challenge=abc&code_challenge_method=S256&state=s')
+  box = document.createElement('div')
+  document.body.append(box)
+  root = createRoot(box)
+  await i18n.changeLanguage('en')
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  box.remove()
+  vi.unstubAllGlobals()
+})
+
+async function show(at: string): Promise<void> {
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path="/oauth/authorize" element={<McpConsentPage />} />
+          <Route path="/mcp/requests/:id" element={<McpRequestPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  )
+  for (let i = 0; i < 20; i++) await act(async () => await Promise.resolve())
+}
+
+describe('the pages of the AI tools', () => {
+  it('the consent page names the program and offers nexfolk\'s address books', async () => {
+    await show('/oauth/authorize')
+    const page = box.querySelector('[data-testid="mcp-consent"]')!
+    expect(page.textContent).toContain('Probe program')
+    expect(page.querySelector('[data-testid="consent-areas"]')!.textContent).toContain(i18n.t('mcp.areas'))
+    await act(async () => page.querySelector<HTMLElement>('[data-testid="consent-areas-some"]')!.click())
+    expect(page.querySelector('[data-testid="consent-area-b1"]')).not.toBeNull()
+    expect(page.querySelector('[data-testid="consent-areas"]')!.textContent).toContain('Family')
+    expect(asked).toContainEqual({ path: '/api/oauth/authorize', method: 'GET' })
+  })
+
+  it('the page of a request shows the tool in nexfolk\'s words', async () => {
+    await show('/mcp/requests/7')
+    const page = box.querySelector('[data-testid="request-page"]')!
+    expect(page.textContent).toContain(i18n.t('mcp.tools.trash_contact'))
+    expect(asked).toContainEqual({ path: '/api/connections/mcp/requests/7', method: 'GET' })
+  })
+})
