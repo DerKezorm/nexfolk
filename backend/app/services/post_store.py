@@ -53,9 +53,6 @@ def configure() -> None:
                                         logger_name="nexfolk.mail", outbox_runner=runner))
 
 
-configure()
-
-
 def _aware(moment: datetime | None) -> datetime | None:
     if moment is None:
         return None
@@ -241,3 +238,8 @@ def run_due() -> int:
         store.db.execute(delete(MailOutbox).where(MailOutbox.created_at < limit, MailOutbox.next_at.is_(None)))
         store.commit()
     return sent
+
+
+# At the end: with the background on, ``configure`` names ``run_due``, which must be defined by then
+# (``tests/test_start.py`` starts nexfolk so).
+configure()
