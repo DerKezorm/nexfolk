@@ -259,6 +259,11 @@ in 17 Dateien, build sauber.
   oidc, konten, post (wie `i18n/index.ts` sie zu `ENGLISH` zusammensetzt) durch `texts_only`, mit `_meta`;
   `test_nexsprachen_template.py` grün. Vorlage `nexsprachen.test.tsx` 1.0.2 mit `ENGLISH` aus `i18n`; der Cast
   `as Texts` an `ENGLISH` ist weg.
+- E59 A6: konten 1.1.2 (6e13836) kopiert, `check` ok, Vorlage `nexkonten.cards.test.tsx` 1.1.2 nachgezogen. „Neues
+  Passwort“ im Fenster „Passwort ändern“ (`fieldLabel('change', 'newPassword')`) und auf der Zurücksetzen-Seite
+  (`fieldLabel('reset', …)`); Einrichtung und Einladung bleiben „Passwort“. Neuer Test im Fenster (Mutationsprobe
+  rot), die Seite Zurücksetzen hält `nexkonten.test.ts` (Mutationsprobe rot). Der neue Anmelde-Vertragstest
+  (Passwortprüfungen zählen, paarweise Zeit) ist grün; nexfolk prüft für unbekannte Namen schon gegen einen Ersatz.
 
 ### Vor dem Durchgang „Einstellungen“
 

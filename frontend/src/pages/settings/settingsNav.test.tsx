@@ -307,3 +307,14 @@ describe('the box Passkeys under Security (E49)', () => {
     expect($('passkey-needs-address-place')).toBeNull()
   })
 })
+
+describe('the dialog "Passwort ändern" (konten 1.1.2)', () => {
+  it('names the fields "Aktuelles Passwort", "Neues Passwort" and "Passwort wiederholen"', async () => {
+    await i18n.changeLanguage('de')
+    await open('/settings/security')
+    await act(async () => $('password-change')!.click())
+    await settle()
+    const labels = [...document.querySelectorAll('[role="dialog"] label')].map((label) => label.textContent?.trim())
+    expect(labels).toEqual(['Aktuelles Passwort', 'Neues Passwort', 'Passwort wiederholen'])
+  })
+})
