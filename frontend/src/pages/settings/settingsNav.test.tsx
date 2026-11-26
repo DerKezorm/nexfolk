@@ -191,6 +191,13 @@ describe('every card in its area', () => {
   ])('%s shows its cards and no others', async (slug, ids) => {
     await open(`/settings/${slug}`)
     expect(cards()).toEqual(ids)
+    // 24 px between cards, as the kit's list of cards has it: a wrapper of the app around several cards keeps it.
+    const list = box.querySelector('[data-part="settings-cards"]')!
+    for (const card of box.querySelectorAll('section[data-card]')) {
+      for (let around = card.parentElement; around && around !== list; around = around.parentElement) {
+        if (around.querySelectorAll('section[data-card]').length > 1) expect([slug, around.className]).toEqual([slug, expect.stringMatching(/\b(space-y-6|gap-6)\b/)])
+      }
+    }
   })
 
   it('the heading and line of a shared area are the kit\'s', async () => {

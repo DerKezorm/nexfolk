@@ -245,6 +245,10 @@ in 17 Dateien, build sauber.
   klein. `components/AccountButton.test.tsx` prüft jeden sm-Knopf der Tabelle, Mutationsprobe (Größe weg) rot.
 - ui aus f4ab8ba neu kopiert (`check` ok, E56): `Table` nimmt in `rowProps` nur `data-…`; nexfolk übergibt dort nichts,
   Code unverändert.
+- Galerie-Nachfund: Profil mit 24 px zwischen den Karten (`AccountTab.tsx` `space-y-6` statt `space-y-5`), wie die
+  Kartenliste des Bausatzes; andere eigene Hüllen um mehrere Karten gibt es in den Einstellungen nicht. Der Test „shows
+  its cards and no others“ prüft in jedem Bereich jede Hülle um mehrere Karten auf `space-y-6`/`gap-6`; Mutationsprobe
+  (`space-y-5`) rot.
 
 ### Vor dem Durchgang „Einstellungen“
 
