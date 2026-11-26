@@ -93,6 +93,11 @@ describe('the pages of the AI tools', () => {
     await act(async () => page.querySelector<HTMLElement>('[data-testid="consent-areas-some"]')!.click())
     expect(page.querySelector('[data-testid="consent-area-b1"]')).not.toBeNull()
     expect(page.querySelector('[data-testid="consent-areas"]')!.textContent).toContain('Family')
+    // M-5 (mcp 1.1.2): the module's one wording with nexfolk's word, no own words for the choice.
+    expect(page.querySelector('[data-testid="consent-areas-all"]')!.textContent!.toLowerCase()).toBe('all address books, including later ones')
+    expect(page.querySelector('[data-testid="consent-areas-some"]')!.textContent!.toLowerCase()).toBe('only these address books')
+    // MCP 20: decline on the left, allow on the right.
+    expect(Array.from(page.querySelectorAll<HTMLElement>('[data-size]')).map((found) => found.dataset.testid).filter((id) => id?.startsWith('consent-'))).toEqual(['consent-refuse', 'consent-allow'])
     expect(asked).toContainEqual({ path: '/api/oauth/authorize', method: 'GET' })
   })
 
@@ -100,6 +105,8 @@ describe('the pages of the AI tools', () => {
     await show('/mcp/requests/7')
     const page = box.querySelector('[data-testid="request-page"]')!
     expect(page.textContent).toContain(i18n.t('mcp.tools.trash_contact'))
+    // MCP 20: decline on the left, allow on the right.
+    expect(Array.from(page.querySelectorAll<HTMLElement>('[data-size]')).map((found) => found.dataset.testid)).toEqual(['request-decline', 'request-approve'])
     expect(asked).toContainEqual({ path: '/api/connections/mcp/requests/7', method: 'GET' })
   })
 
