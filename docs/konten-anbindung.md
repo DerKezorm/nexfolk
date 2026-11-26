@@ -86,6 +86,21 @@ Wege kamen dazu.
   (`TODO verbinden 0.1.3`: die Kennung des Zwecks kommt mit dem Katalog); `contacts.read` bleibt für nexmail. Test je
   Partner, Mutationsprobe (Bücherfilter entfernt) rot.
 
+#### Runde 4 und Nachzug 9bc9f73 (26.11.2026)
+
+- **Galerie-Fund „Was es tun will“:** die Zeile einer Rückfrage steht in der Sprache des Kontos (DE/EN) mit den Namen
+  von Kontakt und Adressbuch statt ihrer Kennungen (`services/mcp._describe`, auch für `set_labels`).
+- **updates 0.1.2:** Adapter `has_bell = False`; die Glocken-Fälle laufen jetzt als Fälle ohne Glocke (keine
+  übersprungenen mehr, kein eigenes `look()`); Einrichtung mit `UpdateSetupRow bell={false}` (Satz ohne Glocke);
+  vitest-Vorlage 0.1.2. `TODO updates 0.1.1` aufgelöst.
+- **mcp 1.1.1:** Rücksprungadressen und Prüfsumme bei `approve` (MCP 24) kommen aus dem Modul; `describe(arguments,
+  caller)` ersetzt den Umweg über eine `ContextVar`; der Router ruft `services.mcp.notify` über eine kleine Hülle,
+  damit der Vertrag mithört; Adapter neu `notified()`, `change_arguments()`.
+- **verbinden 0.1.3:** `people.read` im Katalog (nextime, nexdiary); `GET /api/v1/people` nimmt ihn, und weiter
+  `contacts.read` für Verbindungen von vorher; `TODO verbinden 0.1.3` aufgelöst. Adapter `probe("people.read")`,
+  `people()`, `areas_seen` für Personen über ihr Adressbuch.
+- Im Code steht kein `TODO` eines Moduls mehr; die Erwähnungen oben sind die Geschichte der Umwege.
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig
