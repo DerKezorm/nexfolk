@@ -145,3 +145,73 @@ def test_the_older_ways_keep_working_beside_a_connection(client: TestClient, kim
         store.commit()
     assert _get(client, "/api/v1/birthdays", token).status_code == 401
     assert older_ways() == (200, 207)
+
+
+CARD = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Phone;Ida;;;\r\nFN:Ida Phone\r\nUID:ida-1\r\nEND:VCARD\r\n"
+
+
+def _dav_name(account_id: int) -> str:
+    from app.services import devices
+
+    with SessionLocal() as db:
+        return devices.dav_name_of(db.get(Account, account_id))
+
+
+def test_carddav_opens_with_a_connection_as_with_a_device_password(client: TestClient, kim: dict[str, Any]) -> None:
+    """V18, V1 8a: nexmail reaches the address books with the token of its connection the same way a device password
+    does; only the books it was given, and changing only with ``contacts.write``. The device password stays."""
+    with new_client(kim["account"]) as browser:
+        device = browser.post("/api/devices", json={"name": "nexmail", "books": [kim["home"]]}).json()
+    name = _dav_name(kim["account"].id)
+    home = f"/dav/books/{name}/"
+    auth = base64.b64encode(f"kim:{device['password']}".encode()).decode()
+    by_password = TestClient(app, headers={"Authorization": "Basic " + auth})
+    reader = TestClient(app, headers={"Authorization": "Bearer " + _connection(
+        kim["account"].id, ("contacts.read",), [kim["home"]], partner="nexdiary")})
+    writer = TestClient(app, headers={"Authorization": "Bearer " + _connection(
+        kim["account"].id, ("contacts.read", "contacts.write"), [kim["home"]])})
+    listed = {}
+    for label, dav in (("password", by_password), ("reader", reader), ("writer", writer)):
+        answer = dav.request("PROPFIND", home, headers={"Depth": "1"})
+        assert answer.status_code == 207, (label, answer.text)
+        listed[label] = (kim["home"] in answer.text, kim["work"] in answer.text)
+    assert listed == {"password": (True, False), "reader": (True, False), "writer": (True, False)}
+    card = f"{home}{kim['home']}/ida.vcf"
+    headers = {"Content-Type": "text/vcard", "If-None-Match": "*"}
+    assert reader.request("PUT", card, content=CARD.encode(), headers=headers).status_code == 403
+    assert writer.request("PUT", card, content=CARD.encode(), headers=headers).status_code == 201
+    other = f"{home}{kim['work']}/ida.vcf"
+    assert writer.request("PUT", other, content=CARD.encode(), headers=headers).status_code == 404
+    birthdays_only = TestClient(app, headers={"Authorization": "Bearer " + _connection(
+        kim["account"].id, ("birthdays.read",), None, partner="nextime")})
+    assert birthdays_only.request("PROPFIND", home, headers={"Depth": "0"}).status_code == 403
+    assert TestClient(app, headers={"Authorization": "Bearer nfv_nothing"}).request(
+        "PROPFIND", home, headers={"Depth": "0"}).status_code == 401
+    assert by_password.request("PROPFIND", home, headers={"Depth": "1"}).status_code == 207
+
+
+def test_the_birthday_calendar_opens_with_a_connection_as_with_its_address(client: TestClient,
+                                                                         kim: dict[str, Any]) -> None:
+    """V18, V1 8a: nextime gets the same calendar with the token of its connection as at the secret address, narrowed
+    to the books it was given; without ``birthdays.read`` nothing. The secret address stays."""
+    with new_client(kim["account"]) as browser:
+        feed = browser.put("/api/folk/feed", json={"on": True, "age": True}).json()
+    by_address = TestClient(app).get(feed["url"].split("testserver", 1)[1])
+    whole = _connection(kim["account"].id, ("birthdays.read", "contacts.read"), None, partner="nextime")
+    by_token = _get(client, "/api/v1/birthdays.ics", whole)
+    assert by_address.status_code == by_token.status_code == 200
+    assert by_token.headers["content-type"].startswith("text/calendar")
+    events = [line for line in by_address.text.splitlines() if line.startswith("SUMMARY:")]
+    assert sorted(events) == sorted(line for line in by_token.text.splitlines() if line.startswith("SUMMARY:"))
+    assert any("Ada" in line for line in events) and any("Bea" in line for line in events)
+    with SessionLocal() as db:
+        store = VerbindenStore(db)
+        store.remove(store.connection(kim["account"].id, "nextime").id)
+        store.commit()
+    narrow = _connection(kim["account"].id, ("birthdays.read",), [kim["home"]], partner="nextime")
+    some = _get(client, "/api/v1/birthdays.ics", narrow).text
+    assert "Ada" in some and "Bea" not in some
+    refused = _get(client, "/api/v1/birthdays.ics",
+                   _connection(kim["account"].id, ("contacts.read",), None, partner="nexdiary"))
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"
+    assert TestClient(app).get(feed["url"].split("testserver", 1)[1]).status_code == 200

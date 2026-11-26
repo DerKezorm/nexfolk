@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..deps import DbSession
@@ -151,6 +152,15 @@ def upcoming(request: Request, db: DbSession, days: Annotated[int, Query(ge=1, l
          "label": "" if occasion.kind == "Geburtstag" else occasion.kind, "years": occasion.years}
         for occasion in birthdays.occasions(db, account, today, end) if occasion.contact_id in reached
     ]}
+
+
+@router.get("/birthdays.ics", summary="The birthdays as a calendar, for a connection or a key")
+def birthday_calendar(request: Request, db: DbSession) -> Response:
+    """V1 8a: the birthday calendar nextime subscribes to, opened with the token of a connection (``birthdays.read``,
+    only the books given) or an API key, beside the secret address of before, which stays."""
+    account, areas = _caller(request, db, BIRTHDAYS_READ)
+    return Response(birthdays.ics(db, account, datetime.now().astimezone().date(), books_reached=areas),
+                    media_type="text/calendar; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
 class NewContact(BaseModel):

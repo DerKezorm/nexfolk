@@ -21,6 +21,7 @@ import logging
 import secrets
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from email.utils import format_datetime
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
@@ -155,6 +156,8 @@ def _authenticate(request: Request, db: Session) -> Caller | Response:
     wait = brake.wait_seconds(key, free=FREE_TRIES)
     if wait:
         return Response(status_code=429, headers={"Retry-After": str(wait)})
+    if header[:7].lower() == "bearer ":
+        return _connection(db, header[7:].strip(), key)
     found = devices.authenticate(db, header, request.headers.get("user-agent", ""))
     if found is None:
         brake.failed(key)
@@ -169,6 +172,33 @@ def _authenticate(request: Request, db: Session) -> Caller | Response:
     # address its programs know.
     user = devices.dav_name_of(account) + (f"+{slug}" if slug else "")
     return Caller(account, device.name, user, books)
+
+
+def _connection(db: Session, token: str, key: str) -> Caller | Response:
+    """V1 8a: another nex app (nexmail) reaches the address books with the token of its connection instead of a device
+    password: ``contacts.read`` reads the books it was given, ``contacts.write`` may change them too (else every book
+    reads only). A refusal answers with its status; a token that is none counts against the sender like a wrong
+    password. The device passwords stay as they are."""
+    from ..services.verbinden import CONFIG, VerbindenStore
+    from ..vendor import nexverbinden
+
+    try:
+        found = nexverbinden.authenticate(VerbindenStore(db), CONFIG, token, datetime.now(UTC))
+        nexverbinden.require(found, "contacts.read")
+    except nexverbinden.Refused as refusal:
+        if refusal.status == 401:
+            brake.failed(key)
+            logger.info("Address books: a connection's token refused")
+        return Response(status_code=refusal.status)
+    brake.succeeded(key)
+    account = db.get(Account, int(found.account_id))
+    if account is None:
+        return unauthorized()
+    reached = None if found.areas is None else [str(area) for area in found.areas]
+    books = folk.books_for_device(db, account, reached)
+    if not found.may("contacts.write"):
+        books = [(book, "read") for book, _right in books]
+    return Caller(account, found.partner, devices.dav_name_of(account), books)
 
 
 # ---- Paths and states ----

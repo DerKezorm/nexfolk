@@ -71,9 +71,12 @@ def _on(year: int, month: int, day: int) -> date:
         return date(year, month, 28)
 
 
-def occasions(db: Session, account: Account, start: date, end: date, anniversaries: bool = True) -> list[Occasion]:
-    """Birthdays (and anniversaries) between ``start`` and ``end``, both included, of every book the account sees."""
-    books = [book.id for book, _ in folk.visible_books(db, account)]
+def occasions(db: Session, account: Account, start: date, end: date, anniversaries: bool = True,
+              books_reached: set[str] | None = None) -> list[Occasion]:
+    """Birthdays (and anniversaries) between ``start`` and ``end``, both included, of every book the account sees (or
+    of those of them in ``books_reached``: a connection with another nex app given some books)."""
+    books = [book.id for book, _ in folk.visible_books(db, account)
+             if books_reached is None or book.id in books_reached]
     out: list[Occasion] = []
     for contact in folk.contacts_out(db, account, books):
         fields = contact["fields"]
@@ -141,7 +144,8 @@ def _escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
-def ics(db: Session, account: Account, today: date) -> str:
+def ics(db: Session, account: Account, today: date, books_reached: set[str] | None = None) -> str:
+    """The birthday calendar; ``books_reached`` narrows it to some books (a connection, V1 8a)."""
     feed = feed_of(account)
     with_age = bool(feed.get("age", True))
     start, end = date(today.year - 1, 1, 1), date(today.year + 1, 12, 31)
@@ -155,7 +159,7 @@ def ics(db: Session, account: Account, today: date) -> str:
         "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
     ]
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    for occasion in occasions(db, account, start, end):
+    for occasion in occasions(db, account, start, end, books_reached=books_reached):
         title = occasion.name if occasion.kind == "Geburtstag" else f"{occasion.name}: {occasion.kind}"
         if with_age and occasion.years is not None:
             title += f" ({occasion.years})"
