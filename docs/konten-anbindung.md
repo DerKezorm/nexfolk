@@ -243,6 +243,8 @@ in 17 Dateien, build sauber.
 - Galerie-Fund 1: `components/AccountButton.tsx` gibt die Größe aus `BUTTONS` weiter (`buttonSize`, wie nexnotes); die
   sm-Knöpfe des Moduls (Verwalten, Erneut senden, Zurückziehen, Abmelden einer Sitzung, Passkey entfernen …) sind wieder
   klein. `components/AccountButton.test.tsx` prüft jeden sm-Knopf der Tabelle, Mutationsprobe (Größe weg) rot.
+- ui aus f4ab8ba neu kopiert (`check` ok, E56): `Table` nimmt in `rowProps` nur `data-…`; nexfolk übergibt dort nichts,
+  Code unverändert.
 
 ### Vor dem Durchgang „Einstellungen“
 
