@@ -75,6 +75,17 @@ Wege kamen dazu.
   „nextime“ verbunden mit offenem Abo, keine zweite). Mutationsproben rot: Lese-Herabstufung in CardDAV entfernt,
   Bücherfilter des Abos entfernt, `notify` nicht verdrahtet, `require` entfernt, `children` entfernt.
 
+#### Runde 3 (26.11.2026): verbinden 0.1.2 und V29
+
+- **verbinden 0.1.2** (c852886) kopiert, `check` ok: `AppConfig.in_use = ("nextime", "nexmail", "nexdiary")` (V20),
+  Zeichen der Partner aus dem Modul (V21), `ConnectionsArea` des Moduls mit nexfolks Teilen als `extra`, offen in jedem
+  Zustand (V23). Die Umwege `TODO verbinden 0.1.1` sind weg: eigene Kartenliste, doppelter Teil unter „Von Hand
+  verbinden“, Beispielpaar der vitest-Vorlage (jetzt nexfolk/nexmail, Kopfzeile 0.1.2). Adapter neu `account_id`.
+- **V29:** `GET /api/v1/people?q=&limit=` gibt nur Kennung, Name und Mailadressen (Teilnehmer für nextime, Personen für
+  nexdiary), nur aus den gegebenen Büchern, auch für API-Schlüssel. Zweck vorläufig `people.read` oder `contacts.read`
+  (`TODO verbinden 0.1.3`: die Kennung des Zwecks kommt mit dem Katalog); `contacts.read` bleibt für nexmail. Test je
+  Partner, Mutationsprobe (Bücherfilter entfernt) rot.
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig
