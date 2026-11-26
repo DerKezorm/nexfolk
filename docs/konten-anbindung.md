@@ -101,6 +101,28 @@ Wege kamen dazu.
   `people()`, `areas_seen` für Personen über ihr Adressbuch.
 - Im Code steht kein `TODO` eines Moduls mehr; die Erwähnungen oben sind die Geschichte der Umwege.
 
+#### Nachzug 80a3dd0 (27.11.2026)
+
+- **schluessel 1.1.1** (`b1ce09f`): Knöpfe einer Zeile nebeneinander, Ablauf und „Zuletzt benutzt“ in „KI-Werkzeuge
+  (MCP)“ unter dem Namen, „Gespeichert.“ in „Schnittstellen“; nexfolks eigene `areasAll`/`areasSome` („Alle
+  Adressbücher, auch spätere“) gestrichen, das Modul sagt es mit `words.areas` (M-5). Vorlage `nexschluessel.test.tsx`
+  1.1.1.
+- **mcp 1.1.2** (`6ad4169`): Ablehnen links (secondary, X), Erlauben rechts (MCP 20), Rechte je Werkzeug sofort
+  gespeichert mit „Schließen“ (MCP 21), „Ja, wirklich erlauben“ (MCP 22; nexfolk hat kein gefährliches Werkzeug),
+  geprüfte Felder der Zustimmung, `initialize` mit fremder Fassung (MCP 31). nexfolk bleibt bei 404 `programs_off`
+  (`oauth_off_*` nur für nexnotes, nexlore), `foreign_call`, `key_defaults`, `sender` unverändert. Vorlage
+  `nexmcp.test.tsx` 1.1.2. Die Seitentests (`McpPages.test.tsx`) prüfen jetzt die Reihenfolge der Knöpfe auf der
+  Zustimmung, der Rückfrage und `/connect/app` und den einen Wortlaut der Bereichswahl mit „Adressbücher“.
+- **verbinden 0.1.4** (`0c8b45f`): `VerbindenStore.set_local_allowed` schreibt `connections_local_network`, dieselbe
+  Einstellung wie `PUT /api/settings` (ein Wert, Test); `router(on_disconnected=…)` über die Hülle
+  `services/verbinden.disconnected` (nexfolk hält keine eigenen Zeilen einer Verbindung, der Haken ist leer, der Vertrag
+  hört ihn, Adapter `disconnected()`). Vorlage `nexverbinden.test.tsx` 0.1.4. Bereichsfrage aus den Zwecken kommt aus
+  dem Modul; nexfolk hatte dafür keine eigenen Wörter.
+- Mutationsproben rot (Rückgabecode): `areaWord` der Zustimmungsseite entfernt (vitest), `set_local_allowed` ohne
+  Wirkung (Vertrag und App-Test), `on_disconnected` nicht verdrahtet (Vertrag).
+- Kein `TODO` eines Moduls im Code. Offen: Modulfehler 13 (englischer Wortlaut „All Address books, including later
+  ones“, `einst-fragen/nexfolk-module.md`).
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig
