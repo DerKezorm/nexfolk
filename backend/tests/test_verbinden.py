@@ -215,3 +215,25 @@ def test_the_birthday_calendar_opens_with_a_connection_as_with_its_address(clien
                    _connection(kim["account"].id, ("contacts.read",), None, partner="nexdiary"))
     assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"
     assert TestClient(app).get(feed["url"].split("testserver", 1)[1]).status_code == 200
+
+
+@pytest.mark.parametrize("partner", ["nextime", "nexdiary"])
+def test_partners_find_people_in_the_contacts(client: TestClient, kim: dict[str, Any], partner: str) -> None:
+    """V19, Teil B: nextime finds participants for an event and nexdiary people for an entry in the contacts
+    (``contacts.read``, only the books given): by name or mail address, with what they need (names, mail addresses);
+    neither may change a contact or read the birthdays through it."""
+    with SessionLocal() as db:
+        me = db.get(Account, kim["account"].id)
+        assert me is not None
+        folk.create_contact(db, me, kim["home"], {"fields": {
+            "given": "Cleo", "family": "Example", "emails": [{"kind": "home", "value": "cleo@example.com"}]}})
+    grants = ("birthdays.read", "contacts.read") if partner == "nextime" else ("contacts.read",)
+    token = _connection(kim["account"].id, grants, [kim["home"]], partner=partner)
+    for words in ("cleo", "cleo@example"):
+        found = _get(client, f"/api/v1/contacts?q={words}", token).json()["contacts"]
+        assert [(c["fields"]["given"], [m["value"] for m in c["fields"]["emails"]]) for c in found] == [
+            ("Cleo", ["cleo@example.com"])], words
+    assert _get(client, "/api/v1/contacts?q=bea", token).json()["contacts"] == []
+    refused = client.post("/api/v1/contacts", json={"book": kim["home"], "fields": {"given": "Eve"}},
+                          headers={"Authorization": f"Bearer {token}"})
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"
