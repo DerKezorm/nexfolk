@@ -225,3 +225,24 @@ def test_the_list_names_the_built_in_languages_first_and_keeps_the_fields_of_bef
     assert all({"code", "name", "keys"} <= set(entry) for entry in entries)
     assert entries[0]["keys"] == 1 and entries[2] == {"code": "es", "name": "Español", "keys": 3, "built_in": False,
                                                       "own": True}
+
+
+# E52: the profile's language takes exactly what it took before the shared module (stand ``konten``): empty (the
+# browser decides), a built-in code or the code of a usable file; anything else 422 ``unknown_language`` as before.
+@pytest.mark.parametrize(
+    ("code", "taken"),
+    [("", True), ("de", True), ("en", True), ("es", True), ("pt-BR", True),
+     ("xx", False), ("it", False), ("EN", False), ("es_ES", False), ("nl", False)],
+)
+def test_the_old_way_takes_a_language_as_before(
+    client: TestClient, operator: object, folder: Path, code: str, taken: bool
+) -> None:
+    put(folder, "es.json", GOOD)
+    put(folder, "pt-BR.json", GOOD)
+    put(folder, "it.json", b"{ broken")  # a file, but not a usable one
+    answer = client.put("/api/me/language", json={"language": code})
+    if taken:
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["language"] == code
+    else:
+        assert answer.status_code == 422 and answer.json()["detail"]["code"] == "unknown_language"

@@ -189,8 +189,9 @@ def check_confirm(password: str, confirm: str | None) -> None:
 
 def check_language(language: str) -> str:
     """Empty (the browser decides) or a language nexfolk has."""
-    # Built in, or a usable file of the operator (the shared module sprachen, ``known``).
-    if language and not locales.known(language):
+    # Exactly what it took before the shared module sprachen (E52): built in or the code of a usable file of the
+    # operator. ``nexsprachen.known`` fills the menu only; no refusal of before turns into an answer, and none is new.
+    if language and language not in SHIPPED and language not in {item.code for item in locales.available()}:
         raise error("unknown_language", "nexfolk does not have this language.", 422)
     return language
 

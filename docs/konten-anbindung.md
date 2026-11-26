@@ -194,10 +194,18 @@ sprachen kopiert, `check` ok; der Eigenbau für eigene Sprachen ist durch das Mo
 | Server | `services/locales.py` mit eigener Prüfung, Liste, Lesen, Schreiben, Löschen; `routers/locales.py` | `services/locales.py` ruft nur `nexsprachen.configure(AppConfig(app_name="nexfolk", folder=<locales_dir>, built_in={"de", "en"}))`, `routers/locales.py` hängt `api.router(operator=require_operator, error=…)` mit nexfolks Fehlerform (`{"detail": {"code", "message", …}}`) ein |
 | Wege | `GET/PUT/DELETE /api/locales[/{code}]` | dieselben Wege und Antworten; die Liste nennt zuerst die eingebauten Sprachen und hat dazu `built_in`, `own` (Felder `code`, `name`, `keys` bleiben, Test `test_the_list_names_the_built_in_languages_first_and_keeps_the_fields_of_before`); `GET /api/locales/template` antwortet 404, die Seite macht die Vorlage selbst |
 | Gründe | Log nannte den Typ des Werts (`int`, `list`) | feste Wörter des Moduls („only texts and groups of texts are allowed“), nie ein Wort der Datei; die Kennungen der Gründe kommen mit eigenen Sätzen (`sprachen.*.json`), deshalb `nexsprachen` in `SHARED` von `test_texts.py`; nexfolks Satz `errors.locale_unusable` entfällt |
-| Profilsprache | Vergleich mit den gelieferten Codes und der Liste | `nexsprachen.known(code)` (`routers/auth.py`) |
+| Profilsprache | Vergleich mit den gelieferten Codes und der Liste | unverändert dieselbe Regel (E52): eingebaut oder Code einer brauchbaren Datei (`locales.available()`), sonst 422 `unknown_language`; `known` nur für die Auswahl. Test `test_the_old_way_takes_a_language_as_before` (10 Codes, Mutationsproben „alles annehmen“ und „nur eingebaute“ rot) |
 | Karte | eigene `LanguagesCard` in `GeneralCards.tsx` mit `server.languages*`, `server.template`, `server.upload`, `server.builtIn`, `server.texts*`, `server.languageCode`, `server.languageAdded` | `LanguagesCard` des Moduls unter Server › Allgemein (`template` = nexfolks englische Texte, `fetcher` = `clientFetch` mit `X-Nexfolk-Client`, `onChange` = `own.forget`); die alten Texte sind weg |
 | i18n | `addedLanguages`, `fetchAdded`, `loadTexts`, `languageOptions`, `forgetAddedLanguages`, `byName`, `templateFile` | `own = ownLanguages({ base: '/api/locales' })`, `BUILT_IN`, `useLanguages()` (= `useLanguageOptions`) im Profil; die Anmeldeseite hat kein Sprachmenü |
 | Tests | | `tests/nexsprachen` mit `nexsprachen_adapter.py`, `frontend/src/nexsprachen.test.tsx` (APP-Stellen: `/api/locales`, `nexfolk`, de/en, „Deutsch und Englisch sind eingebaut.“), `order.test.ts` auf `own.options` samt Fall „Server antwortet nicht“; Mutationsproben (Reihenfolge der eingebauten Sprachen, `BUILT_IN` ohne en) rot |
+
+Nachtrag a335909 (sprachen neu kopiert, `check` ok, beide Vorlagen von Hand): Die Wege behalten in der Beschreibung der
+Schnittstelle ihre Namen von vorher (`list_locales_api_locales_get`, `read_locale_api_locales__code__get`,
+`upload_locale_api_locales__code__put`, `delete_locale_api_locales__code__delete`, die vier Zusammenfassungen,
+`LocaleEntry` für Liste und Hochladen), gegen die Beschreibung des Stands vor dem Modul verglichen; neu ist nur
+`/api/locales/template`. nexfolk beschreibt sich unter `/api/openapi.json` nur mit `NEXFOLK_API_DOCS`; der Adapter
+stellt die Beschreibung für den Vertragstest dort bereit. Mutationsprobe (eine operationId geändert) rot. Die
+Kartenvorlage leitet den Satz der eingebauten Sprachen aus `BUILT_IN` ab.
 
 schluessel aus 4f3e75e neu kopiert (`check` ok): „Neuer MCP-Schlüssel“ ist `md` secondary Plus; die Testvorlage
 `nexschluessel.test.tsx` von Hand nachgezogen (Kopfzeile bleibt 1.0.0).
