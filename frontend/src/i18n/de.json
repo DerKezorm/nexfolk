@@ -120,7 +120,6 @@
     "label_name_missing": "Gib dem Etikett einen Namen.",
     "label_not_found": "Dieses Etikett gibt es nicht.",
     "last_operator": "nexfolk braucht mindestens einen Betreiber.",
-    "locale_unusable": "Diese Sprachdatei lässt sich nicht verwenden.",
     "log_level_from_environment": "Die Stufe des Logs ist mit NEXFOLK_LOG_LEVEL fest eingestellt.",
     "mail_failed": "Der Mailserver hat die Mail nicht angenommen.",
     "mail_off": "Es ist kein Mailserver eingetragen.",

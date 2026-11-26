@@ -36,11 +36,12 @@ RAISED = re.compile(
 )
 
 
-#: The shared account, post and key modules bring their own sentences for their codes (``account.error.*``,
-#: ``mail.error.*``, the key cards' ``errors.*`` of ``schluessel.*.json``; checked in
-#: ``frontend/src/nexkonten.test.ts``, ``nexpost.test.ts`` and ``nexschluessel.test.tsx``) and name other apps in their
-#: comments; they are not nexfolk's to word. The codes of the log and backup modules are nexfolk's (``errors.*``).
-SHARED = {"nexkonten", "nexpost", "nexschluessel"}
+#: The shared account, post, key and language modules bring their own sentences for their codes (``account.error.*``,
+#: ``mail.error.*``, the ``errors.*`` of ``schluessel.*.json`` and ``sprachen.*.json``; checked in
+#: ``frontend/src/nexkonten.test.ts``, ``nexpost.test.ts``, ``nexschluessel.test.tsx`` and ``nexsprachen.test.tsx``)
+#: and name other apps in their comments; they are not nexfolk's to word. The codes of the log and backup modules are
+#: nexfolk's (``errors.*``).
+SHARED = {"nexkonten", "nexpost", "nexschluessel", "nexsprachen"}
 
 
 def _sources(folder: Path, suffixes: tuple[str, ...]) -> str:
