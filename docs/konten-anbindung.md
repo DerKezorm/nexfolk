@@ -203,8 +203,8 @@ Nachtrag a335909 (sprachen neu kopiert, `check` ok, beide Vorlagen von Hand): Di
 Schnittstelle ihre Namen von vorher (`list_locales_api_locales_get`, `read_locale_api_locales__code__get`,
 `upload_locale_api_locales__code__put`, `delete_locale_api_locales__code__delete`, die vier Zusammenfassungen,
 `LocaleEntry` für Liste und Hochladen), gegen die Beschreibung des Stands vor dem Modul verglichen; neu ist nur
-`/api/locales/template`. nexfolk beschreibt sich unter `/api/openapi.json` nur mit `NEXFOLK_API_DOCS`; der Adapter
-stellt die Beschreibung für den Vertragstest dort bereit. Mutationsprobe (eine operationId geändert) rot. Die
+`/api/locales/template`. nexfolk beschreibt sich unter `/api/openapi.json` nur mit `NEXFOLK_API_DOCS`; seit 68fd070
+gibt `description()` im Adapter dem Vertragstest `app.openapi()` (nichts wird für Tests eingehängt). Mutationsprobe (eine operationId geändert) rot. Die
 Kartenvorlage leitet den Satz der eingebauten Sprachen aus `BUILT_IN` ab.
 
 Nachtrag e18169e (sprachen neu kopiert, `check` ok): `main.lifespan` ruft nach dem Anlegen des Sprachordners

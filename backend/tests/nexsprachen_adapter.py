@@ -24,8 +24,8 @@ class Adapter(StandardAdapter):
     public_read = True
     has_template = False
     # The names of nexfolk's routes in its description before the module (written out here, not taken from the router,
-    # so a changed name in routers/locales.py shows). nexfolk describes its interface under /api/openapi.json when
-    # NEXFOLK_API_DOCS is on; the tests run with it off, so start() serves the same description there for a while.
+    # so a changed name in routers/locales.py shows). nexfolk publishes its description under /api/openapi.json only
+    # with NEXFOLK_API_DOCS; the tests run without, so description() hands over app.openapi().
     openapi_path = "/api/openapi.json"
     operation_ids: ClassVar[dict[str, str]] = {
         "list": "list_locales_api_locales_get",
@@ -52,7 +52,6 @@ class Adapter(StandardAdapter):
         settings.locales_dir = self._folder
         locales.configure()
         self._clients: list[Any] = []
-        self._description = self._describe()
 
     def stop(self) -> None:
         from app.config import get_settings
@@ -60,10 +59,6 @@ class Adapter(StandardAdapter):
 
         for client in self._clients:
             client.close()
-        if self._description is not None:
-            from app.main import app
-
-            app.router.routes.remove(self._description)
         get_settings().locales_dir = self._before
         locales.configure()
         shutil.rmtree(self._folder, ignore_errors=True)
@@ -78,19 +73,11 @@ class Adapter(StandardAdapter):
         with TestClient(app):
             pass
 
-    def _describe(self) -> Any:
-        """What FastAPI serves at ``openapi_url`` with the docs on (``JSONResponse(app.openapi())``); None when the
-        app serves it already."""
-        from fastapi.responses import JSONResponse
-        from starlette.routing import Route
-
+    def description(self) -> dict[str, Any]:
+        """nexfolk's own description of its interface, the one it publishes with ``NEXFOLK_API_DOCS``."""
         from app.main import app
 
-        if app.openapi_url == self.openapi_path:
-            return None
-        route = Route(self.openapi_path, lambda _request: JSONResponse(app.openapi()), include_in_schema=False)
-        app.router.routes.insert(0, route)
-        return route
+        return app.openapi()
 
     def client(self, role: str) -> Any:
         from app.models import MEMBER, OPERATOR
