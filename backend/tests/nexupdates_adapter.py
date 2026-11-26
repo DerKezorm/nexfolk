@@ -6,18 +6,15 @@ the routes under ``/api/about`` and the setup route ``POST /api/setup`` with its
 database is the one of the test session (``tests/conftest.py`` empties it before every test). The accounts come only
 when a test asks for a client, so the setup still finds an empty installation.
 
-nexfolk has no bell (U19): nothing looks in the background and no operator is told. ``look`` is what nexfolk does
-instead, the operator opening "Über nexfolk" (after the module's background look, which does nothing here); the bell
-cases skip.
-TODO updates 0.1.1: the contract has no switch for an app without a bell (einst-fragen/nexfolk-module.md, Nr. 1).
+nexfolk has no bell (U19, ``has_bell = False``): nothing looks in the background and no operator is told; the
+contract checks that, and that the first visit of an operator on "Über nexfolk" asks once.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-import pytest
-from updates_contract import StandardAdapter, contract_package
+from updates_contract import StandardAdapter
 
 ROLES = {"operator": "olli", "member": "mika"}
 
@@ -26,6 +23,7 @@ class Adapter(StandardAdapter):
     package = "app.vendor.nexupdates"
     prefix = "/api/about"
     also: tuple[str, ...] = ()
+    has_bell = False
 
     def start(self) -> None:
         from fastapi.testclient import TestClient
@@ -93,14 +91,3 @@ class Adapter(StandardAdapter):
             "update_check": on,
         })
         assert answer.status_code == 200, answer.text
-
-    def look(self) -> None:
-        # The module's background look does nothing without a bell (U19); then an operator opens "Über nexfolk".
-        assert contract_package(self).look_once() is None
-        self.client("operator").get(f"{self.prefix}/updates")
-
-    def bell(self) -> list[str]:
-        pytest.skip("nexfolk has no bell (U19): no operator is told in the background")
-
-    def bell_notices(self) -> list[tuple[str, str, str]]:
-        pytest.skip("nexfolk has no bell (U19): no operator is told in the background")
