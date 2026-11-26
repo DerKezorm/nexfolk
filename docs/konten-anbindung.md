@@ -120,8 +120,21 @@ Wege kamen dazu.
   dem Modul; nexfolk hatte dafür keine eigenen Wörter.
 - Mutationsproben rot (Rückgabecode): `areaWord` der Zustimmungsseite entfernt (vitest), `set_local_allowed` ohne
   Wirkung (Vertrag und App-Test), `on_disconnected` nicht verdrahtet (Vertrag).
-- Kein `TODO` eines Moduls im Code. Offen: Modulfehler 13 (englischer Wortlaut „All Address books, including later
-  ones“, `einst-fragen/nexfolk-module.md`).
+- Kein `TODO` eines Moduls im Code. Modulfehler 13 (englischer Wortlaut „All Address books, including later
+  ones“, `einst-fragen/nexfolk-module.md`), gelöst mit 7fb9279.
+
+#### Nachzug 7fb9279 (27.11.2026)
+
+- **ui 1.1.2** (`8c00bad`): `formatDay`, `formatMoment`, `formatTime`, `inSentence` (E65, M-19).
+- **Datumsform in den Einstellungen** (`bce2e04`): nexfolk formatiert selbst nur noch über die Helfer. `lib/format.ts`
+  `day` = `formatDay`, `dayTime` = `formatMoment` (Konten, Sitzungen, Passkeys, Passwort geändert, Einladungen);
+  `when` an Schlüsselkarten, Verbindungen, Sicherung, Mail, Über, Rückfrage-Seite = `formatMoment`; Log =
+  `formatMoment` mit Sekunden, Ende einer tiefen Stufe = `formatTime`; Geräte („zuletzt abgeglichen“) und Stand
+  mitgelesener Adressbücher = `formatMoment(…, 'de')` (diese Seiten sind nur deutsch). `lib/time.ts` ist weg. Neu
+  `lib/format.test.ts`, Fall in `McpPages.test.tsx`; beide rot gegen die alte Form.
+- **schluessel 1.1.2** (`2a3ca8a`), **mcp 1.1.3** (`7b9982c`), **verbinden 0.1.5** (`c65d496`), **sicherung 1.0.5**
+  (`3e9fcd1`): die Helfer in den Modulen, Vorlagen neu. Modulfehler 13 damit gelöst; der Test der Zustimmungsseite
+  prüft „All address books, including later ones“ jetzt genau.
 
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
