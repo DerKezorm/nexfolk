@@ -232,8 +232,9 @@ in 17 Dateien, build sauber.
 - `tests/test_openapi_names.py` hält die Namen von `konten` fest (`tests/openapi_names.json`: 149 Wege mit operationId,
   summary und Schema des Körpers, 73 Schemas); neue Wege dürfen dazukommen. Mutationsproben (eine summary, ein
   Schemaname) rot.
-- `test_no_other_app_speaks_in_the_server` liest nur noch nexfolks eigenen Code: sicherung nennt seit E53 in einem
-  Kommentar die Apps, deren alte Namen es kennt. Mutationsprobe („nexlore“ in `services/folk.py`) rot.
+- sicherung aus 130e4e9 neu kopiert (`check` ok): die Kommentare nennen keine App mehr, `test_no_other_app_speaks_in_the_server`
+  liest wieder den ganzen Server samt `vendor/` (wie vorher ohne die Module mit eigenen Sätzen, `SHARED`). Die
+  Referenz-Vorlage (`make_app()`) betrifft nexfolks Adapter nicht.
 
 ### Vor dem Durchgang „Einstellungen“
 
