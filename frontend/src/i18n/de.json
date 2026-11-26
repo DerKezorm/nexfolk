@@ -4,7 +4,7 @@
     "releases": "Veröffentlichungen",
     "subtitle": "Kontakte für Familien und kleine Gruppen, selbst gehostet.",
     "updates": {
-      "whatGoesOut": "Hinaus geht nur die Frage: eine Anfrage an api.github.com nach der neuesten Veröffentlichung von nexfolk, ohne Namen, Kontakte oder Einstellungen. Es ist der einzige Ruf, den nexfolk von sich aus macht."
+      "otherCalls": "die Quellen mitgelesener Adressbücher (iCloud oder ein CardDAV-Server), alle 15 Minuten"
     },
     "version": "Version"
   },

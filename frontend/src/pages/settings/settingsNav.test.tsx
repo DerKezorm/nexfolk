@@ -49,7 +49,7 @@ function answer(path: string): unknown {
     '/api/server/storage': { app: 'nexfolk', used: 1000, parts: [], complete: true, total: 1e12, disk_used: 1e11, free: 9e11, nearly_full: false, where: {}, network: [] },
     '/api/server/storage/backups': { schedule: { every: 'daily', time: '03:00', keep: 7 }, zone: 'UTC', last: null, count: 0, kept: 0, failure: null, running: false, restore_failure: null, restored: null, restore: 'restart', download_password: false, backups: [] },
     '/api/about': { version: '0.1.0', license: 'AGPL-3.0', repo_url: 'https://example.com/nexfolk', releases_url: 'https://example.com/nexfolk/releases', project_url: '' },
-    '/api/about/updates': { update_check: true, checked: false, latest: null, newer: false, checked_at: null, release_url: null },
+    '/api/about/updates': { update_check: true, checked: false, latest: null, newer: false, checked_at: null, release_url: null, hidden: false },
     '/api/logs/level': { mode: 'normal', until: null, fixed_by_env: false, variable: 'NEXFOLK_LOG_LEVEL', modes: ['quiet', 'normal', 'detailed', 'trace'], durations: [30, 60, 120, 480] },
   }
   return answers[url]
@@ -198,6 +198,23 @@ describe('every card in its area', () => {
         if (around.querySelectorAll('section[data-card]').length > 1) expect([slug, around.className]).toEqual([slug, expect.stringMatching(/\b(space-y-6|gap-6)\b/)])
       }
     }
+  })
+
+  it('a member sees the own version in About, not the card Aktualisierungen, and nexfolk never asks for the state (U15)', async () => {
+    role = 'member'
+    await open('/settings/about')
+    expect(cards()).toEqual(['about', 'about-built-with'])
+    const asked = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => String(call[0]))
+    expect(asked).toContain('/api/about')
+    expect(asked).not.toContain('/api/about/updates')
+  })
+
+  it('the operator\'s card Aktualisierungen names GitHub and nexfolk\'s other call by itself (U11)', async () => {
+    await open('/settings/about')
+    const card = box.querySelector('[data-card="about-updates"]')!
+    expect(card.textContent).toContain('api.github.com')
+    expect(card.textContent).toContain(i18n.t('about.updates.otherCalls'))
+    expect(card.textContent).not.toContain('only call')
   })
 
   it('the heading and line of a shared area are the kit\'s', async () => {

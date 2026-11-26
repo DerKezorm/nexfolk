@@ -1,84 +1,39 @@
-"""Version and license (open to anybody), and whether a newer nexfolk is out (block X2).
+"""Version and license (open to anybody), and whether a newer nexfolk is out: the routes of the shared module
+``vendor/nexupdates`` (updates 0.1.1) under ``/api/about``, as before.
 
-The update state is shown to every account; switching the daily check and asking now belong to the operator, because
-the question goes out for the whole installation.
+An operator sees the state, switches the daily check and asks now; a member gets the same answer form as before with
+every field empty and ``hidden`` (U15, U21) and never makes a question go out. The routes keep nexfolk's names in the
+description of the interface (E53): the operationIds are the same functions on the same paths, the summaries are
+nexfolk's own.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter
-from pydantic import BaseModel
-
-from .. import __version__
-from ..db import SessionLocal
 from ..deps import Account, OperatorAccount
-from ..services import settings_service, updates
-
-router = APIRouter(prefix="/api/about", tags=["about"])
-
-REPO_URL = updates.REPO_URL
+from ..models import OPERATOR
+from ..services import updates  # noqa: F401  (configures the module before the first request)
+from ..vendor.nexupdates import api
 
 
-class UpdatesOut(BaseModel):
-    update_check: bool
-    checked: bool = False
-    latest: str | None = None
-    newer: bool = False
-    checked_at: datetime | None = None
-    #: The release page of the newest version, when there is one.
-    release_url: str | None = None
+def _account(account: Account) -> Any:
+    return account
 
 
-class UpdateSwitchIn(BaseModel):
-    update_check: bool
+def _operator(account: OperatorAccount) -> Any:
+    return account
 
 
-def _on() -> bool:
-    with SessionLocal() as db:
-        return bool(settings_service.get(db, "update_check"))
+def _is_operator(account: Any) -> bool:
+    return getattr(account, "role", None) == OPERATOR
 
 
-def _out(on: bool, known: updates.State) -> UpdatesOut:
-    return UpdatesOut(
-        update_check=on,
-        checked=known.checked_at is not None,
-        latest=known.latest,
-        newer=known.newer,
-        checked_at=known.checked_at,
-        release_url=f"{updates.RELEASES_URL}/tag/{known.latest}" if known.latest else None,
-    )
+#: nexfolk's summaries from before the module (E53).
+SUMMARIES = {
+    "about": "About nexfolk",
+    "update_state": "Whether a newer nexfolk is out (asked once a day)",
+}
 
-
-@router.get("", summary="About nexfolk")
-def about() -> dict[str, Any]:
-    return {
-        "version": __version__,
-        "license": "AGPL-3.0",
-        "repo_url": REPO_URL,
-        "releases_url": updates.RELEASES_URL,
-        "project_url": updates.PROJECT_URL,
-    }
-
-
-@router.get("/updates", response_model=UpdatesOut, summary="Whether a newer nexfolk is out (asked once a day)")
-def update_state(_account: Account) -> UpdatesOut:
-    on = _on()
-    return _out(on, updates.state(on=on))
-
-
-@router.post("/updates/check", response_model=UpdatesOut, summary="Ask now, also with the daily check off")
-def check_now(_operator: OperatorAccount) -> UpdatesOut:
-    """Off means "not by itself"; whoever clicks here has just decided."""
-    return _out(_on(), updates.state(on=True, force=True))
-
-
-@router.put("/updates", response_model=UpdatesOut, summary="Switch the daily check")
-def switch(body: UpdateSwitchIn, _operator: OperatorAccount) -> UpdatesOut:
-    with SessionLocal() as db:
-        settings_service.save(db, {"update_check": body.update_check})
-    if not body.update_check:
-        updates.forget()
-    return _out(body.update_check, updates.state(on=body.update_check))
+router = api.router(account=_account, operator=_operator, is_operator=_is_operator, prefix="/api/about",
+                    summaries=SUMMARIES)

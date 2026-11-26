@@ -47,7 +47,7 @@ from ..security import (
     sessions_ended,
     start_session,
 )
-from ..services import accounts, kontenpost, locales, mailer, mounts, settings_service, storage, totp
+from ..services import accounts, kontenpost, locales, mailer, mounts, settings_service, storage, totp, updates
 from ..services.accounts import AccountError
 from ..services.konten_store import KontenStore
 from ..services.oidc_store import SqlStore, offered_address
@@ -81,6 +81,8 @@ class SetupIn(BaseModel):
     code: str = Field(default="", max_length=200)
     #: The username (since the shared account module); left out, a suggestion from the display name.
     name: str | None = Field(default=None, max_length=64)
+    #: "Nach neuen Versionen sehen" (updates U1), ticked on the page; left out, nothing is stored and the check is on.
+    update_check: bool | None = None
 
 
 class LoginIn(BaseModel):
@@ -359,7 +361,11 @@ def setup(payload: SetupIn, request: Request, response: Response, db: DbSession)
         raise fail(exc) from exc
     account = db.get(AccountRow, int(done.account.id))
     assert account is not None
-    return sign_in(db, request, response, account)
+    answer = sign_in(db, request, response, account)
+    if payload.update_check is not None:
+        # The answer of the setup counts only where nothing is stored yet (U1); the module keeps it.
+        updates.at_setup(payload.update_check)
+    return answer
 
 
 @router.get("/auth/methods", summary="How one can sign in here (no sign-in needed)")
