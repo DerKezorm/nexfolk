@@ -321,7 +321,7 @@ export function SetupPage() {
           <Link className="nn-btn nn-btn-ghost inline-flex" to="/buch/privat">Privat öffnen</Link>
         </Schritt>
         <Schritt nr={4} fertig={handy} titel="nexfolk aufs Handy holen">
-          <p className="text-mist-400">Unter „Auf iPhone und Co“ ein Gerät hinzufügen und die Adressbücher wählen. iPhone und Mac per QR-Code und Profil, Android mit DAVx5, Outlook mit CalDav Synchronizer.</p>
+          <p className="text-mist-400">Unter Einstellungen › Mein Konto › Auf iPhone und Co ein Gerät hinzufügen und die Adressbücher wählen. iPhone und Mac per QR-Code und Profil, Android mit DAVx5, Outlook mit CalDav Synchronizer.</p>
           <Link className="nn-btn nn-btn-ghost inline-flex" to="/settings/devices">Auf iPhone und Co</Link>
         </Schritt>
         <Schritt nr={5} fertig={s.icloudAus} titel="iCloud- oder Google-Kontakte auf dem Handy ausschalten">
@@ -330,8 +330,8 @@ export function SetupPage() {
         </Schritt>
       </ol>
       <div className="mt-5 flex flex-wrap justify-between gap-2">
-        <p className="text-xs text-mist-500">Zurück geht jederzeit: unter „Adressbücher und Konten“ an der Quelle „Zurück nach iCloud“.</p>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={() => { S.einrichtung.gesehen = true; changed(); notiz('„Erste Schritte“ ist aus der Seitenleiste verschwunden. Du findest sie unter „Mitnehmen und umziehen“.') }}>Aus der Seitenleiste nehmen</button>
+        <p className="text-xs text-mist-500">Zurück geht jederzeit: unter Einstellungen › Mein Konto › Adressbücher und Konten an der Quelle „Zurück nach iCloud“.</p>
+        <button type="button" className="nn-btn nn-btn-ghost" onClick={() => { S.einrichtung.gesehen = true; changed(); notiz('„Erste Schritte“ ist aus der Seitenleiste verschwunden. Du findest sie unter Einstellungen › Mein Konto › Mitnehmen und umziehen.') }}>Aus der Seitenleiste nehmen</button>
       </div>
     </Seite>
   )

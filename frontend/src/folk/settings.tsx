@@ -214,7 +214,7 @@ export function ConnectionCards() {
       <Card id="nextime" icon="Plug" title="nextime" subtitle="Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.">
         <Geburtstagskalender />
       </Card>
-      <Card id="nexmail" icon="Plug" title="nexmail" subtitle="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden „Andere CardDAV-Adresse“ wählen, mit einem Gerätepasswort aus „Auf iPhone und Co“.">
+      <Card id="nexmail" icon="Plug" title="nexmail" subtitle="nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse, mit einem Gerätepasswort aus Mein Konto › Auf iPhone und Co.">
         <div>
           <Button kind="secondary" icon="Smartphone" onClick={() => navigate('/settings/devices')} testId="nexmail-device">
             Gerätepasswort für nexmail anlegen
@@ -259,7 +259,7 @@ export function NotificationsArea() {
         {haken('anniversaries', 'Jahrestage genauso')}
         <SelectField label="Uhrzeit" value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(event) => void setzen({ hour: event.target.value })} />
         <CheckboxRow label="Per Mail" hint={stand.mail ? 'An die Adresse deines Kontos, einmal am Tag' : 'Dein Konto hat noch keine Mailadresse (Profil).'} checked={e.mail} onChange={(an) => void setzen({ mail: an })} testId="reminder-mail" />
-        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Ist der Geburtstagskalender abonniert (Einstellungen › Verbindungen, Karte „nextime“), erinnert auch dein Kalender. Dann reicht eines von beiden. Mitteilungen im Browser kommen in einer späteren Runde.</p>
+        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Ist der Geburtstagskalender abonniert (Mein Konto › Verbindungen › nextime), erinnert auch dein Kalender. Dann reicht eines von beiden. Mitteilungen im Browser kommen in einer späteren Runde.</p>
       </Card>
     </>
   )

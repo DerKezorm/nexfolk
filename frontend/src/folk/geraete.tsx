@@ -92,7 +92,7 @@ export function DevicesArea() {
       <Card id="carddav-devices" icon="Smartphone" title="Geräte" subtitle="Jedes Gerät bekommt ein eigenes Passwort und nur die Adressbücher, die du hier wählst. Aufs Gerät kommen nur die Felder, die jedes Gerät versteht.">
         {ueberblick && !ueberblick.https && (
           <Notice tone="warn" title="Nur über HTTPS" testId="devices-https">
-            Handys bekommen die Adressbücher nur, wenn nexfolk unter einer https-Adresse erreichbar ist. Richte HTTPS ein (Einstellungen › Anmeldung, „Öffentliche Adresse“).
+            Handys bekommen die Adressbücher nur, wenn nexfolk unter einer https-Adresse erreichbar ist. Richte HTTPS ein: Server › Anmeldung › Öffentliche Adresse.
           </Notice>
         )}
         {gs.length > 0 ? (
@@ -284,7 +284,7 @@ export function SetupLinkPage() {
   return (
     <main className="min-h-dvh bg-ink-950 px-4 py-8">
       <div className="mx-auto mb-6 max-w-md"><Logo size={28} withWordmark /></div>
-      {abgelehnt && <div role="alert" className="mx-auto max-w-md rounded-[12px] border border-ink-700 bg-ink-850 p-5 text-sm text-mist-200">{errorText(abgelehnt)} Leg in nexfolk unter „Auf iPhone und Co“ ein neues Gerät an.</div>}
+      {abgelehnt && <div role="alert" className="mx-auto max-w-md rounded-[12px] border border-ink-700 bg-ink-850 p-5 text-sm text-mist-200">{errorText(abgelehnt)} Leg in nexfolk unter Einstellungen › Mein Konto › Auf iPhone und Co ein neues Gerät an.</div>}
       {seite && (
         <div className="mx-auto max-w-md space-y-5">
           <h1 className="text-2xl font-bold text-mist-100">{seite.device} einrichten</h1>

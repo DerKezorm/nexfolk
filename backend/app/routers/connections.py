@@ -3,16 +3,19 @@
 (Server › Konten) under ``/api/connections``, browser sessions only; and the first route a key reaches,
 ``GET /api/v1/me``.
 
-A key of nexfolk reads only. What it reads besides ``/api/v1/me`` comes with the round that connects the nex apps
-(open question in the plan's notes); until then a program can check its key and who it acts for.
+A key of nexfolk reads only. What it reads besides ``/api/v1/me`` comes with stage E6 (E31); until then a program
+can check its key and who it acts for. ``GET /api/v1/docs`` describes the interface for a signed-in browser (the link
+"Beschreibung der Schnittstelle" of the cards, E39 as nexnotes).
 """
 
 from __future__ import annotations
 
+import html
 from collections.abc import Iterator
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse
 
 from ..deps import DbSession, require_account, require_operator
 from ..services import settings_service
@@ -48,3 +51,39 @@ def me(request: Request, db: DbSession) -> dict[str, Any]:
     db.commit()
     return {"id": found.holder.id, "name": found.holder.name, "display_name": found.holder.display_name,
             "right": found.key.right}
+
+
+#: What the description says of each route for programs (method, path, what it answers).
+ROUTES = [
+    ("GET", "/api/v1/me", "Who the key acts for: id, name, display name, and the key's right (read)."),
+]
+
+
+@router.get("/api/v1/docs", include_in_schema=False)
+def docs(request: Request, db: DbSession) -> HTMLResponse:
+    """The description of the interface, for a member signed in in the browser (never a key: a program reads the
+    routes themselves)."""
+    if request.headers.get("authorization"):
+        raise HTTPException(status_code=401, detail={"code": "sign_in_required", "message": "Sign in first."})
+    require_account(request)
+    off = not SchluesselStore(db).switch(nexschluessel.SWITCH_API)
+    notice = ("<p><strong>The operator has switched the API off.</strong> Keys work again once it is switched on.</p>"
+              if off else "")
+    rows = "".join(
+        f"<tr><td><code>{html.escape(method)}</code></td><td><code>{html.escape(path)}</code></td>"
+        f"<td>{html.escape(text)}</td></tr>"
+        for method, path, text in ROUTES
+    )
+    page = (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1"><title>nexfolk API</title></head><body>'
+        f"<h1>nexfolk API</h1>{notice}"
+        "<p>Every request carries an API key in <code>Authorization: Bearer nf_api_…</code>. A key reads only and "
+        "never more than its account. Make one under Settings › My account › Connections › API keys.</p>"
+        "<p>Errors answer as <code>{\"detail\": {\"code\", \"message\"}}</code>: 401 <code>token_invalid</code> "
+        "(unknown, blocked, expired, or its account out), 401 <code>second_factor_required</code> (the account owes a "
+        "second factor), 403 <code>api_off</code> (the operator switched the interface off).</p>"
+        f"<table><thead><tr><th>Method</th><th>Path</th><th>Answer</th></tr></thead><tbody>{rows}</tbody></table>"
+        "</body></html>"
+    )
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})

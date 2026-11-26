@@ -13,6 +13,9 @@ import { useAuth } from '../../state/auth'
 import { AllKeysCard as SharedAllKeys, ApiKeysCard as SharedApiKeys, InterfacesCard as SharedInterfaces } from '../../vendor/nexschluessel'
 import type { KeyRequest } from '../../vendor/nexschluessel/schluessel'
 
+/** The description of the interface for programs (`GET /api/v1/docs`), as the link of nexnotes' cards. */
+const DOCS = '/api/v1/docs'
+
 const request: KeyRequest = <T,>(path: string, init: Parameters<KeyRequest>[1] = {}) => api<T>(path, init)
 
 /** A moment in the reader's own time, as everywhere in nexfolk. */
@@ -21,12 +24,12 @@ const when = (iso: string, language: string) => moment(iso, language)
 export function ApiKeysCard() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
-  return <SharedApiKeys request={request} things={t('settings.things')} thingsDative={t('settings.thingsDative')} operator={me?.role === 'operator'} language={i18n.language} when={when} />
+  return <SharedApiKeys request={request} things={t('settings.things')} thingsDative={t('settings.thingsDative')} docsHref={DOCS} operator={me?.role === 'operator'} language={i18n.language} when={when} />
 }
 
 export function InterfacesCard() {
   const { i18n } = useTranslation()
-  return <SharedInterfaces request={request} language={i18n.language} />
+  return <SharedInterfaces request={request} docsHref={DOCS} language={i18n.language} />
 }
 
 export function AllKeysCard() {

@@ -124,7 +124,7 @@ def test_the_reminder_is_a_letter_of_the_post_module_taken_once_a_day(
     assert message["Content-Language"] == "de" and message["Subject"].startswith("Geburtstage: ")
     html = message.get_body(("html",)).get_content()
     assert 'src="cid:logo"' in html and "<strong>Heute</strong>" in html
-    assert "Einstellungen › Benachrichtigungen" in message.get_body(("plain",)).get_content()
+    assert "Einstellungen › Mein Konto › Benachrichtigungen" in message.get_body(("plain",)).get_content()
 
 
 def test_a_mail_the_outbox_of_before_holds_goes_out(smtp: type[FakeSmtp]) -> None:  # noqa: F811

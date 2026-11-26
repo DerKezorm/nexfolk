@@ -159,6 +159,8 @@ def create_with_password(
         password_hash=hash_password(password),
         password_changed_at=utcnow(),
         whats_new_seen=__version__,
+        # E45: a new account starts with "system".
+        theme="system",
     )
     db.add(account)
     if commit:

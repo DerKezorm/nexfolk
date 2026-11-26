@@ -189,3 +189,17 @@ def test_api_keys_rest_while_the_account_is_out_and_go_only_with_it_for_good(cli
         db.commit()
         assert accounts.purge_deleted(db) == 1
     assert probe() == 401 and kinds() == []
+
+
+def test_the_description_of_the_interface_is_for_a_signed_in_browser(client: TestClient, operator: Account) -> None:
+    """The link "Beschreibung der Schnittstelle" (E39, as nexnotes) leads to ``/api/v1/docs``: for a browser that is
+    signed in, never for a key or nobody; it names every route for programs and says when the operator switched the
+    interface off."""
+    page = client.get("/api/v1/docs")
+    assert page.status_code == 200 and "/api/v1/me" in page.text and "Bearer nf_api_" in page.text
+    assert "switched the API off" not in page.text
+    client.put("/api/connections/interfaces", json={"api": False})
+    assert "switched the API off" in client.get("/api/v1/docs").text
+    nobody = TestClient(client.app, base_url="http://testserver")
+    assert nobody.get("/api/v1/docs").status_code == 401
+    assert client.get("/api/v1/docs", headers={"Authorization": "Bearer nf_api_x"}).status_code == 401

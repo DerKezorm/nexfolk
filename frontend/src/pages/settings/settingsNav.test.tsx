@@ -225,13 +225,47 @@ describe('the references to other apps and places (E39)', () => {
   it('Connections names the places of nextime and nexmail as they are now', async () => {
     await open('/settings/connections')
     const nexmail = box.querySelector('[data-card="nexmail"]')!.textContent
-    expect(nexmail).toContain('Kontakte › Adressbuch verbinden „Andere CardDAV-Adresse“')
-    expect(nexmail).toContain('„Auf iPhone und Co“')
+    expect(nexmail).toContain('Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse')
+    expect(nexmail).toContain('Mein Konto › Auf iPhone und Co')
   })
 
   it('Notifications points to the card nextime under Connections', async () => {
     await open('/settings/notifications')
-    expect(box.querySelector('[data-card="birthdays"]')!.textContent).toContain('Einstellungen › Verbindungen, Karte „nextime“')
+    expect(box.querySelector('[data-card="birthdays"]')!.textContent).toContain('Mein Konto › Verbindungen › nextime')
     expect(box.textContent).not.toContain('(Verbindungen, nextime)')
+  })
+})
+
+describe('every place in the settings is written as the plan writes it (E46)', () => {
+  it('group › area › card, never with commas, arrows or "Karte …"', async () => {
+    type Files = { readFileSync: (file: string, encoding: string) => string; readdirSync: (folder: string, options: { recursive: true }) => string[] }
+    const fsName = 'node:fs'
+    const files = (await import(/* @vite-ignore */ fsName)) as Files
+    const sources = files
+      .readdirSync('src', { recursive: true })
+      .map((name) => name.replaceAll('\\', '/'))
+      .filter((name) => /\.(tsx?|json)$/.test(name) && !name.includes('.test.') && !name.startsWith('vendor/'))
+      .map((name) => [name, files.readFileSync(`src/${name}`, 'utf-8')] as const)
+    const AREAS = 'Profil|Sicherheit|Darstellung|Benachrichtigungen|Verbindungen|Allgemein|Anmeldung|Mail|Speicher und Sicherung|Konten|Log|Adressbücher und Konten|Freigaben|Auf iPhone und Co|Mitnehmen und umziehen|Google einrichten'
+    const wrong = [
+      new RegExp(`(Einstellungen|Mein Konto|Server), (${AREAS})\\b`),
+      new RegExp(`(Mein Konto|Server|Einstellungen) → `),
+      /›[^„"\n]{0,40}, Karte „/,
+      new RegExp(`unter „(${AREAS})“`),
+    ]
+    const found = sources.flatMap(([name, text]) => text.split('\n').filter((line) => wrong.some((rule) => rule.test(line))).map((line) => `${name}: ${line.trim().slice(0, 120)}`))
+    expect(found).toEqual([])
+  })
+})
+
+describe('"Beschreibung der Schnittstelle" as nexnotes has it (E39)', () => {
+  it.each([
+    ['connections', 'api-keys'],
+    ['general', 'interfaces'],
+  ])('%s: the card %s links the description of the interface, small, secondary, BookOpen', async (slug, card) => {
+    await open(`/settings/${slug}`)
+    const link = [...box.querySelectorAll<HTMLElement>(`[data-card="${card}"] [data-icon="BookOpen"]`)].find((entry) => entry.textContent?.includes('Beschreibung der Schnittstelle') || entry.textContent?.includes('Interface description') || entry.getAttribute('href') === '/api/v1/docs')
+    expect(link).toBeDefined()
+    expect([link!.getAttribute('href'), link!.dataset.kind, link!.dataset.size]).toEqual(['/api/v1/docs', 'secondary', 'sm'])
   })
 })

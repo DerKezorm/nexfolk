@@ -184,7 +184,7 @@ WORDS = {
         "week": "In einer Woche",
         "round": "In zwei Wochen, rund",
         "turns": "wird {years}",
-        "footer": "nexfolk erinnert dich, weil du es unter Einstellungen › Benachrichtigungen so gewählt hast.",
+        "footer": "nexfolk erinnert dich, weil du es unter Einstellungen › Mein Konto › Benachrichtigungen so gewählt hast.",
     },
     "en": {
         "subject": "Birthdays: {names}",
@@ -192,7 +192,7 @@ WORDS = {
         "week": "In a week",
         "round": "In two weeks, a round one",
         "turns": "turns {years}",
-        "footer": "nexfolk reminds you because you chose so under Settings › Notifications.",
+        "footer": "nexfolk reminds you because you chose so under Settings › My account › Notifications.",
     },
 }
 

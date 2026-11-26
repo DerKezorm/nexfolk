@@ -288,6 +288,8 @@ class KontenStore:
             password_changed_at=utcnow() if new.password else None,
             language=new.language or "",
             whats_new_seen=__version__,
+            # E45: a new account starts with "system"; only accounts of before take the browser's kept value once.
+            theme=new.theme,
         )
         self.db.add(row)
         self._flush()

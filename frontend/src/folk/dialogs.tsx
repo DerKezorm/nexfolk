@@ -87,7 +87,7 @@ function BuchForm({ b, zu }: { b?: Buch; zu: () => void }) {
                 if ((await buchAendern(b.id, name.trim(), farbe)) === undefined) return
               } else if ((await buchAnlegen(name.trim(), farbe)) === undefined) return
               zu()
-              if (!b) notiz(`„${name.trim()}“ angelegt. Unter „Auf iPhone und Co“ wählst du, auf welche Geräte es kommt.`)
+              if (!b) notiz(`„${name.trim()}“ angelegt. Unter Einstellungen › Mein Konto › Auf iPhone und Co wählst du, auf welche Geräte es kommt.`)
             }}
           >
             {b ? 'Sichern' : 'Anlegen'}
@@ -175,7 +175,7 @@ function Teilen({ b: start, zu }: { b: Buch; zu: () => void }) {
           Hinzufügen
         </Button>
       </div>
-      <Leise>Fehlt jemand? Unter Einstellungen › Konten lädst du neue Personen ein.</Leise>
+      <Leise>Fehlt jemand? Unter Einstellungen › Server › Konten lädt der Betreiber neue Personen ein.</Leise>
       <Rows label="Wer es sieht" testId="share-rows">
         <Row name={KONTEN[b.besitzer]?.name ?? 'Unbekannt'} badge={<Badge tone="off">Eigentümer</Badge>} />
         {b.freigaben.map((f) => (

@@ -141,7 +141,7 @@
     "provider_first": "Set up a sign-in provider first, or nobody but you could sign in.",
     "public_url_change": "This address changes what authentik knows. Confirm that first.",
     "public_url_invalid": "This is not an address nexfolk can use. Check how it is written.",
-    "public_url_missing": "Mail needs the public address of nexfolk; the operator sets it under Settings › Sign-in.",
+    "public_url_missing": "Mail needs the public address of nexfolk; the operator sets it under Settings › Server › Sign-in.",
     "public_url_needed": "nexfolk has no public address yet. Enter it first.",
     "reset_expired": "This link has expired. Ask the operator for a new one.",
     "reset_invalid": "This link has been used already or was replaced by a newer one.",
@@ -228,7 +228,7 @@
   },
   "resetNotice": {
     "button": "Got it",
-    "hint": "If that was not you, tell the operator and change your password under “My account”.",
+    "hint": "If that was not you, tell the operator and change your password under My account › Security.",
     "text": "Your password was reset through a link from the operator.",
     "title": "Password reset"
   },

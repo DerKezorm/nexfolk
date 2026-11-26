@@ -144,7 +144,7 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
       <Fenster titel="Umgezogen" zu={zu} knoepfe={<Button kind="primary" icon="Check" onClick={zu}>Fertig</Button>}>
         {fertig.map((e) => <p key={e.book} className="m-0">{zusammenfassung(e)}</p>)}
         <Notice tone="ok" title="Jetzt noch auf dem Handy">
-          1. Unter „Auf iPhone und Co“ das Adressbuch aufs Handy holen. 2. Wenn dort alles da ist: {art === 'icloud' ? 'Einstellungen › [dein Name] › iCloud › Kontakte ausschalten.' : `die Kontakte von ${QN[art]} auf dem Handy ausschalten.`} Sonst steht jeder Kontakt zweimal da. In {QN[art]} selbst löscht nexfolk nichts.
+          1. Unter Einstellungen › Mein Konto › Auf iPhone und Co das Adressbuch aufs Handy holen. 2. Wenn dort alles da ist: {art === 'icloud' ? 'Einstellungen › [dein Name] › iCloud › Kontakte ausschalten.' : `die Kontakte von ${QN[art]} auf dem Handy ausschalten.`} Sonst steht jeder Kontakt zweimal da. In {QN[art]} selbst löscht nexfolk nichts.
         </Notice>
       </Fenster>
     )

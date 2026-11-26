@@ -369,6 +369,8 @@ class SqlStore:
             email_confirmed=True,
             email_proven=bool(address and invitation is not None and invitation.mailed),
             whats_new_seen=__version__,
+            # E45: a new account starts with "system".
+            theme="system",
         )
         self.db.add(row)
         self.db.flush()
