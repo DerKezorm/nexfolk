@@ -77,6 +77,36 @@ Dateien. Endlauf (`ende`, 26.11.2026): ruff sauber, pytest 815 grün, 4 überspr
 Schlüssel, nexfolk hat keine Bereiche), lint und `tsc -b` sauber, vitest 166 grün in 16 Dateien, build sauber (nach E31 und den Vorlagen aus `5caffab`).
 Playwright: nexfolk hat keine Reihe.
 
+#### Nachgezogen auf `bauplaene-stand` 7685875 (E32 bis E38, 26.11.2026)
+
+Alle sieben Module neu kopiert (Fassungen gleich, sicherung 1.0.1 jetzt aus `bauplaene-stand`), `check` grün. Die
+Vorlagen in `frontend/src/nex*.test.ts(x)` dreiseitig nachgezogen (Basis die Vorlage beim ersten Kopieren, Ziel
+7685875), erste Zeile `// Vorlage <Paket> <Fassung>` wörtlich, die Werte nexfolks bleiben.
+
+- **Wort der App in zwei Formen:** `settings.things` „Kontakte“/„contacts“, `settings.thingsDative` „Kontakten“; an
+  `SettingsNav`, `SettingsPage`, `areaText`, `LogCard`, `ApiKeysCard` beide, an `SignOutCard` und `StorageArea` die
+  Grundform („Deine Kontakte bleiben, wie sie sind.“; vorher stand dort der Dativ).
+- **Gesperrt und gelöscht (E38):** `KontenStore.on_shut_out`/`on_back`. nexfolk hat keine Pushes; was ein Konto von
+  selbst erreicht, sind die Geburtstagsmail und der Abgleich mitgelesener Bücher. Beide nehmen nur Konten, die sich
+  anmelden können (`birthdays.reached`, `readalong.links_due`); die Verbindungen bleiben, `on_back` stößt den Abgleich
+  des Kontos sofort an. Vertragsadapter `push_ready` = beide nehmen das Konto. Google gleicht nexfolk noch nicht ab
+  (Attrappe), CardDAV-Quellen sind die mitgelesenen Bücher.
+- **E33/E34/E36/E37, soweit nexfolk dasselbe hat:** Freigaben an gelöschte Konten bleiben 30 Tage, sind aber
+  unsichtbar (`folk._shares`), nicht zuweisbar wie bisher; ruhende Schlüssel nach der Regel des Moduls
+  (`KontenStore.second_factor` = `required`); jedes Feld für das eigene Passwort heißt „Passwort“
+  (`account.password`), „Passwort ändern“ mit `FIELDS` des Moduls; offene Passwort-Links verfallen beim Löschen
+  (Modul). Alte Schlüsselwege, Browser-Mitteilungen und `unsubscribe_page`: hat nexfolk nicht.
+- **sicherung:** `when` (die Zeit des Lesenden) an `StorageArea`; Fehlertext `restore_options_invalid`.
+- **ui:** das Fenster mit dem Gerätepasswort (einmal gezeigt) geht nicht durch Escape oder Klick daneben zu
+  (`dismissable={false}`).
+- ESLint lässt `src/vendor/**` aus wie ruff (eine Warnung in `nexsicherung/StorageArea.tsx`).
+- **Umweg:** `frontend/tsconfig.json` nimmt `src/vendor/nexsicherung/sicherung.test.tsx` aus dem Typcheck (drei
+  unbenutzte Parameter, `noUnusedParameters`; vitest läuft ihn weiter), `TODO sicherung 1.0.1`, Frage 8.
+- **Tests neu:** Konto draußen ohne Geburtstagsmail und Abgleich, mit Mutationsprobe; Freigabe an ein gelöschtes
+  Konto unsichtbar und zurück, mit Mutationsprobe.
+- **Lauf** `reihe.sh nexfolk ende`: ruff sauber, pytest 820 grün, 4 übersprungen (keiner aus Gründen eines Moduls),
+  lint und `tsc -b` sauber, vitest 186 grün in 16 Dateien, build sauber.
+
 ### Vor dem Durchgang „Einstellungen“
 
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig
