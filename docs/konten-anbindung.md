@@ -99,9 +99,8 @@ Vorlagen in `frontend/src/nex*.test.ts(x)` dreiseitig nachgezogen (Basis die Vor
 - **sicherung:** `when` (die Zeit des Lesenden) an `StorageArea`; Fehlertext `restore_options_invalid`.
 - **ui:** das Fenster mit dem Gerätepasswort (einmal gezeigt) geht nicht durch Escape oder Klick daneben zu
   (`dismissable={false}`).
-- ESLint lässt `src/vendor/**` aus wie ruff (eine Warnung in `nexsicherung/StorageArea.tsx`).
-- **Umweg:** `frontend/tsconfig.json` nimmt `src/vendor/nexsicherung/sicherung.test.tsx` aus dem Typcheck (drei
-  unbenutzte Parameter, `noUnusedParameters`; vitest läuft ihn weiter), `TODO sicherung 1.0.1`, Frage 8.
+- **Umwege:** keiner. Mit `b0d3618` (sicherung neu gezogen) fielen der Ausschluss von `sicherung.test.tsx` aus dem
+  Typcheck und die ESLint-Ausnahme für `src/vendor/**` wieder weg; ESLint lässt wie vorher nur `src/vendor/nexoidc` aus.
 - **Tests neu:** Konto draußen ohne Geburtstagsmail und Abgleich, mit Mutationsprobe; Freigabe an ein gelöschtes
   Konto unsichtbar und zurück, mit Mutationsprobe.
 - **Lauf** `reihe.sh nexfolk ende`: ruff sauber, pytest 820 grün, 4 übersprungen (keiner aus Gründen eines Moduls),

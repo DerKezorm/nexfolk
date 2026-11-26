@@ -18,8 +18,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src"],
-  // TODO sicherung 1.0.1: the module's own test (vendor, E38) has three unused parameters, which noUnusedParameters
-  // refuses; vitest still runs it, only the type check skips it until the module fixes it (fragen nexfolk).
-  "exclude": ["src/vendor/nexsicherung/sicherung.test.tsx"]
+  "include": ["src"]
 }
