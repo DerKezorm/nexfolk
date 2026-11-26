@@ -238,6 +238,8 @@ in 17 Dateien, build sauber.
 - sicherung aus 155621a (`check` ok): die alten Wege unter `/api/backups` prüfen `{name}` wieder mit Muster und Länge 64
   wie auf `konten` (über `former_names`, Router unverändert); Adapter `name_pattern = True`, `test_nexsicherung_names.py`
   grün, Mutationsprobe (`name_pattern` aus) rot.
+- sicherung aus 6edff85 (`check` ok, sonst nichts): neuer Vertragstest `test_nexsicherung_create.py` (Notiz bis 200
+  Zeichen, ohne Sitzung 401, keine Sicherung entsteht) grün mit der Vorgabe `anonymous()`.
 
 ### Vor dem Durchgang „Einstellungen“
 
