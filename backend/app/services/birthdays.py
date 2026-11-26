@@ -184,7 +184,9 @@ WORDS = {
         "week": "In einer Woche",
         "round": "In zwei Wochen, rund",
         "turns": "wird {years}",
-        "footer": "nexfolk erinnert dich, weil du es unter Einstellungen › Mein Konto › Benachrichtigungen so gewählt hast.",
+        "footer": (
+            "nexfolk erinnert dich, weil du es unter Einstellungen › Mein Konto › Benachrichtigungen so gewählt hast."
+        ),
     },
     "en": {
         "subject": "Birthdays: {names}",
