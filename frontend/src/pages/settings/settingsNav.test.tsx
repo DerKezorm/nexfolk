@@ -242,6 +242,13 @@ describe('every card in its area', () => {
     expect($('settings-area-connections')!.textContent).toContain(areaText(KIT, 'connections', { app: 'nexfolk', things: 'contacts', thingsDative: 'contacts' })!.text)
   })
 
+  it('the line of Server › Allgemein names only nexfolk\'s cards there, in their order (ui 1.1.3, U-3)', async () => {
+    await open('/settings/general')
+    const line = $('settings-area-general')!.querySelector('h1 + p')!.textContent
+    expect(line).toBe('Interfaces, other nex apps and added languages.')
+    expect(cards()).toEqual(['interfaces', 'nex-apps', 'languages'])
+  })
+
   it('an own area keeps nexfolk\'s heading and line', async () => {
     await open('/settings/devices')
     expect(heading()).toBe(i18n.t('settings.areas.devices.title'))

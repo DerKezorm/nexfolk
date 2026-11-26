@@ -10,10 +10,14 @@
  */
 import { ArrowLeftRight, BookUser, Cloud, Share2 } from 'lucide-react'
 
-import type { IconLike } from '../../vendor/nexui'
+import type { GeneralPart, IconLike } from '../../vendor/nexui'
 import type { Me } from '../../api/client'
 
 type Role = Me['role']
+
+/** The cards of Server › General, in their order (`SettingsAreas.tsx`); its line names only these (ui 1.1.3, U-3).
+ * nexfolk has no limits, no features for all accounts and no web push there. */
+export const GENERAL_PARTS: readonly GeneralPart[] = ['interfaces', 'nexApps', 'languages']
 
 export type AreaSlug =
   | 'profile' | 'security' | 'appearance' | 'books' | 'shares' | 'devices' | 'move' | 'notifications' | 'connections'
