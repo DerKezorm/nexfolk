@@ -171,7 +171,8 @@ Alle sieben Module neu kopiert, `check` ok (keine Vorlage der App betroffen; `ne
 - **E48:** Karte „nextasks, nexpaper, nexdiary“ erlaubt; „Sprachen“ war schon wie nexnotes (Satz nennt Deutsch und
   Englisch, „Sprachcode“ mit „Sprache hochladen“, „Vorlage herunterladen“); „Über“ hat keine Zwischenüberschrift für
   Schriften (nexfolk führt sie in „Gebaut mit“ ohne eigenen Abschnitt).
-- **Lauf** siehe unten in der Liste der Läufe des Berichts.
+- **Lauf** `reihe.sh nexfolk ende`: ruff sauber, pytest 824 grün, 4 übersprungen (wie vorher), lint und `tsc -b` sauber,
+  vitest 194 grün in 16 Dateien, build sauber.
 
 ### Vor dem Durchgang „Einstellungen“
 
