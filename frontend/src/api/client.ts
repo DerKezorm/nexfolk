@@ -189,6 +189,8 @@ export type Me = {
   mail_server?: boolean
   /** The address counts and a link proved it is the account's own (konten 1.1.0, "Address not confirmed yet"). */
   email_proven?: boolean
+  /** The box "Passkeys" offers "Add a passkey" (a public https address, or the page on localhost; E49). */
+  passkeys_can_add?: boolean
 }
 
 /** Server › Sign-in (konten 1.1.0, ``signin.view``): the switches, what may change, the public address. */

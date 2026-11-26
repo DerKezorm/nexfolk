@@ -14,14 +14,17 @@ import { confirmOf } from '../../lib/accountButton'
 import { problemText } from '../../lib/errors'
 import { dayTime } from '../../lib/format'
 import { addPasskey, passkeysSupported } from '../../lib/passkeys'
+import { PasskeyAddition } from '../../vendor/nexkonten/AccountCards'
 import { Badge, Box, ConfirmDialog, Field, Notice as Message, Row, Rows } from '../../vendor/nexui'
 
 /** A success worth a sentence that is not the usual "saved" (thrown to end an action early). */
 // eslint-disable-next-line react-refresh/only-export-components
 export class Notice extends Error {}
 
-/** The own passkeys: list, add (password first), remove. */
-export function PasskeysBox({ signedInByPassword }: { signedInByPassword: boolean }) {
+/** The own passkeys: list, add (password first), remove. Adding is offered only where the server can add one (a public
+ * https address, or the page on localhost; konten 1.1.0, E49, `PasskeyAddition`); the passkeys there stay listed and
+ * removable either way. */
+export function PasskeysBox({ signedInByPassword, canAdd, operator }: { signedInByPassword: boolean; canAdd: boolean; operator: boolean }) {
   const { t, i18n } = useTranslation()
   const [keys, setKeys] = useState<PasskeyEntry[] | null>(null)
   const [asking, setAsking] = useState<{ kind: 'add' } | { kind: 'remove'; uid: string } | null>(null)
@@ -57,7 +60,7 @@ export function PasskeysBox({ signedInByPassword }: { signedInByPassword: boolea
       title={t('account.passkeys')}
       hint={t('account.passkeysHint')}
       testId="passkeys"
-      actions={passkeysSupported() && <AccountButton name="account.passkeyAdd" onClick={() => setAsking({ kind: 'add' })} />}
+      actions={passkeysSupported() && <PasskeyAddition t={t} canAdd={canAdd} operator={operator} onAdd={() => setAsking({ kind: 'add' })} signInHref="/settings/sign-in" />}
     >
       {keys.length > 0 && (
         <Rows label={t('account.passkeys')}>

@@ -21,6 +21,7 @@ const KIT = NEXUI_TEXTS.en
 const title = (slug: string) => areaText(KIT, slug, { app: 'nexfolk', things: 'contacts', thingsDative: 'contacts' })!.title
 
 let role: 'member' | 'operator' = 'operator'
+let canAdd = true
 let root: Root
 let box: HTMLDivElement
 
@@ -35,7 +36,7 @@ function answer(path: string): unknown {
   const url = path.split('?')[0]
   const answers: Record<string, unknown> = {
     '/api/setup': { needs_setup: false, signed_in: true, code_required: true, version: '0.1.0', min_password: 12 },
-    '/api/auth/me': { ...ME, role },
+    '/api/auth/me': { ...ME, role, passkeys_can_add: canAdd },
     '/api/folk/reminders': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false }, feed: { on: false, age: false, url: '' }, mail: true },
     '/api/devices': { devices: [], https: true, address: 'https://folk.example.com/dav/', user: 'tester', minutes: 30 },
     '/api/connections/keys': KEYS,
@@ -57,6 +58,7 @@ function answer(path: string): unknown {
 beforeEach(async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   role = 'operator'
+  canAdd = true
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
@@ -267,5 +269,34 @@ describe('"Beschreibung der Schnittstelle" as nexnotes has it (E39)', () => {
     const link = [...box.querySelectorAll<HTMLElement>(`[data-card="${card}"] [data-icon="BookOpen"]`)].find((entry) => entry.textContent?.includes('Beschreibung der Schnittstelle') || entry.textContent?.includes('Interface description') || entry.getAttribute('href') === '/api/v1/docs')
     expect(link).toBeDefined()
     expect([link!.getAttribute('href'), link!.dataset.kind, link!.dataset.size]).toEqual(['/api/v1/docs', 'secondary', 'sm'])
+  })
+})
+
+describe('the box Passkeys under Security (E49)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    if (!navigator.credentials) Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+  })
+
+  it('offers "Passkey hinzufügen" where the server can add one', async () => {
+    await open('/settings/security')
+    expect($('passkey-add')).not.toBeNull()
+    expect($('passkey-needs-address')).toBeNull()
+  })
+
+  it('without a public https address tells the operator where to enter it, with no button', async () => {
+    canAdd = false
+    await open('/settings/security')
+    expect($('passkey-add')).toBeNull()
+    expect($('passkey-needs-address-place')!.getAttribute('href')).toBe('/settings/sign-in')
+  })
+
+  it('without a public https address tells a member the operator has to enter it', async () => {
+    canAdd = false
+    role = 'member'
+    await open('/settings/security')
+    expect($('passkey-add')).toBeNull()
+    expect($('passkey-needs-address')).not.toBeNull()
+    expect($('passkey-needs-address-place')).toBeNull()
   })
 })

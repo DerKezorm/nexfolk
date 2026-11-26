@@ -174,6 +174,16 @@ Alle sieben Module neu kopiert, `check` ok (keine Vorlage der App betroffen; `ne
 - **Lauf** `reihe.sh nexfolk ende`: ruff sauber, pytest 824 grün, 4 übersprungen (wie vorher), lint und `tsc -b` sauber,
   vitest 194 grün in 16 Dateien, build sauber.
 
+#### E49: Passkeys ohne öffentliche Adresse (`bauplaene-stand` 1ce1a8f)
+
+konten neu kopiert, `check` ok, die Vorlage `nexkonten.cards.test.tsx` um „the box Passkeys without a public https
+address“ ergänzt. `GET /api/auth/me` sagt `passkeys_can_add` (`passkeys.can_add` mit denselben Eingaben wie das
+Hinzufügen: öffentliche Adresse sonst die der Anfrage, `Origin`, Adresse der Anfrage). Der Kasten „Passkeys“ unter
+Mein Konto › Sicherheit zeigt `PasskeyAddition`: den Knopf, sonst dem Betreiber den Hinweis mit Verweis auf
+Server › Anmeldung, einem Mitglied, dass der Betreiber die Adresse eintragen muss; vorhandene Passkeys bleiben sichtbar
+und entfernbar. Tests: `test_the_security_answer_says_whether_a_passkey_can_be_added_here` und drei Fälle in
+`settingsNav.test.tsx` (Mutationsprobe rot).
+
 ### Vor dem Durchgang „Einstellungen“
 
 Stand 25.11.2026 abends, Zweig `konten`. **Gebaut, auf den Modulen 1.0.0** (eingefroren): aus `bauplaene` (Zweig

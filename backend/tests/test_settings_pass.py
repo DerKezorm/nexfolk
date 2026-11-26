@@ -203,3 +203,16 @@ def test_the_description_of_the_interface_is_for_a_signed_in_browser(client: Tes
     nobody = TestClient(client.app, base_url="http://testserver")
     assert nobody.get("/api/v1/docs").status_code == 401
     assert client.get("/api/v1/docs", headers={"Authorization": "Bearer nf_api_x"}).status_code == 401
+
+
+def test_the_security_answer_says_whether_a_passkey_can_be_added_here(client: TestClient, operator: Account) -> None:
+    """E49: without a public https address and away from localhost, the box Passkeys offers no button."""
+    assert client.get("/api/auth/me").json()["passkeys_can_add"] is False
+    with SessionLocal() as db:
+        settings_service.save(db, {"public_url": "https://folk.example.com"})
+    assert client.get("/api/auth/me", headers={"Origin": "https://folk.example.com"}).json()["passkeys_can_add"] is True
+    local = TestClient(client.app, base_url="http://localhost:5661", headers=dict(client.headers))
+    local.cookies.update(client.cookies)
+    with SessionLocal() as db:
+        settings_service.save(db, {"public_url": ""})
+    assert local.get("/api/auth/me").json()["passkeys_can_add"] is True
