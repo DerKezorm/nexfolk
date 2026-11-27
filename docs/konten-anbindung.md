@@ -143,6 +143,14 @@ Wege kamen dazu.
   Sprachen.“); Test in `settingsNav.test.tsx`, rot ohne `parts`. Kopf der `Collapsible` bricht als Ganzes um (V-15).
 - **verbinden 0.1.6** (`573bda2`, V-15) und **mcp 1.1.4** (`4c949ec`, M-20): nur Oberfläche, Vorlagen neu.
 
+#### Nachzug 6032050 (27.11.2026)
+
+- **verbinden 0.1.7** (V41): kopiert, `check` ok. Die Karte fragt jetzt auch bei schreibenden Zwecken nach den
+  Bereichen; nexmail (`contacts.read`, `contacts.write`) bekam die Wahl schon über `contacts.read`, sonst ändert sich
+  in nexfolk nichts. `POST`/`PATCH /api/v1/contacts` beachteten `caller.areas` schon (Test
+  `test_a_connection_that_may_change_adds_and_changes_in_its_books`). Adapter `write_into` für `contacts.write`
+  ergänzt; der Vertrag läuft mit nextime als Partner, ruft ihn also nicht.
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig

@@ -163,6 +163,11 @@ class Adapter(StandardAdapter):
                 return {str(db.get(Contact, person["id"]).book_id) for person in answer["people"]}
         return {str(book["id"]) for book in answer["address_books"]}
 
+    def write_into(self, purpose: str, area: Any) -> tuple[str, str, Any]:
+        # V41 (verbinden 0.1.7): nexmail writes here with contacts.write; a new contact goes into the book given.
+        assert purpose == "contacts.write", purpose
+        return ("POST", "/api/v1/contacts", {"book": area, "fields": {"given": "Written"}})
+
     def _database(self) -> str:
         from app.db import engine
 
