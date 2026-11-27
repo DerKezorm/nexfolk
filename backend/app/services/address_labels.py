@@ -257,8 +257,9 @@ def language_of(db: Session, account: Account, asked: str) -> str:
 # ---- The layout ----
 
 
-def pages_for(sheet: Sheet, count: int) -> int:
-    return math.ceil(count / sheet.per_sheet) if count else 0
+def pages_for(sheet: Sheet, count: int, skip: int = 0) -> int:
+    """Sheets ``count`` labels take, the first sheet begun ``skip`` labels in (a sheet used before)."""
+    return math.ceil((count + skip) / sheet.per_sheet) if count else 0
 
 
 def place(sheet: Sheet, index: int) -> tuple[int, float, float]:
@@ -322,8 +323,9 @@ def _fonts() -> None:
             _fonts_ready = True
 
 
-def pdf(labels: list[Label], sheet: Sheet) -> bytes:
-    """The labels on as many sheets as they need, the first label top left, then along the row."""
+def pdf(labels: list[Label], sheet: Sheet, skip: int = 0) -> bytes:
+    """The labels on as many sheets as they need, along the rows; the first one ``skip`` places in, for a sheet begun
+    before (those places stay empty)."""
     _fonts()
     buffer = io.BytesIO()
     _, page_height = A4
@@ -335,7 +337,7 @@ def pdf(labels: list[Label], sheet: Sheet) -> bytes:
     height = (sheet.height - 2 * PAD_Y) * MM
     current = 0
     for index, label in enumerate(labels):
-        page, left, top = place(sheet, index)
+        page, left, top = place(sheet, index + skip)
         if page != current:
             paper.showPage()
             current = page
@@ -354,10 +356,10 @@ def pdf(labels: list[Label], sheet: Sheet) -> bytes:
     return buffer.getvalue()
 
 
-def made(sheet: Sheet, labels: list[Label], missing: int, household: bool) -> None:
+def made(sheet: Sheet, labels: list[Label], missing: int, household: bool, skip: int = 0) -> None:
     logger.info(
-        "Address labels made sheet=%s labels=%d pages=%d without_address=%d household=%s",
-        sheet.id, len(labels), pages_for(sheet, len(labels)), missing, household,
+        "Address labels made sheet=%s labels=%d pages=%d without_address=%d household=%s start=%d",
+        sheet.id, len(labels), pages_for(sheet, len(labels), skip), missing, household, skip + 1,
     )
 
 

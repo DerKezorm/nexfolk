@@ -35,11 +35,13 @@ export function Druck({ start, zu }: { start: LabelChoice; zu: () => void }) {
   const [wert, setWert] = useState(quellen.some((q) => q.wert === startWert) ? startWert : quellen[0]?.wert)
   const [bogen, setBogen] = useState(DEFAULT_SHEET)
   const [haushalt, setHaushalt] = useState(true)
+  /** The first free label of a sheet begun before (1: a new sheet). */
+  const [erstes, setErstes] = useState(1)
   const [antwort, setAntwort] = useState<{ fuer: string; a: LabelPreview } | null>(null)
   const [fehler, setFehler] = useState('')
   const [laedt, setLaedt] = useState(false)
   const quelle = quellen.find((q) => q.wert === wert)
-  const body = quelle ? labelsBody(quelle.wahl, bogen, haushalt) : null
+  const body = quelle ? labelsBody(quelle.wahl, bogen, haushalt, i18n.language, erstes) : null
   const schluessel = JSON.stringify(body)
 
   useEffect(() => {
@@ -79,13 +81,37 @@ export function Druck({ start, zu }: { start: LabelChoice; zu: () => void }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <Feld label={t('folk.dialogs.print.for')}><select className="nn-field" value={wert} onChange={(e) => setWert(e.target.value)}>{quellen.map((q) => <option key={q.wert} value={q.wert}>{q.name}</option>)}</select></Feld>
           <Feld label={t('folk.dialogs.print.sheet')}>
-            <select className="nn-field" value={bogen} disabled={!antwort} onChange={(e) => setBogen(e.target.value)}>
+            <select
+              className="nn-field"
+              value={bogen}
+              disabled={!antwort}
+              onChange={(e) => {
+                setBogen(e.target.value)
+                // A smaller sheet: the first free label stays on it.
+                const neu = bogenListe.find((s) => s.id === e.target.value)
+                if (neu && erstes > neu.per_sheet) setErstes(1)
+              }}
+            >
               {bogenListe.map((s) => (
                 <option key={s.id} value={s.id}>{t('folk.print.sheetOption', { name: s.name, width: millimetres(s.width, i18n.language), height: millimetres(s.height, i18n.language), number: s.per_sheet })}</option>
               ))}
             </select>
           </Feld>
         </div>
+        <Feld label={t('folk.print.start')}>
+          <div className="flex items-center gap-3">
+            <input
+              className="nn-field w-24"
+              type="number"
+              min={1}
+              max={bg?.per_sheet ?? 1}
+              value={erstes}
+              aria-label={t('folk.print.start')}
+              onChange={(e) => setErstes(Math.min(Math.max(1, Math.round(Number(e.target.value)) || 1), bg?.per_sheet ?? 1))}
+            />
+            <span className="text-xs text-mist-500">{t('folk.print.startHint')}</span>
+          </div>
+        </Feld>
         <label className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
           <span><span className="font-medium text-mist-100">{t('folk.dialogs.print.household')}</span><span className="block text-xs text-mist-500">{t('folk.dialogs.print.householdHint')}</span></span>
           <Check checked={haushalt} onChange={setHaushalt} aria-label={t('folk.dialogs.print.household')} />
@@ -98,7 +124,10 @@ export function Druck({ start, zu }: { start: LabelChoice; zu: () => void }) {
               {aktuell.without_address ? ` · ${t('folk.dialogs.print.withoutAddress', { count: aktuell.without_address })}` : ''}
             </p>
             <div className="grid max-h-80 gap-1 overflow-y-auto rounded-[9px] border border-ink-700 bg-white p-2.5" style={{ gridTemplateColumns: `repeat(${bg.columns}, minmax(0, 1fr))` }}>
-              {aktuell.labels.slice(0, bg.per_sheet).map((e, i) => (
+              {Array.from({ length: Math.min(erstes - 1, bg.per_sheet) }, (_, i) => (
+                <div key={`frei-${i}`} data-testid="print-used" aria-hidden className="min-h-14 rounded border border-dashed border-[#d6ccd3] bg-[#f1edf0]" />
+              ))}
+              {aktuell.labels.slice(0, Math.max(0, bg.per_sheet - (erstes - 1))).map((e, i) => (
                 <div key={i} className="min-h-14 rounded border border-dashed border-[#d6ccd3] px-2 py-1.5 text-[11px] leading-snug text-[#1a1418]">
                   {e.lines.map((zeile, n) => (n < e.name_lines ? <strong key={n} className="block">{zeile}</strong> : <span key={n} className="block">{zeile}</span>))}
                 </div>

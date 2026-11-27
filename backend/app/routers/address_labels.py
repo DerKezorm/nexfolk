@@ -29,11 +29,15 @@ class AddressLabelsIn(BaseModel):
     sheet: Literal["3422", "3474", "L7160", "L7163"] = labels.DEFAULT_SHEET
     household: bool = True
     language: Annotated[str, Field(max_length=35)] = ""
+    #: The first free label of a sheet begun before, counted from 1 along the rows; those before it stay empty.
+    start: Annotated[int, Field(ge=1, le=100)] = 1
 
     @model_validator(mode="after")
     def _one_choice(self) -> AddressLabelsIn:
         if sum(x is not None for x in (self.book, self.label, self.contacts)) != 1:
             raise ValueError("Name one of book, label or contacts.")
+        if self.start > labels.SHEETS[self.sheet].per_sheet:
+            raise ValueError("The first label lies beyond the sheet.")
         return self
 
 
@@ -52,7 +56,8 @@ def preview(payload: AddressLabelsIn, account: Account, db: DbSession) -> dict[s
         "sheet": sheet.id,
         "sheets": [s.out() for s in labels.SHEETS.values()],
         "labels": [{"lines": label.lines, "name_lines": label.name_lines} for label in found],
-        "pages": labels.pages_for(sheet, len(found)),
+        "pages": labels.pages_for(sheet, len(found), payload.start - 1),
+        "start": payload.start,
         "without_address": missing,
     }
 
@@ -67,8 +72,8 @@ def pdf(payload: AddressLabelsIn, account: Account, db: DbSession) -> Response:
     sheet, found, missing = _made(payload, account, db)
     if not found:
         raise labels.nothing_to_print()
-    body = labels.pdf(found, sheet)
-    labels.made(sheet, found, missing, payload.household)
+    body = labels.pdf(found, sheet, payload.start - 1)
+    labels.made(sheet, found, missing, payload.household, payload.start - 1)
     return Response(
         body,
         media_type="application/pdf",

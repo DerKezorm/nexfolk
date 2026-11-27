@@ -56,8 +56,8 @@ afterEach(async () => {
 
 describe('what the dialog asks for', () => {
   it('names a book, a label or the chosen contacts, with the sheet, households and the language', () => {
-    expect(labelsBody({ art: 'buch', id: 'b1' }, 'L7163', false, 'de')).toEqual({ book: 'b1', sheet: 'L7163', household: false, language: 'de' })
-    expect(labelsBody({ art: 'etikett', id: 'l1' }, '3422', true, 'en')).toEqual({ label: 'l1', sheet: '3422', household: true, language: 'en' })
+    expect(labelsBody({ art: 'buch', id: 'b1' }, 'L7163', false, 'de')).toEqual({ book: 'b1', sheet: 'L7163', household: false, language: 'de', start: 1 })
+    expect(labelsBody({ art: 'etikett', id: 'l1' }, '3422', true, 'en')).toEqual({ label: 'l1', sheet: '3422', household: true, language: 'en', start: 1 })
     expect(labelsBody({ art: 'auswahl', ids: ['c1', 'c2'] }, '3422', true, 'en')).toMatchObject({ contacts: ['c1', 'c2'] })
   })
 
@@ -87,7 +87,7 @@ describe('the dialog', () => {
     })
     act(() => root.render(<Druck start={{ art: 'auswahl', ids: ['c1', 'c2'] }} zu={() => undefined} />))
     await settle()
-    expect(asked[0]).toEqual({ url: '/api/address-labels', body: { contacts: ['c1', 'c2'], sheet: '3422', household: true, language: 'en' } })
+    expect(asked[0]).toEqual({ url: '/api/address-labels', body: { contacts: ['c1', 'c2'], sheet: '3422', household: true, language: 'en', start: 1 } })
     expect(box.textContent).toContain('Ruth and Herbert Hollis')
     expect(box.textContent).toContain('50667 Köln')
     expect(box.querySelector('[data-testid="print-count"]')?.textContent).toBe('1 label on 1 sheet · 2 without an address left out')
@@ -102,6 +102,28 @@ describe('the dialog', () => {
     expect(made).toHaveBeenCalledTimes(1)
     expect(clicked).toEqual(['Address labels.pdf'])
     click.mockRestore()
+  })
+
+  it('starts on a sheet begun before at its first free label, the places before it empty', async () => {
+    serve()
+    act(() => root.render(<Druck start={{ art: 'auswahl', ids: ['c1'] }} zu={() => undefined} />))
+    await settle()
+    const field = box.querySelector<HTMLInputElement>('input[type="number"]')!
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    act(() => {
+      setValue.call(field, '5')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await settle()
+    expect(asked.at(-1)?.body).toMatchObject({ start: 5 })
+    expect(box.querySelectorAll('[data-testid="print-used"]')).toHaveLength(4)
+    // Beyond the sheet it stays on the sheet (24 labels on 3422).
+    act(() => {
+      setValue.call(field, '99')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await settle()
+    expect(asked.at(-1)?.body).toMatchObject({ start: 24 })
   })
 
   it('never shows the labels of the choice before while the next answer is on its way', async () => {

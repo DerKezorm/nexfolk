@@ -15,12 +15,14 @@ export type LabelPreview = {
   sheets: LabelSheet[]
   labels: { lines: string[]; name_lines: number }[]
   pages: number
+  start?: number
   without_address: number
 }
 
-export function labelsBody(choice: LabelChoice, sheet: string, household: boolean, language = i18n.language) {
+/** `start`: the first free label of a sheet begun before, counted from 1 along the rows. */
+export function labelsBody(choice: LabelChoice, sheet: string, household: boolean, language = i18n.language, start = 1) {
   const which = choice.art === 'buch' ? { book: choice.id } : choice.art === 'etikett' ? { label: choice.id } : { contacts: choice.ids }
-  return { ...which, sheet, household, language: language || '' }
+  return { ...which, sheet, household, language: language || '', start }
 }
 
 export const labelsPreview = (body: ReturnType<typeof labelsBody>) => api<LabelPreview>('/api/address-labels', { method: 'POST', body })

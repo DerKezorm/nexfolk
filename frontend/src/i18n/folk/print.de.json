@@ -5,5 +5,7 @@
   "fileName": "Adressetiketten {{name}}",
   "fileNameAll": "Adressetiketten",
   "loading": "Etiketten werden vorbereitet …",
-  "selectionButton": "Adressetiketten"
+  "selectionButton": "Adressetiketten",
+  "start": "Erstes freies Etikett",
+  "startHint": "Für einen angebrochenen Bogen: die Etiketten davor bleiben frei. Gezählt wird zeilenweise von links oben."
 }

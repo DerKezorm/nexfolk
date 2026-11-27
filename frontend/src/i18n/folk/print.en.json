@@ -5,5 +5,7 @@
   "fileName": "Address labels {{name}}",
   "fileNameAll": "Address labels",
   "loading": "Preparing the labels …",
-  "selectionButton": "Address labels"
+  "selectionButton": "Address labels",
+  "start": "First free label",
+  "startHint": "For a sheet used before: the labels before it stay empty. Counted row by row from the top left."
 }

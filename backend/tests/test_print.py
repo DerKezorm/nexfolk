@@ -168,6 +168,25 @@ def test_sheets_and_pages(client: TestClient, operator: Account) -> None:
     assert sheets["L7163"]["per_sheet"] == 14 and sheets["3422"]["per_sheet"] == 24
 
 
+def test_a_sheet_begun_before_starts_at_its_first_free_label(client: TestClient, operator: Account) -> None:
+    book = _book(client)
+    for number in range(3):
+        _contact(client, book, given=f"Person{number:02d}", family="Muster",
+                 addresses=[{**LINDEN, "street": f"Weg {number}"}])
+    # L7163 holds 14: from place 13 on, two fit on the first sheet and the third goes onto a second.
+    preview = _preview(client, book=book, sheet="L7163", start=13)
+    assert (preview["pages"], preview["start"]) == (2, 13)
+    pages, _ = _pdf_text(client, book=book, sheet="L7163", start=13)
+    assert len(pages) == 2 and "Person01" in pages[0] and "Person02" in pages[1] and "Person02" not in pages[0]
+    # The first label lies where place 13 is: the left column of the seventh row.
+    sheet = labels.SHEETS["L7163"]
+    assert labels.place(sheet, 12) == (0, sheet.left, sheet.top + 6 * sheet.down)
+    assert _preview(client, book=book, sheet="L7163", start=1)["pages"] == 1
+    for wrong in (0, 15):
+        refused = client.post("/api/address-labels", json={"book": book, "sheet": "L7163", "start": wrong})
+        assert refused.status_code == 422, wrong
+
+
 def test_every_label_lies_on_the_page() -> None:
     for sheet in labels.SHEETS.values():
         assert sheet.columns * sheet.across - (sheet.across - sheet.width) + 2 * sheet.left <= 210.01
