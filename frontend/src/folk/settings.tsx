@@ -88,7 +88,7 @@ export function BooksArea() {
                     q.modus === 'umgezogen' ? (
                       <Buttons>
                         <Button kind="secondary" icon="Download" size="sm" onClick={() => nachholenDialog(q.id)}>
-                          Neue holen{q.neu ? ` (${q.neu})` : ''}
+                          Neue holen
                         </Button>
                         <Button kind="secondary" icon={Undo2} size="sm" onClick={() => zurueckDialog(q.id)}>
                           Zurück nach {QN[q.art]}

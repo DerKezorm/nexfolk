@@ -196,3 +196,21 @@ class RemoteDelete(Base):
     book_id: Mapped[str] = mapped_column(ForeignKey("address_books.id", ondelete="CASCADE"), index=True)
     href: Mapped[str] = mapped_column(String(1000))
     etag: Mapped[str] = mapped_column(String(200), default="")
+
+
+class MoveOrigin(Base):
+    """Where a moved book came from: the kind of source, the address, the account's name and the book there, so that
+    "Neue holen" and "Zurück" know where to ask. Never the password: it is asked again each time. ``skipped`` are the
+    UIDs the owner chose not to take ("nicht holen"); they are not offered again."""
+
+    __tablename__ = "move_origins"
+
+    book_id: Mapped[str] = mapped_column(ForeignKey("address_books.id", ondelete="CASCADE"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    url: Mapped[str] = mapped_column(String(1000))
+    user: Mapped[str] = mapped_column(String(300))
+    href: Mapped[str] = mapped_column(String(1000))
+    skipped: Mapped[Any] = mapped_column(JSON, default=list)
+    moved_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    pulled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    returned_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)

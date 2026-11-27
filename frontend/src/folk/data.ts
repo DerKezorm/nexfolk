@@ -18,6 +18,8 @@ export type Buch = {
   /** Read along from a source: the source stays the source, the phone takes it from there. */
   mitlesen?: { konto: string; schreiben: boolean; stand: string; fehler?: string }
   herkunft?: string
+  /** Moved from iCloud or a CardDAV server (only its owner sees it): where "Neue holen" and "Zurück" ask. */
+  umzug?: { art: 'icloud' | 'carddav'; konto: string; url: string; href: string; am: string; geholt?: string; zurueck?: string }
   freigaben: { konto: KontoId; recht: Recht }[]
   /** How many contacts the book holds (the server counts them). */
   anzahl?: number
@@ -73,7 +75,7 @@ export type Kontakt = {
 export type Etikett = { id: string; name: string; farbe: string }
 
 export type Geraet = { id: string; name: string; art: 'iphone' | 'ipad' | 'mac' | 'android' | 'thunderbird' | 'outlook' | 'andere'; buecher: string[]; zuletzt: string; besitzer: KontoId; alle?: boolean; programm?: string }
-export type QuelleKonto = { id: string; art: 'icloud' | 'google' | 'carddav'; konto: string; modus: 'umgezogen' | 'mitlesen'; buch: string; text: string; besitzer: KontoId; neu?: number }
+export type QuelleKonto = { id: string; art: 'icloud' | 'google' | 'carddav'; konto: string; modus: 'umgezogen' | 'mitlesen'; buch: string; text: string; besitzer: KontoId }
 
 // The real app starts empty: everything below comes from the server (from stage 2 on).
 export const BUECHER: Buch[] = []

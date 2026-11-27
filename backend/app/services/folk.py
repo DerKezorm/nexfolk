@@ -104,6 +104,25 @@ def book_out(
         # The owner sees with whom the book is shared; the others only who owns it.
         "shares": [{"account": s.account_id, "right": s.right} for s in shares] if right == OWN else [],
         "source": _source_out(db, book) if book.source_kind else None,
+        # Where a moved book came from, for its owner only (the name of an Apple ID is the owner's business).
+        "moved": _moved_out(db, book) if right == OWN else None,
+    }
+
+
+def _moved_out(db: Session, book: AddressBook) -> dict[str, Any] | None:
+    from ..models_folk import MoveOrigin
+
+    origin = db.get(MoveOrigin, book.id)
+    if origin is None:
+        return None
+    return {
+        "kind": origin.kind,
+        "user": origin.user,
+        "url": origin.url,
+        "href": origin.href,
+        "at": origin.moved_at.isoformat(),
+        "pulled_at": origin.pulled_at.isoformat() if origin.pulled_at else None,
+        "returned_at": origin.returned_at.isoformat() if origin.returned_at else None,
     }
 
 

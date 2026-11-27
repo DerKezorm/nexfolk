@@ -195,6 +195,7 @@ export function laden(): Promise<void> {
       for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
       st.people.forEach((p, i) => (KONTEN[p.id] = kontoVon(p, i)))
       S.buecher = st.books.map((b) => buchVon(b, st.me))
+      S.quellen = quellenVon(S.buecher)
       S.etiketten = { [st.me]: st.labels.map(etikettVon) }
       S.kontakte = st.contacts.map((c) => kontaktVon(c, st.me))
       S.standardBuch = { [st.me]: st.default_book }
@@ -215,6 +216,20 @@ export function vergessen() {
   Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {} })
   for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
   changed()
+}
+
+/** The accounts nexfolk takes contacts from, one row per book: moved (with when, and when last fetched or sent back)
+ * or read along. */
+export function quellenVon(buecher: Buch[]): QuelleKonto[] {
+  return buecher.flatMap((b): QuelleKonto[] => {
+    if (b.umzug) {
+      const text = [`am ${b.umzug.am}`, b.umzug.geholt && `zuletzt Neues geholt ${b.umzug.geholt}`, b.umzug.zurueck && `zurückgeschickt ${b.umzug.zurueck}`].filter(Boolean).join(' · ')
+      return [{ id: b.id, art: b.umzug.art, konto: b.umzug.konto, modus: 'umgezogen', buch: b.id, text, besitzer: b.besitzer }]
+    }
+    if (b.mitlesen && (b.quelle === 'icloud' || b.quelle === 'carddav'))
+      return [{ id: b.id, art: b.quelle, konto: b.mitlesen.konto, modus: 'mitlesen', buch: b.id, text: `Stand ${b.mitlesen.stand}`, besitzer: b.besitzer }]
+    return []
+  })
 }
 
 /** A change on the server, then everything anew; a refusal shows its reason. */

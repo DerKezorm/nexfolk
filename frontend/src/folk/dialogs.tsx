@@ -1,17 +1,19 @@
 /** The dialogs of nexfolk. Those that open from the settings (an address book, adding one, sharing, back to a source,
  * fetching what is new) are built from the ui kit (`fenster.tsx`), also when the sidebar opens them; the others still
  * use nexfolk's own `Dialog`. */
-import { BookUser, Cloud, FileUp, Link2, Plus, Server } from 'lucide-react'
+import { BookUser, Cloud, FileUp, Link2, Plus, Search, Server } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
+import { api } from '../api/client'
 import { Check } from '../components/Check'
+import { problemText } from '../lib/errors'
 import { Badge, Button, CheckboxRow, Field, Notice, Row, Rows, SelectField } from '../vendor/nexui'
 import { Dialog } from '../components/Dialog'
 import { KONTEN, type Buch, type Etikett, type KontoId, type Recht } from './data'
 import { Fehler, Fenster, Leise } from './fenster'
 import { notiz, oeffnen } from './host'
 import {
-  anzeigeName, buch, buchAendern, buchAnlegen, changed, eigeneBuecher, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher,
+  anzeigeName, buch, buchAendern, buchAnlegen, eigeneBuecher, laden, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher,
   passt, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle, type Filter,
 } from './store'
 import { BuchMark } from './ui'
@@ -358,78 +360,202 @@ export const etikettWahl = (ids: string[]) => oeffnen((zu) => <EtikettWahl ids={
 
 // ---- Back to iCloud / fetch what is new (Befund 7 and 8) ---------------------------------------------------------------
 
+type Neu = { uid: string; name: string; phone: string; email: string }
+type Ergaenzung = Neu & { contact: string; book: string; adds: string[] }
+const umzugApi = {
+  news: (book: string, body: object) => api<{ new: Neu[]; supplement: Ergaenzung[] }>(`/api/sources/${book}/news`, { method: 'POST', body }),
+  pull: (book: string, body: object) => api<{ created: number; supplemented: number; skipped: number }>(`/api/sources/${book}/pull`, { method: 'POST', body }),
+  back: (body: object) => api<{ sent: number; there: number; lists: string[] }>('/api/sources/back', { method: 'POST', body }),
+}
+const WAS: Record<string, string> = {
+  phones: 'Telefonnummer', emails: 'Mailadresse', addresses: 'Adresse', urls: 'Webadresse', prefix: 'Titel', middle: 'weitere Vornamen',
+  suffix: 'Namenszusatz', nickname: 'Spitzname', org: 'Firma', department: 'Abteilung', title: 'Position', birthday: 'Geburtstag', note: 'Notiz',
+}
+const NEUE_LISTE = new Set(['phones', 'emails', 'addresses', 'urls'])
+const wasNeu = (adds: string[]) => adds.map((a) => (NEUE_LISTE.has(a) ? `neue ${WAS[a]}` : WAS[a] ?? a)).join(', ')
+
+/** The password of the source, asked each time and never kept: an app-specific one for iCloud. */
+function Passwort({ art, wert, setzen }: { art: 'icloud' | 'carddav'; wert: string; setzen: (v: string) => void }) {
+  return (
+    <Field
+      label={art === 'icloud' ? 'App-spezifisches Passwort' : 'Passwort'}
+      mono={art === 'icloud'}
+      type="password"
+      autoComplete="off"
+      value={wert}
+      onChange={(e) => setzen(e.target.value)}
+      hints={['nexfolk merkt es sich nicht und fragt jedes Mal neu.']}
+    />
+  )
+}
+
 function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
-  const q = S.quellen.find((x) => x.id === quelleId)!
-  const name = QN[q.art]
-  const [welche, setWelche] = useState<string[]>(eigeneBuecher().filter((b) => b.besitzer === S.ich).map((b) => b.id))
-  const zahl = kontakteSichtbar().filter((k) => welche.includes(k.buch)).length
+  useFolk()
+  const q = S.quellen.find((x) => x.id === quelleId)
+  const u = buch(quelleId)?.umzug
+  const art = u?.art ?? 'icloud'
+  const name = QN[art]
+  const meine = eigeneBuecher().filter((b) => b.besitzer === S.ich && !b.mitlesen)
+  const [welche, setWelche] = useState<string[]>(meine.map((b) => b.id))
+  const [pw, setPw] = useState('')
+  const [zahl, setZahl] = useState<{ sent: number; there: number; lists: string[] } | null>(null)
+  const [fehler, setFehler] = useState('')
+  const [laeuft, setLaeuft] = useState(false)
+  if (!q || !u) return null
+  const zugang = { kind: art, url: u.url, user: u.konto, password: pw, href: u.href, books: welche }
+  const tun = async (probe: boolean) => {
+    setLaeuft(true)
+    setFehler('')
+    try {
+      const antwort = await umzugApi.back({ ...zugang, dry_run: probe })
+      if (probe) return setZahl(antwort)
+      await laden()
+      zu()
+      notiz(`${antwort.sent} Kontakte nach ${name} geschrieben${antwort.there ? `, ${antwort.there} waren schon dort` : ''}.`)
+    } catch (err) {
+      setFehler(problemText(err))
+    } finally {
+      setLaeuft(false)
+    }
+  }
+  const waehlen = (id: string, an: boolean) => {
+    setWelche(an ? [...welche, id] : welche.filter((x) => x !== id))
+    setZahl(null)
+  }
   return (
     <Fenster
       titel={`Zurück nach ${name}`}
       zu={zu}
       breit
+      testId="back-to-source"
       knoepfe={
         <>
           <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
-          <Button kind="primary" icon="Undo2" disabled={!welche.length} onClick={() => { zu(); notiz(`Attrappe: ${zahl} Kontakte nach ${name} geschrieben.`) }}>Nach {name} schreiben</Button>
+          {zahl ? (
+            <Button kind="primary" icon="Undo2" busy={laeuft} disabled={!welche.length || !zahl.sent} onClick={() => void tun(false)}>Nach {name} schreiben</Button>
+          ) : (
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={!welche.length || !pw} onClick={() => void tun(true)}>Nachsehen</Button>
+          )}
         </>
       }
     >
-      <p className="m-0">nexfolk schreibt die Kontakte dieser Adressbücher in dein {name} ({q.konto}). {q.art === 'icloud' ? 'iCloud hat nur ein Adressbuch; aus jedem nexfolk-Adressbuch wird dort eine Liste.' : 'Aus jedem nexfolk-Adressbuch wird ein Label.'}</p>
-      {eigeneBuecher().filter((b) => b.besitzer === S.ich).map((b) => (
-        <CheckboxRow key={b.id} label={b.name} hint={`${zaehle({ art: 'buch', id: b.id })} Kontakte`} checked={welche.includes(b.id)} onChange={(an) => setWelche(an ? [...welche, b.id] : welche.filter((x) => x !== b.id))} />
+      <p className="m-0">nexfolk schreibt die Kontakte dieser Adressbücher in dein {name} ({u.konto}). {art === 'icloud' ? 'iCloud hat nur ein Adressbuch; aus jedem nexfolk-Adressbuch wird dort eine Liste.' : 'Jeder Kontakt bekommt dort den Namen seines Adressbuchs als Kategorie.'}</p>
+      {meine.map((b) => (
+        <CheckboxRow key={b.id} label={b.name} hint={`${zaehle({ art: 'buch', id: b.id })} Kontakte`} checked={welche.includes(b.id)} onChange={(an) => waehlen(b.id, an)} />
       ))}
-      <Notice tone="ok">{zahl} Kontakte gehen nach {name}. 31 sind dort schon und werden nicht doppelt angelegt. Etiketten, Geschenkideen und Beziehungen bleiben in nexfolk.</Notice>
-      <Leise>Danach auf dem Handy: {name}-Kontakte wieder einschalten und nexfolk entfernen. nexfolk selbst löscht nichts.</Leise>
+      <Passwort art={art} wert={pw} setzen={(v) => { setPw(v); setZahl(null) }} />
+      {zahl && (
+        <Notice tone="ok">
+          {zahl.sent} Kontakte gehen nach {name}.{zahl.there ? ` ${zahl.there} sind dort schon und werden nicht doppelt angelegt.` : ''} Etiketten, Geschenkideen und Beziehungen bleiben in nexfolk.
+        </Notice>
+      )}
+      <Fehler text={fehler} />
+      <Leise>Danach auf dem Handy: {name}-Kontakte wieder einschalten und nexfolk entfernen. nexfolk selbst löscht nichts, weder hier noch in {name}.</Leise>
     </Fenster>
   )
 }
 export const zurueckDialog = (quelleId: string) => oeffnen((zu) => <Zurueck quelleId={quelleId} zu={zu} />)
 
-const NEUE = [
-  { name: 'Carla Neumann', nr: '0172 1122 330', wie: 'neu' },
-  { name: 'Dirk Hoffmann', nr: '0151 6677 889', wie: 'neu' },
-  { name: 'Praxis Dr. Ebert', nr: '0561 88 77 66', wie: 'neu' },
-  { name: 'Ruth Hollis', nr: 'neue Mailadresse', wie: 'geändert' },
-  { name: 'Yvonne Lux', nr: '0176 9090 121', wie: 'neu' },
-]
 function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
-  const q = S.quellen.find((x) => x.id === quelleId)!
-  const name = QN[q.art]
+  useFolk()
+  const q = S.quellen.find((x) => x.id === quelleId)
+  const u = buch(quelleId)?.umzug
+  const art = u?.art ?? 'icloud'
+  const name = QN[art]
   const ziele = schreibbareBuecher()
-  const [wahl, setWahl] = useState<Record<string, string>>(Object.fromEntries(NEUE.map((n) => [n.name, q.buch])))
+  const [pw, setPw] = useState('')
+  const [funde, setFunde] = useState<{ new: Neu[]; supplement: Ergaenzung[] } | null>(null)
+  const [wahl, setWahl] = useState<Record<string, string>>({})
+  const [ergaenzen, setErgaenzen] = useState<string[]>([])
+  const [fehler, setFehler] = useState('')
+  const [laeuft, setLaeuft] = useState(false)
+  if (!q || !u) return null
+  const mitFehler = async (schritt: () => Promise<void>) => {
+    setLaeuft(true)
+    setFehler('')
+    try {
+      await schritt()
+    } catch (err) {
+      setFehler(problemText(err))
+    } finally {
+      setLaeuft(false)
+    }
+  }
+  const nachsehen = () => mitFehler(async () => {
+    const antwort = await umzugApi.news(quelleId, { password: pw })
+    setFunde(antwort)
+    setWahl(Object.fromEntries(antwort.new.map((n) => [n.uid, quelleId])))
+    setErgaenzen(antwort.supplement.map((s) => s.uid))
+  })
+  const holen = () => mitFehler(async () => {
+    const antwort = await umzugApi.pull(quelleId, { password: pw, take: wahl, supplement: ergaenzen })
+    await laden()
+    zu()
+    const teile = [`${antwort.created} neu geholt`]
+    if (antwort.supplemented) teile.push(`${antwort.supplemented} ergänzt`)
+    if (antwort.skipped) teile.push(`${antwort.skipped} nicht geholt (kommen nicht wieder)`)
+    notiz(teile.join(', ') + '.')
+  })
+  const nichts = funde && !funde.new.length && !funde.supplement.length
   return (
     <Fenster
       titel={`Neues aus ${name} holen`}
       zu={zu}
       breit
+      testId="fetch-new"
       knoepfe={
         <>
-          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
-          <Button kind="primary" icon="Download" onClick={() => { q.neu = 0; changed(); zu(); notiz('Attrappe: 4 neue Kontakte geholt, einer ergänzt.') }}>Holen</Button>
+          <Button kind="secondary" icon="X" onClick={zu}>{nichts ? 'Schließen' : 'Abbrechen'}</Button>
+          {!funde ? (
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={!pw} onClick={() => void nachsehen()}>Nachsehen</Button>
+          ) : nichts ? null : (
+            <Button kind="primary" icon="Download" busy={laeuft} onClick={() => void holen()}>Holen</Button>
+          )}
         </>
       }
     >
-      <p className="m-0">Seit dem Umzug sind in {name} 4 Kontakte dazugekommen und einer hat sich geändert. Was nexfolk schon hat, holt es nicht doppelt.</p>
-      <Rows label={`Neues aus ${name}`}>
-        {NEUE.map((n) => (
-          <Row
-            key={n.name}
-            name={n.name}
-            sub={`${n.wie} · ${n.nr}`}
-            action={
-              n.wie === 'neu' ? (
-                <select className="h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={wahl[n.name]} onChange={(e) => setWahl({ ...wahl, [n.name]: e.target.value })} aria-label={`${n.name} kommt nach`}>
-                  {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  <option value="">nicht holen</option>
-                </select>
-              ) : (
-                <span className="text-xs text-[var(--nexui-text-muted)]">wird in „Freunde und Familie“ ergänzt</span>
-              )
-            }
-          />
-        ))}
-      </Rows>
+      {!funde ? (
+        <>
+          <p className="m-0">nexfolk sieht in {name} ({u.konto}) nach, was seit dem Umzug dazugekommen ist. Was nexfolk schon hat, holt es nicht doppelt, und was du hier geändert hast, bleibt.</p>
+          <Passwort art={art} wert={pw} setzen={setPw} />
+        </>
+      ) : nichts ? (
+        <p className="m-0">In {name} ist nichts dazugekommen, was nexfolk noch nicht hat.</p>
+      ) : (
+        <>
+          <p className="m-0">
+            Seit dem Umzug {funde.new.length === 1 ? 'ist in ' + name + ' ein Kontakt' : `sind in ${name} ${funde.new.length} Kontakte`} dazugekommen
+            {funde.supplement.length ? ` und ${funde.supplement.length === 1 ? 'einer hat' : funde.supplement.length + ' haben'} etwas, das nexfolk noch fehlt` : ''}. Was nexfolk schon hat, holt es nicht doppelt.
+          </p>
+          <Rows label={`Neues aus ${name}`}>
+            {funde.new.map((n) => (
+              <Row
+                key={n.uid}
+                name={n.name}
+                sub={`neu${n.phone || n.email ? ' · ' + (n.phone || n.email) : ''}`}
+                action={
+                  <select className="h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={wahl[n.uid] ?? ''} onChange={(e) => setWahl({ ...wahl, [n.uid]: e.target.value })} aria-label={`${n.name} kommt nach`}>
+                    {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                    <option value="">nicht holen</option>
+                  </select>
+                }
+              />
+            ))}
+            {funde.supplement.map((s) => (
+              <Row
+                key={s.uid}
+                name={s.name}
+                sub={`ergänzt · ${wasNeu(s.adds)}`}
+                action={
+                  <Check checked={ergaenzen.includes(s.uid)} aria-label={`${s.name} ergänzen in „${buch(s.book)?.name ?? ''}“`} onChange={(an) => setErgaenzen(an ? [...ergaenzen, s.uid] : ergaenzen.filter((x) => x !== s.uid))} />
+                }
+              />
+            ))}
+          </Rows>
+          <Leise>„Nicht holen“ merkt sich nexfolk: Der Kontakt erscheint hier nicht wieder. Ergänzt wird nur, was in nexfolk fehlt; nichts wird überschrieben.</Leise>
+        </>
+      )}
+      <Fehler text={fehler} />
     </Fenster>
   )
 }

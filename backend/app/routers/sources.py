@@ -6,8 +6,12 @@
 | GET | ``/api/export.vcf?book=<id>`` | the cards of one book, or (without ``book``) of every book the account sees |
 | POST | ``/api/sources/books`` | the address books behind an account at iCloud or a CardDAV server |
 | POST | ``/api/sources/move`` | the chosen ones moved, each into a new book of nexfolk |
+| POST | ``/api/sources/{book}/news`` | what is new at the source of a moved book, and what it would add |
+| POST | ``/api/sources/{book}/pull`` | take what is new, or note it as not wanted; add to contacts nexfolk has |
+| POST | ``/api/sources/back`` | the contacts of books back to iCloud or a CardDAV server (``dry_run`` counts only) |
 
-A move copies once and forgets the password: nothing of the source is kept.
+A move copies once and forgets the password; it keeps where it came from (kind, address, name, book there), so that
+fetching what is new and sending back know where to ask. Both ask for the password again.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from pydantic import BaseModel, Field
 from ..db import SessionLocal
 from ..deps import Account, DbSession
 from ..errors import error
-from ..services import folk, sources
+from ..services import folk, moving, sources, vcard
 
 router = APIRouter(tags=["sources"])
 
@@ -122,6 +126,7 @@ def move(payload: MoveIn, account: Account, db: DbSession) -> dict[str, Any]:
         name = "iCloud" if payload.kind == "icloud" and remote.name.lower() in ("card", "contacts", "") else remote.name
         book = folk.create_book(db, account, name, "#4a6491")
         book.origin = sources.stamp(origin)
+        moving.remember(db, book, payload.kind, _address(payload), payload.user.strip(), remote.url)
         db.commit()
         out.append(_imported(sources.import_cards(db, account, book, cards), book))
     return {"books": out}
@@ -170,3 +175,79 @@ def sync_now(book_id: str, account: Account, db: DbSession) -> dict[str, Any]:
     link = readalong.link_of(db, account, book_id)
     counts = readalong.sync(db, link)
     return {**counts, **readalong.out(db, link)}
+
+
+class NewsIn(BaseModel):
+    user: Annotated[str, Field(max_length=300)] = ""
+    password: Annotated[str, Field(min_length=1, max_length=300)]
+
+
+Uid = Annotated[str, Field(max_length=255)]
+BookId = Annotated[str, Field(max_length=36)]
+
+
+class PullIn(NewsIn):
+    #: UID of a new card → the book it goes into, or "" for "nicht holen".
+    take: Annotated[dict[Uid, BookId], Field(max_length=5000)] = {}
+    supplement: Annotated[list[Uid], Field(max_length=5000)] = []
+
+
+class BackIn(Login):
+    href: Annotated[str, Field(min_length=1, max_length=1000)]
+    books: Annotated[list[Annotated[str, Field(max_length=36)]], Field(min_length=1, max_length=100)]
+    dry_run: bool = False
+
+
+def _card_out(remote: moving.Remote) -> dict[str, Any]:
+    f = remote.fields
+    return {
+        "uid": remote.uid,
+        "name": vcard.display_name(f),
+        "phone": f.phones[0]["value"] if f.phones else "",
+        "email": f.emails[0]["value"] if f.emails else "",
+    }
+
+
+@router.post("/api/sources/{book_id}/news", summary="What is new at the source of a moved book")
+def news(book_id: str, payload: NewsIn, account: Account, db: DbSession) -> dict[str, Any]:
+    try:
+        found = moving.news(db, account, book_id, payload.user.strip(), payload.password)
+    except sources.SourceError as exc:
+        raise exc.http() from exc
+    return {
+        "new": [_card_out(remote) for remote in found.new],
+        "supplement": [
+            {**_card_out(remote), "contact": contact.id, "book": contact.book_id, "adds": grown}
+            for remote, contact, grown in found.supplement
+        ],
+    }
+
+
+@router.post("/api/sources/{book_id}/pull", summary="Take what is new at the source of a moved book")
+def pull(book_id: str, payload: PullIn, account: Account, db: DbSession) -> dict[str, Any]:
+    try:
+        done = moving.pull(
+            db, account, book_id, payload.user.strip(), payload.password, payload.take, payload.supplement
+        )
+    except sources.SourceError as exc:
+        raise exc.http() from exc
+    return {"created": done.created, "supplemented": done.supplemented, "skipped": done.skipped}
+
+
+@router.post("/api/sources/back", summary="Send the contacts of address books back to iCloud or a CardDAV server")
+def send_back(payload: BackIn, account: Account, db: DbSession) -> dict[str, Any]:
+    try:
+        done = moving.back(
+            db,
+            account,
+            payload.kind,
+            _address(payload),
+            payload.user.strip(),
+            payload.password,
+            payload.href,
+            payload.books,
+            dry_run=payload.dry_run,
+        )
+    except sources.SourceError as exc:
+        raise exc.http() from exc
+    return {"sent": done.sent, "there": done.there, "lists": done.lists}
