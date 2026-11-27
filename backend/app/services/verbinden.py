@@ -1,4 +1,4 @@
-"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.1.16).
+"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.2.0).
 
 nexfolk grants ``birthdays.read``, ``people.read``, ``contacts.read`` and ``contacts.write`` (catalog V2/V5) and,
 since verbinden 0.1.13 (V49 to V53), uses one narrow purpose about a person at nextime, nextasks, nexmail and nexpaper
@@ -10,7 +10,8 @@ nexfolk's routes under ``/api/v1`` (``routers/v1.py``); each asks ``nexverbinden
 
 Older ways stay as they are (V1 8a): the birthday calendar's secret address and the device passwords for CardDAV keep
 working for nextime, nexmail and every phone; they are no connections of the module and appear in their own cards.
-nexfolk made no connection with a key typed in by hand, so ``legacy`` is empty. An API key of nexfolk that a partner
+nexfolk made no connection with a key typed in by hand, so ``legacy`` is empty and ``forget_legacy`` has nothing to
+end (verbinden 0.2.0, B9). An API key of nexfolk that a partner
 typed in by hand ends itself after a new connection (``retire_key``).
 """
 
@@ -51,9 +52,10 @@ CONFIG = nexverbinden.AppConfig(
     in_use=("nextime", "nexmail", "nexdiary", "nextasks", "nexpaper"),
 )
 
-#: The module's settings under nexfolk's names: the switch "Verbindungen mit anderen nex-Apps" (``None``: on, V1 7a)
-#: and the addresses of the other nex apps the operator typed in (V1 1b).
-SETTINGS = {"connections": "nex_connections", "addresses": "nex_addresses"}
+#: The module's settings under nexfolk's names: the switch "Verbindungen mit anderen nex-Apps" (``None``: on, V1 7a),
+#: the addresses of the other nex apps the operator typed in (V1 1b) and, since verbinden 0.2.0 (B16, V58), the
+#: addresses another nex app passed on, kept as suggestions for the operator.
+SETTINGS = {"connections": "nex_connections", "addresses": "nex_addresses", "suggestions": "nex_suggestions"}
 #: Sealing context, so that a sealed token of a connection is never mistaken for another secret of nexfolk.
 SEAL = "nexverbinden"
 
@@ -234,6 +236,9 @@ class VerbindenStore:
     def legacy(self, account_id: Any) -> list[Legacy]:
         """nexfolk never connected to another app with a key typed in by hand."""
         return []
+
+    def forget_legacy(self, account_id: Any, partner: str) -> None:
+        """verbinden 0.2.0 (B9, V56): nexfolk has no connection typed in by hand that could end here."""
 
     def retire_key(self, token: str) -> bool:
         """An API key of nexfolk (one a partner typed in by hand before) ends itself."""

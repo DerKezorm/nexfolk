@@ -41,7 +41,7 @@ RAISED = re.compile(
 #: ``frontend/src/nexkonten.test.ts``, ``nexpost.test.ts``, ``nexschluessel.test.tsx`` and ``nexsprachen.test.tsx``)
 #: and name other apps in their comments, as do the modules updates, mcp and verbinden; they are not nexfolk's to
 #: word. The codes of the log and backup modules are nexfolk's (``errors.*``).
-SHARED = {"nexkonten", "nexpost", "nexschluessel", "nexsprachen", "nexupdates", "nexmcp", "nexverbinden"}
+SHARED = {"nexkonten", "nexpost", "nexschluessel", "nexsprachen", "nexupdates", "nexmcp", "nexverbinden", "nexwasneu"}
 
 
 def _sources(folder: Path, suffixes: tuple[str, ...]) -> str:

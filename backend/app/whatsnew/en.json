@@ -35,7 +35,7 @@
       {
         "title": "Connected with your nex apps",
         "where": "Settings › My account › Connections",
-        "body": "Connect nextime, nexmail, nexdiary, nextasks and nexpaper with one click and one consent, without typing keys. nextime may then read your birthdays and the people for events, nexmail may read and change your contacts, nexdiary may read the people for your entries. You choose which address books an app sees when you connect, and “Disconnect” works for both sides."
+        "body": "Connect nextime, nexmail, nexdiary, nextasks and nexpaper with one click and one consent, without typing keys. If an app used an API key of nexfolk so far, the new connection replaces it. nextime may then read your birthdays and the people for events, nexmail may read and change your contacts, nexdiary may read the people for your entries. You choose which address books an app sees when you connect, and “Disconnect” works for both sides. The operator enters the addresses of the other nex apps under Server › Connections › Other nex apps; nexfolk checks each one when saving. If a connected app knows more addresses, nexfolk suggests them there, one click takes them over."
       },
       {
         "title": "Settings as in every nex app",

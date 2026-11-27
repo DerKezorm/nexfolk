@@ -35,7 +35,7 @@
       {
         "title": "Mit deinen nex-Apps verbunden",
         "where": "Einstellungen › Mein Konto › Verbindungen",
-        "body": "nextime, nexmail, nexdiary, nextasks und nexpaper verbindest du mit einem Klick und einer Zustimmung, ohne Schlüssel abzutippen. nextime darf dann deine Geburtstage und die Personen für Termine lesen, nexmail deine Kontakte lesen und ändern, nexdiary die Personen für deine Einträge lesen. Welche Adressbücher eine App sieht, wählst du beim Verbinden, und „Trennen“ gilt für beide Seiten."
+        "body": "nextime, nexmail, nexdiary, nextasks und nexpaper verbindest du mit einem Klick und einer Zustimmung, ohne Schlüssel abzutippen. Hatte eine App bisher einen API-Schlüssel von nexfolk, löst die neue Verbindung ihn ab. nextime darf dann deine Geburtstage und die Personen für Termine lesen, nexmail deine Kontakte lesen und ändern, nexdiary die Personen für deine Einträge lesen. Welche Adressbücher eine App sieht, wählst du beim Verbinden, und „Trennen“ gilt für beide Seiten. Die Adressen der anderen nex-Apps trägt der Betreiber unter Server › Verbindungen › Andere nex-Apps ein; nexfolk prüft jede beim Speichern. Kennt eine verbundene App weitere Adressen, schlägt nexfolk sie dort vor, ein Klick übernimmt sie."
       },
       {
         "title": "Einstellungen wie in allen nex-Apps",

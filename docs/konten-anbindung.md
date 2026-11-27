@@ -136,6 +136,17 @@ Wege kamen dazu.
   (`3e9fcd1`): die Helfer in den Modulen, Vorlagen neu. Modulfehler 13 damit gelöst; der Test der Zustimmungsseite
   prüft „All address books, including later ones“ jetzt genau.
 
+#### Nachzug B9 bis B20 (27.11.2026, verbinden 0.2.0)
+
+- **ui 1.3.0** (`NexMark`, `NexWordmark`, `Card`/`Collapsible` mit `mark`): nur kopiert; nexfolk prüft keine
+  Kartenköpfe der Module selbst. Die eigene Karte `nex-apps-later` bleibt mit `Plug`.
+- **verbinden 0.2.0** (`f3ea58f`): `VerbindenStore.forget_legacy` ist leer (nexfolk hat keine alte Verbindung über
+  einen von Hand eingetragenen Schlüssel, `legacy()` bleibt `[]`). Neue Einstellung `nex_suggestions`
+  (`SETTINGS["suggestions"]`, Vorgabe `None`): Adressen, die eine verbundene App weitergibt, als Vorschläge für den
+  Betreiber. `ConnectConsentPage` gibt `app="nexfolk"` mit. Vorlage `nexverbinden.test.tsx` 0.2.0 übernommen
+  (`PARTNER` nexmail, Zwecke wie bisher). Einen eigenen Wächter für offene Routen hat nexfolk nicht.
+- **geraete**: nexfolk hat das Modul nicht (keine iPhone-App), nichts nachzuziehen.
+
 #### Nachzug E67 (27.11.2026, Server › Verbindungen)
 
 - **ui 1.2.1** (`741e4c7`, mit 1.1.4 und 1.2.0): eigener Bereich Server › Verbindungen (`server-connections`,

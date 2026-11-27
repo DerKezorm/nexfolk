@@ -48,7 +48,7 @@ export function McpConsentPage() {
 export function ConnectConsentPage() {
   const { t, i18n } = useTranslation()
   useTitle(t('mcp.connectTitle'))
-  return <ConnectConsent request={connectRequest} areaWord={t('mcp.areas')} language={i18n.language} />
+  return <ConnectConsent app="nexfolk" request={connectRequest} areaWord={t('mcp.areas')} language={i18n.language} />
 }
 
 export function ConnectReturnPage() {

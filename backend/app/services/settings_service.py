@@ -51,6 +51,9 @@ DEFAULTS: dict[str, Any] = {
     #: and the addresses of the other nex apps the operator typed in once (V1 1b), partner -> address.
     "nex_connections": None,
     "nex_addresses": None,
+    #: Since verbinden 0.2.0 (B16, V58): addresses another nex app passed on when it connected, kept as suggestions
+    #: for the operator (partner -> {"address", "from"}), never used before the operator takes one.
+    "nex_suggestions": None,
     #: Members may make API tokens and programs may ask under ``/api/v1/`` (NOTES-25 AC-5), the nexdeck card too.
     #: On from the start; the MCP switch stays its own.
     "api_enabled": True,
