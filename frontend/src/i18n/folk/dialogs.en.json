@@ -55,22 +55,18 @@
   },
   "print": {
     "title": "Print address labels",
-    "sheetZweckform": "Zweckform 3422 · 70 × 37 mm · 24 per sheet",
-    "sheetAvery": "Avery L7163 · 99.1 × 38.1 mm · 14 per sheet",
     "bookOption": "Address book {{name}}",
     "labelOption": "Label {{name}}",
     "for": "For",
     "sheet": "Sheet",
     "household": "One label per household",
-    "householdHint": "The same address becomes “Ruth and Herbert Hollis”.",
-    "and": "and",
+    "householdHint": "The same address becomes “Ruth and Herbert Hollis”, three or more of one family “The Hollis family”.",
     "labels_one": "{{count}} label",
     "labels_other": "{{count}} labels",
     "onSheets_one": "on {{count}} sheet",
     "onSheets_other": "on {{count}} sheets",
     "withoutAddress": "{{count}} without an address left out",
-    "pdf": "Download PDF",
-    "mock": "Mock-up: labels.pdf would download now."
+    "pdf": "Download PDF"
   },
   "move": {
     "title_one": "Move {{count}} contact",

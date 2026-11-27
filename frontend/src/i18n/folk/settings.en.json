@@ -78,7 +78,7 @@
     "mail": "By mail",
     "mailHint": "To your account's address, once a day",
     "mailMissing": "Your account has no mail address yet (Profile).",
-    "text": "If the birthday calendar is subscribed (My account › Connections › nextime), your calendar reminds you too. Then one of the two is enough. Notifications in the browser come in a later round."
+    "text": "If the birthday calendar is subscribed (My account › Connections › nextime), your calendar reminds you too. Then one of the two is enough."
   },
   "move": {
     "save": "Save",
@@ -99,8 +99,8 @@
     "subtitle": "For “From Google” the server needs a project of its own in Google Cloud. Without it, the way through a vCard file remains.",
     "clientId": "Client ID",
     "secret": "Client secret",
-    "redirect": "Redirect address for Google:",
+    "redirect": "Redirect address for Google",
     "save": "Save",
-    "saved": "Mock-up: saved."
+    "saved": "Saved."
   }
 }

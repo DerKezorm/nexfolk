@@ -13,10 +13,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { problemText } from '../lib/errors'
 import { useAuth } from '../state/auth'
-import { Button, Buttons, Card, CheckboxRow, CopyRow, Field, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
+import { Button, Buttons, Card, CheckboxRow, CopyRow, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
 import { KONTEN, type Buch, type KontoId } from './data'
 import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
+import { useBrowserWays } from './mitteilungen'
 import {
   standardSetzen, zurueckschreiben, buch, changed, meineBuecher, quellName, recht, S, schreibbareBuecher, useFolk, vorname, zaehle } from './store'
 import { sichern } from './quellen'
@@ -177,7 +178,7 @@ export { DevicesArea } from './geraete'
 
 // ---- Connections (cards before the keys) --------------------------------------------------------------------------------------
 
-type Erinnern = { day: boolean; week: boolean; round: boolean; anniversaries: boolean; hour: string; mail: boolean }
+type Erinnern = { day: boolean; week: boolean; round: boolean; anniversaries: boolean; hour: string; mail: boolean; push: boolean }
 type Abo = { on: boolean; age: boolean; url: string }
 const erinnernApi = {
   lesen: () => api<{ reminders: Erinnern; feed: Abo; mail: boolean }>('/api/folk/reminders'),
@@ -259,14 +260,16 @@ export function ConnectionCards() {
 // ---- Notifications (until the plan "Einstellungen": Reminders) ---------------------------------------------------------------
 
 /**
- * My account › Notifications (E1): first "Auf welchem Weg" of every app with the one way nexfolk has, the mail to the
- * account's address; then nexfolk's own card, the birthdays, with their way by mail and the calendar subscription.
+ * My account › Notifications (E1, E57): first "Auf welchem Weg" of every app with the ways nexfolk has, the mail to
+ * the account's address, this browser and the browsers with notifications (`mitteilungen.tsx`); then nexfolk's own
+ * card, the birthdays, with their ways (by mail, in the browser, or both) and the calendar subscription.
  */
 export function NotificationsArea() {
   const { me } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [stand, setStand] = useErinnern()
+  const wege = useBrowserWays()
   if (!stand || !me) return null
   const e = stand.reminders
   const setzen = (patch: Partial<Erinnern>) =>
@@ -277,12 +280,17 @@ export function NotificationsArea() {
   return (
     <>
       <NotifyWays
+        subtitle={t('folk.push.ways')}
         mail={{
           address: me.email || t('folk.settings.birthdays.noMail'),
           confirmed: Boolean(me.email) && me.email_confirmed !== false,
           onChange: () => navigate('/settings/profile'),
         }}
-      />
+        browser={wege?.browser}
+        browsers={wege?.browsers}
+      >
+        {wege?.notices}
+      </NotifyWays>
       <Card id="birthdays" icon="Bell" title={t('folk.settings.birthdays.title')} subtitle={t('folk.settings.birthdays.subtitle')}>
         {haken('day', t('folk.settings.birthdays.day'), t('folk.settings.birthdays.dayHint', { hour: e.hour }))}
         {haken('week', t('folk.settings.birthdays.week'), t('folk.settings.birthdays.weekHint'))}
@@ -290,6 +298,13 @@ export function NotificationsArea() {
         {haken('anniversaries', t('folk.settings.birthdays.anniversaries'))}
         <SelectField label={t('folk.settings.birthdays.hour')} value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(event) => void setzen({ hour: event.target.value })} />
         <CheckboxRow label={t('folk.settings.birthdays.mail')} hint={t(stand.mail ? 'folk.settings.birthdays.mailHint' : 'folk.settings.birthdays.mailMissing')} checked={e.mail} onChange={(an) => void setzen({ mail: an })} testId="reminder-mail" />
+        <CheckboxRow
+          label={t('folk.push.birthdays.browser')}
+          hint={wege?.count ? t('folk.push.birthdays.on', { count: wege.count }) : t('folk.push.birthdays.none')}
+          checked={e.push}
+          onChange={(an) => void setzen({ push: an })}
+          testId="reminder-push"
+        />
         <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.settings.birthdays.text')}</p>
       </Card>
     </>
@@ -330,18 +345,6 @@ export function MoveArea() {
   )
 }
 
-// ---- Google for every account (server) -------------------------------------------------------------------------------------------
+// ---- Google for every account (server): `google.tsx` ----
 
-export function GoogleArea() {
-  const { t } = useTranslation()
-  return (
-    <Card id="google" icon={Cloud} title={t('folk.settings.google.title')} subtitle={t('folk.settings.google.subtitle')}>
-      <Field label={t('folk.settings.google.clientId')} mono defaultValue="1234567890-abc.apps.googleusercontent.example" />
-      <Field label={t('folk.settings.google.secret')} type="password" defaultValue="geheim" />
-      <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.settings.google.redirect')} <span className="font-mono">https://folk.hollis.example/api/google/callback</span></p>
-      <div>
-        <Button kind="primary" icon="Check" onClick={() => notiz(t('folk.settings.google.saved'))}>{t('folk.settings.google.save')}</Button>
-      </div>
-    </Card>
-  )
-}
+export { GoogleArea } from './google'

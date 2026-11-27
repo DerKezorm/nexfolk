@@ -1,5 +1,5 @@
 """Birthdays and anniversaries: the days coming up, the calendar feed (for nextime or any calendar app), and the
-reminder by mail.
+reminder by mail and as a notification in the browser (Web Push, ``services/webpush.py``).
 
 The feed is a private address with a random token, like the shared calendars of iCloud: whoever has it reads the
 birthdays of the account's books, nothing else. It holds every day of last year, this year and next year as single
@@ -9,6 +9,7 @@ all-day events, so the title can carry the age ("Ruth Hollis (80)"); a calendar 
 from __future__ import annotations
 
 import html
+import json
 import logging
 import secrets
 from dataclasses import dataclass
@@ -18,9 +19,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Account
+from ..models import Account, utcnow
 from ..vendor import nexpost
-from . import folk, mailer
+from . import folk, mailer, webpush
 from .post_store import PostStore
 
 logger = logging.getLogger("nexfolk.birthdays")
@@ -32,7 +33,16 @@ DEFAULTS: dict[str, Any] = {
     "anniversaries": True,
     "hour": "08:00",
     "mail": False,
+    #: In every browser of the account that allowed notifications (on from the start: a browser signs up only when
+    #: its person turns notifications on under My account › Notifications).
+    "push": True,
 }
+#: Failed tries a day per browser before that day's notification is given up for it.
+PUSH_TRIES = 4
+#: Where a tap on the notification leads.
+PUSH_URL = "/geburtstage"
+#: The longest text of a notification (the browsers cut it anyway).
+PUSH_CHARS = 300
 ROUND = {18, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95, 100}
 
 
@@ -228,7 +238,31 @@ def reached(db: Session) -> list[Account]:
     return list(db.scalars(select(Account).where(Account.deleted_at.is_(None), Account.blocked_at.is_(None))))
 
 
+def _lines(words: dict[str, str], groups: list[tuple[str, list[Occasion]]]) -> list[tuple[str, list[str]]]:
+    """Per group its heading and one line per occasion ("Ruth Hollis (wird 80)"), the same in the mail and the
+    notification."""
+    out: list[tuple[str, list[str]]] = []
+    for key, items in groups:
+        lines: list[str] = []
+        for o in items:
+            turns = f" ({words['turns'].format(years=o.years)})" if o.years is not None else ""
+            what = "" if o.kind == "Geburtstag" else f", {o.kind}"
+            lines.append(f"{o.name}{what}{turns}")
+        out.append((words[key], lines))
+    return out
+
+
+def _names(groups: list[tuple[str, list[Occasion]]]) -> str:
+    return ", ".join(dict.fromkeys(o.name for _, items in groups for o in items))
+
+
 def send_due(db: Session, now: datetime) -> int:
+    """The reminders whose hour has come: by mail (``send_mails``) and in the browser (``send_pushes``), each once a
+    day. Returns how many mails and browser notifications went out."""
+    return send_mails(db, now) + send_pushes(db, now)
+
+
+def send_mails(db: Session, now: datetime) -> int:
     """Every account whose hour has come and that wants mail gets one mail with what is due today. Once a day. Only to
     an address that counts (``email_confirmed``, the shared account module): an address waiting for its confirmation
     link gets nothing. The mail is a letter of the shared post module (its frame with nexfolk's logo, in the account's
@@ -255,21 +289,16 @@ def send_due(db: Session, now: datetime) -> int:
         if groups:
             body: list[str] = []
             blocks: list[str] = []
-            for key, items in groups:
-                body.append(words[key])
-                lines: list[str] = []
-                for o in items:
-                    turns = f" ({words['turns'].format(years=o.years)})" if o.years is not None else ""
-                    what = "" if o.kind == "Geburtstag" else f", {o.kind}"
-                    lines.append(f"{o.name}{what}{turns}")
-                    body.append(f"  {lines[-1]}")
+            for heading, lines in _lines(words, groups):
+                body.append(heading)
+                body += [f"  {line}" for line in lines]
                 body.append("")
                 blocks.append(
-                    f'<p style="margin:0 0 14px 0"><strong>{html.escape(words[key])}</strong><br>'
+                    f'<p style="margin:0 0 14px 0"><strong>{html.escape(heading)}</strong><br>'
                     + "<br>".join(html.escape(line) for line in lines) + "</p>"
                 )
             body.append(words["footer"])
-            names = ", ".join(dict.fromkeys(o.name for _, items in groups for o in items))
+            names = _names(groups)
             try:
                 letter = nexpost.app_letters.write(
                     account.email, kind="birthdays", language=language,
@@ -290,6 +319,94 @@ def send_due(db: Session, now: datetime) -> int:
     return sent
 
 
+def push_message(words: dict[str, str], groups: list[tuple[str, list[Occasion]]], day: date) -> dict[str, str]:
+    """The notification: the mail's subject as its title, one short line per group ("Heute: Ruth Hollis (wird 80)"),
+    a tap opens the birthdays."""
+    text = "\n".join(f"{heading}: {', '.join(lines)}" for heading, lines in _lines(words, groups))
+    if len(text) > PUSH_CHARS:
+        text = text[: PUSH_CHARS - 1].rstrip() + "…"
+    return {
+        "title": words["subject"].format(names=_names(groups))[:120],
+        "body": text,
+        "url": PUSH_URL,
+        "tag": f"birthdays-{day.isoformat()}",
+    }
+
+
+def pushed_day(account: Account) -> str:
+    """The day (``YYYY-MM-DD``) whose reminder went to the account's browsers; a browser signing up later that day
+    waits for the next."""
+    return str(_prefs(account).get("reminders_pushed") or "")
+
+
+def _mark_pushed(db: Session, account: Account, stamp: str) -> None:
+    row = db.get(Account, account.id)
+    if row is not None and _prefs(row).get("reminders_pushed") != stamp:
+        prefs = dict(_prefs(row))
+        prefs["reminders_pushed"] = stamp
+        row.preferences = prefs
+        db.commit()
+
+
+def send_pushes(db: Session, now: datetime) -> int:
+    """Every account whose hour has come and that wants it in the browser gets one notification per browser with
+    what is due today, the same as the mail, short. Once a day: per browser (``pushed_day``), and a browser that signs
+    up later that day (again after a new sign-in, or a new one) starts with the account's day (``pushed_day()``). A
+    browser its push service calls gone is removed; one out of reach is tried again at the next round,
+    ``PUSH_TRIES`` times a day. Nothing goes to a blocked or deleted account (``reached``).
+    The log names the account and the outcome, never a name or a day."""
+    day = now.date()
+    stamp = day.isoformat()
+    sent = 0
+    for account in reached(db):
+        prefs = reminders_of(account)
+        if not prefs["push"] or now.strftime("%H:%M") < str(prefs["hour"]):
+            continue
+        rows = [row for row in webpush.subscriptions(db, account.id) if row.pushed_day != stamp]
+        if not rows:
+            continue
+        groups = due(db, account, day)
+        if not groups:
+            for row in rows:
+                row.pushed_day = stamp
+            db.commit()
+            _mark_pushed(db, account, stamp)
+            continue
+        words = WORDS.get(mailer.language_for(db, account), WORDS["en"])
+        payload = json.dumps(push_message(words, groups, day), ensure_ascii=False).encode("utf-8")
+        reached_now = 0
+        for row in rows:
+            try:
+                webpush.deliver(db, row, payload, topic=f"birthdays-{stamp}")
+            except webpush.Gone:
+                db.delete(row)
+                logger.info("A browser's push subscription is gone; removing it account_id=%s", account.id)
+            except webpush.Failed as exc:
+                row.fails = row.fails + 1 if row.failed_day == stamp else 1
+                row.failed_day = stamp
+                if row.fails >= PUSH_TRIES:
+                    row.pushed_day = stamp
+                    logger.warning(
+                        "Birthday notification given up for today account_id=%s tries=%s reason=%s",
+                        account.id, row.fails, exc.code,
+                    )
+                else:
+                    logger.warning(
+                        "Birthday notification not delivered, tried again later account_id=%s try=%s reason=%s",
+                        account.id, row.fails, exc.code,
+                    )
+            else:
+                row.pushed_day = stamp
+                row.last_ok_at = utcnow()
+                reached_now += 1
+            db.commit()
+        _mark_pushed(db, account, stamp)
+        if reached_now:
+            logger.info("Birthday notification sent account_id=%s browsers=%s", account.id, reached_now)
+        sent += reached_now
+    return sent
+
+
 def install() -> None:
     from . import cleanup
 
@@ -297,8 +414,12 @@ def install() -> None:
         from ..db import SessionLocal
 
         with SessionLocal() as db:
-            count = send_due(db, datetime.now().astimezone())
-        if count:
-            logger.info("Birthday mails sent count=%s", count)
+            now = datetime.now().astimezone()
+            mails = send_mails(db, now)
+            pushes = send_pushes(db, now)
+        if mails:
+            logger.info("Birthday mails sent count=%s", mails)
+        if pushes:
+            logger.info("Birthday notifications sent count=%s", pushes)
 
     cleanup.register("birthday-mails", job, every=900)

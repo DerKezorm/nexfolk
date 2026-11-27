@@ -1,0 +1,9 @@
+{
+  "sheetOption": "{{name}} · {{width}} × {{height}} mm · {{number}} je Blatt",
+  "selection_one": "{{count}} ausgewählter Kontakt",
+  "selection_other": "{{count}} ausgewählte Kontakte",
+  "fileName": "Adressetiketten {{name}}",
+  "fileNameAll": "Adressetiketten",
+  "loading": "Etiketten werden vorbereitet …",
+  "selectionButton": "Adressetiketten"
+}

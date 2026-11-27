@@ -478,8 +478,10 @@ class Adapter(StandardAdapter):
         return dict(answer.json())
 
     def push_ready(self, account_id: Any) -> bool | None:
-        """nexfolk has no pushes; what reaches an account by itself is the birthday mail and the sync of its books read
-        along. True when both would take the account now (it has a book read along, made here once)."""
+        """What reaches an account by itself is the birthday reminder (mail and browser notifications, both over
+        ``birthdays.reached``) and the sync of its books read along. True when both would take the account now (it
+        has a book read along, made here once). Browser sign-ups hang on sessions and go with them (E43,
+        ``tests/test_push.py``)."""
         from app.db import SessionLocal
         from app.models import Account
         from app.models_folk import AddressBook, SourceLink

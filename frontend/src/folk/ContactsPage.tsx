@@ -16,7 +16,7 @@ import { useTitle } from '../lib/title'
 import { ContactEditor } from './ContactEditor'
 import { ContactView } from './ContactView'
 import type { Kontakt } from './data'
-import { bestaetigen, buchHinzu, etikettWahl, verschiebenDialog } from './dialogs'
+import { bestaetigen, buchHinzu, etikettenDruck, etikettWahl, verschiebenDialog } from './dialogs'
 import { notiz } from './host'
 import {
   buch, datumLesen, einsortiert, etikett, filterPfad, filterVon, kontakt, kontakteSichtbar, loeschen, meineBuecher, naechster,
@@ -117,6 +117,7 @@ export function ContactsPage() {
             </label>
             <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length || S.probe.offline} onClick={() => verschiebenDialog(auswahl, () => setAuswahl(null))}>{t('folk.list.select.move')}</button>
             <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length} onClick={() => etikettWahl(auswahl)}>{t('folk.list.select.labels')}</button>
+            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length || S.probe.offline} onClick={() => etikettenDruck({ art: 'auswahl', ids: auswahl })}>{t('folk.print.selectionButton')}</button>
             <button
               type="button"
               className="nn-btn nn-btn-ghost h-8 px-3 text-[13px] text-bad-500"

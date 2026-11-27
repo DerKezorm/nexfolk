@@ -55,22 +55,18 @@
   },
   "print": {
     "title": "Adressetiketten drucken",
-    "sheetZweckform": "Zweckform 3422 · 70 × 37 mm · 24 je Blatt",
-    "sheetAvery": "Avery L7163 · 99,1 × 38,1 mm · 14 je Blatt",
     "bookOption": "Adressbuch {{name}}",
     "labelOption": "Etikett {{name}}",
     "for": "Für",
     "sheet": "Bogen",
     "household": "Je Haushalt ein Etikett",
-    "householdHint": "Gleiche Anschrift wird zu „Ruth und Herbert Hollis“.",
-    "and": "und",
+    "householdHint": "Gleiche Anschrift wird zu „Ruth und Herbert Hollis“, ab drei aus einer Familie zu „Familie Hollis“.",
     "labels_one": "{{count}} Etikett",
     "labels_other": "{{count}} Etiketten",
     "onSheets_one": "auf {{count}} Blatt",
     "onSheets_other": "auf {{count}} Blatt",
     "withoutAddress": "{{count}} ohne Adresse ausgelassen",
-    "pdf": "PDF laden",
-    "mock": "Attrappe: Etiketten.pdf würde jetzt geladen."
+    "pdf": "PDF laden"
   },
   "move": {
     "title_one": "{{count}} Kontakt verschieben",

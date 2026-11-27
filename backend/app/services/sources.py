@@ -1,4 +1,4 @@
-"""Contacts from elsewhere: a vCard file, or a move from iCloud or another CardDAV server.
+"""Contacts from elsewhere: a vCard file, or a move from iCloud, Google or another CardDAV server.
 
 Moving copies the cards once into an address book of nexfolk; from then on nexfolk is their source (the phone gets
 them from nexfolk, iCloud's contacts can be switched off). Groups of the source (Apple's lists, vCard 4 groups) become
@@ -6,7 +6,8 @@ labels of the account that moves, members included; the group cards themselves a
 
 What nexmail learnt with CardDAV servers is kept here: Basic or Digest (some servers offer only Digest), the root and
 ``/.well-known/carddav`` both tried, the principal and the home asked in one request (Google answers only the second),
-addresses resolved against the one they came from, only collections that are address books.
+addresses resolved against the one they came from, only collections that are address books. Google asks with a token
+instead of name and password (``Authorization: Bearer``, ``services/google``), renewed once when Google answers 401.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import html
 import logging
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -202,12 +204,50 @@ def stamp(when: str) -> str:
 # ---- A CardDAV server ----
 
 
-def _client(user: str, password: str) -> httpx.Client:
+class _Bearer(httpx.Auth):
+    """``Authorization: Bearer`` with a token of Google's (``services/google``): ``token(False)`` gives the one in hand,
+    ``token(True)`` a new one. An answer 401 asks once more with a new token (an access token lives an hour)."""
+
+    def __init__(self, token: Callable[[bool], str]) -> None:
+        self.token = token
+
+    def auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response]:
+        request.headers["Authorization"] = "Bearer " + self.token(False)
+        response = yield request
+        if response.status_code == 401:
+            request.headers["Authorization"] = "Bearer " + self.token(True)
+            yield request
+
+
+def _client(
+    user: str,
+    password: str,
+    bearer: Callable[[bool], str] | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> httpx.Client:
+    """A connection to a CardDAV server: Basic (or Digest, see ``_request``) with name and password, or with
+    ``bearer`` a token instead (Google). ``transport`` is the tests' fake server."""
+    auth: httpx.Auth = _Bearer(bearer) if bearer is not None else httpx.BasicAuth(user, password)
     client = httpx.Client(
-        auth=httpx.BasicAuth(user, password), timeout=TIMEOUT, follow_redirects=True, headers={"User-Agent": "nexfolk"}
+        auth=auth,
+        timeout=TIMEOUT,
+        follow_redirects=True,
+        headers={"User-Agent": "nexfolk"},
+        transport=transport,
     )
     client.nexfolk_login = (user, password)  # type: ignore[attr-defined]
+    client.nexfolk_google = bearer is not None  # type: ignore[attr-defined]
     return client
+
+
+def client_for(db: Session, account_id: int, kind: str, user: str, password: str) -> httpx.Client:
+    """The connection to a source of the account: Google with the token of the Google account ``user`` the account
+    connected, iCloud and other servers with name and password."""
+    if kind == "google":
+        from . import google
+
+        return google.client(db, account_id, user)
+    return _client(user, password)
 
 
 def _request(client: httpx.Client, method: str, url: str, body: str, depth: str) -> ET.Element:
@@ -222,12 +262,19 @@ def _request(client: httpx.Client, method: str, url: str, body: str, depth: str)
         raise SourceError("source_unreachable", "The server could not be reached.") from exc
     if answer.status_code == 401:
         raise SourceError("source_refused", "The server refused the name or the password.", 422)
+    if answer.status_code == 403 and getattr(client, "nexfolk_google", False) and _api_off(answer.text):
+        # Google's "API not enabled": the CardDAV API is its own switch in the Google project, beside every other.
+        raise SourceError("google_api_off", "The CardDAV API is not switched on in the Google project.", 422)
     if answer.status_code not in (200, 207):
         raise SourceError("source_not_carddav", "No address books were found at this address.", 422)
     try:
         return ET.fromstring(answer.content)
     except ET.ParseError as exc:
         raise SourceError("source_not_carddav", "No address books were found at this address.", 422) from exc
+
+
+def _api_off(text: str) -> bool:
+    return any(mark in text for mark in ("SERVICE_DISABLED", "accessNotConfigured", "has not been used", "is disabled"))
 
 
 def _text(node: ET.Element | None) -> str:

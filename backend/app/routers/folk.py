@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..deps import Account, DbSession
 from ..errors import error
 from ..models import Account as AccountRow
-from ..services import avatars, birthdays, folk, settings_service
+from ..services import avatars, birthdays, folk, settings_service, webpush
 
 router = APIRouter(prefix="/api", tags=["contacts"])
 
@@ -361,6 +361,8 @@ class RemindersIn(Strict):
     anniversaries: bool = True
     hour: Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")] = "08:00"
     mail: bool = False
+    #: In the browsers that allowed notifications (Web Push); without the field: on.
+    push: bool = True
 
 
 class FeedIn(Strict):
@@ -382,6 +384,8 @@ def reminders(request: Request, account: Account, db: DbSession) -> dict[str, An
         "reminders": birthdays.reminders_of(account),
         "feed": _feed_out(request, db, account),
         "mail": bool(account.email),
+        # How many browsers of the account allowed notifications (the hint at "In the browser").
+        "browsers": len(webpush.subscriptions(db, account.id)),
     }
 
 

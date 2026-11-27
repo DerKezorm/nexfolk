@@ -62,6 +62,11 @@ DEFAULTS: dict[str, Any] = {
     #: The address people use to reach nexfolk: invitation and share links, the OIDC redirect. Empty means
     #: ``NEXFOLK_PUBLIC_URL``, and without that the request's own.
     "public_url": "",
+    #: The operator's project in the Google Cloud for "Aus Google" (services/google): the client ID, the client secret
+    #: sealed with the server's key (never sent back to a page), and the address given to Google when it was saved.
+    "google_client_id": "",
+    "google_client_secret_enc": "",
+    "google_redirect": "",
     #: Members may sign in with a password. The operator always may: the emergency exit when OIDC fails.
     "password_login": True,
     #: Every account that signs in with a password needs a second factor; until it has one, it reaches only its

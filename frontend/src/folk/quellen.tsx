@@ -1,16 +1,18 @@
 /**
- * Contacts from elsewhere: a vCard file into a book, a move from iCloud or another CardDAV server. Reading along
- * (the source stays the source) and Google come in a later round; the dialogs say so instead of pretending.
+ * Contacts from elsewhere: a vCard file into a book, a move from iCloud, Google or another CardDAV server, or reading
+ * along (the source stays the source). Google signs in on Google's page and comes back with `?google=` in the address
+ * (`GoogleRueckkehr`); its first step is in `google.tsx`.
  */
 import { FileUp } from 'lucide-react'
 import i18n from 'i18next'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api } from '../api/client'
 import { problemText } from '../lib/errors'
 import { Badge, Button, CheckboxRow, Field, Notice, Segment, SelectField } from '../vendor/nexui'
 import { Fehler, Fenster, Leise } from './fenster'
+import { GoogleAnmelden, googleApi, googleRueckkehr, ohneGoogle, type GoogleKonto, type Rueckkehr } from './google'
 import { notiz, oeffnen } from './host'
 import { laden, schreibbareBuecher, useFolk } from './store'
 
@@ -88,39 +90,25 @@ export const vcardDialog = () => oeffnen((zu) => <VcardLaden zu={zu} />)
 
 // ---- iCloud or another CardDAV server ----
 
-function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu: () => void }) {
+/** Back from Google: the Google account's books, ready to choose; or why that did not work, in the same window. */
+type GoogleStart = { konto?: GoogleKonto; buecher?: Fernbuch[]; fehler?: string }
+
+function QuelleVerbinden({ art, start, zu }: { art: 'icloud' | 'google' | 'carddav'; start?: GoogleStart; zu: () => void }) {
   const { t } = useTranslation()
   const quelle = t(`folk.sources.sourceName.${art}`)
-  const [konto, setKonto] = useState('')
+  const [konto, setKonto] = useState(start?.konto?.email ?? '')
+  const [login, setLogin] = useState<number | null>(start?.konto?.id ?? null)
   const [pw, setPw] = useState('')
   const [url, setUrl] = useState('')
-  const [fehler, setFehler] = useState('')
+  const [fehler, setFehler] = useState(start?.fehler ?? '')
   const [laeuft, setLaeuft] = useState(false)
-  const [gefunden, setGefunden] = useState<Fernbuch[] | null>(null)
-  const [wahl, setWahl] = useState<string[]>([])
+  const [gefunden, setGefunden] = useState<Fernbuch[] | null>(start?.buecher ?? null)
+  const [wahl, setWahl] = useState<string[]>((start?.buecher ?? []).map((b) => b.url))
   const [fertig, setFertig] = useState<Ergebnis[] | null>(null)
   const [modus, setModus] = useState<'umziehen' | 'mitlesen'>('umziehen')
   const [schreiben, setSchreiben] = useState(true)
   const [mitgelesen, setMitgelesen] = useState<string[] | null>(null)
   const zugang = { kind: art, url: url.trim(), user: konto.trim(), password: pw }
-
-  if (art === 'google')
-    return (
-      <Fenster
-        titel={t('folk.sources.google.title')}
-        zu={zu}
-        breit
-        knoepfe={
-          <>
-            <Button kind="secondary" icon="X" onClick={zu}>{t('common.close')}</Button>
-            <Button kind="primary" icon={FileUp} onClick={() => { zu(); vcardDialog() }}>{t('folk.sources.vcard.title')}</Button>
-          </>
-        }
-      >
-        <p className="m-0">{t('folk.sources.google.later')}</p>
-        <p className="m-0">{t('folk.sources.google.meanwhile')}</p>
-      </Fenster>
-    )
 
   const mitFehler = async (schritt: () => Promise<void>) => {
     setLaeuft(true)
@@ -133,6 +121,24 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
       setLaeuft(false)
     }
   }
+
+  if (art === 'google' && !gefunden)
+    return (
+      <Fenster titel={t('folk.sources.google.title')} zu={zu} breit testId="google-connect" knoepfe={<Button kind="secondary" icon="X" onClick={zu}>{t('common.close')}</Button>}>
+        <GoogleAnmelden
+          laeuft={laeuft}
+          vcard={() => { zu(); vcardDialog() }}
+          waehlen={(k) => void mitFehler(async () => {
+            const antwort = await googleApi.buecher(k.id)
+            setKonto(k.email)
+            setLogin(k.id)
+            setGefunden(antwort.books)
+            setWahl(antwort.books.map((b) => b.url))
+          })}
+        />
+        <Fehler text={fehler} />
+      </Fenster>
+    )
 
   if (mitgelesen)
     return (
@@ -170,13 +176,14 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
               disabled={!wahl.length}
               testId="source-go"
               onClick={() => void mitFehler(async () => {
+                const google = art === 'google' && login !== null
                 if (modus === 'mitlesen') {
-                  const antwort = await quellenApi.mitlesen({ ...zugang, books: wahl, write: schreiben })
+                  const antwort = google ? await googleApi.mitlesen(login, wahl, schreiben) : await quellenApi.mitlesen({ ...zugang, books: wahl, write: schreiben })
                   await laden()
                   setMitgelesen(antwort.books.map((b) => b.name))
                   return
                 }
-                const antwort = await quellenApi.umziehen({ ...zugang, books: wahl })
+                const antwort = google ? await googleApi.umziehen(login, wahl) : await quellenApi.umziehen({ ...zugang, books: wahl })
                 await laden()
                 setFertig(antwort.books)
               })}
@@ -193,10 +200,10 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
           options={[{ value: 'umziehen', label: t('folk.sources.mode.move'), icon: 'ArrowRightLeft' }, { value: 'mitlesen', label: t('folk.sources.mode.readAlong'), icon: 'Link' }]}
           hints={[
             <>
-              <strong>{t('folk.sources.mode.move')}</strong> <Badge tone="accent">{t('folk.sources.mode.recommended')}</Badge> {t('folk.sources.mode.moveHint')}
+              <strong>{t('folk.sources.mode.move')}</strong> <Badge tone="accent">{t('folk.sources.mode.recommended')}</Badge> {t(art === 'google' ? 'folk.google.mode.moveHint' : 'folk.sources.mode.moveHint')}
             </>,
             <>
-              <strong>{t('folk.sources.mode.readAlong')}</strong>: {t('folk.sources.mode.readAlongHint', { source: quelle })}
+              <strong>{t('folk.sources.mode.readAlong')}</strong>: {art === 'google' ? t('folk.google.mode.readAlongHint') : t('folk.sources.mode.readAlongHint', { source: quelle })}
             </>,
           ]}
           testId="source-mode"
@@ -265,7 +272,36 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
     </Fenster>
   )
 }
-export const quelleDialog = (art: 'icloud' | 'google' | 'carddav') => oeffnen((zu) => <QuelleVerbinden art={art} zu={zu} />)
+export const quelleDialog = (art: 'icloud' | 'google' | 'carddav', start?: GoogleStart) => oeffnen((zu) => <QuelleVerbinden art={art} start={start} zu={zu} />)
+
+// ---- Back from Google ----
+
+/** After "Mit Google anmelden": the window "Aus Google" again, with the books of the Google account just connected;
+ * a refusal at Google as a short notice. */
+export async function nachGoogle(r: Rueckkehr): Promise<void> {
+  if (!r) return
+  if ('problem' in r) return notiz(i18n.t(`folk.google.back.${r.problem}`))
+  let konto: GoogleKonto | undefined
+  try {
+    konto = (await googleApi.stand()).logins.find((k) => k.id === r.login)
+    if (!konto) return
+    const { books } = await googleApi.buecher(konto.id)
+    quelleDialog('google', { konto, buecher: books })
+  } catch (err) {
+    quelleDialog('google', { fehler: problemText(err) })
+  }
+}
+
+/** Part of every page: the address `?google=` is read once and taken out of the address. */
+export function GoogleRueckkehr() {
+  useEffect(() => {
+    const r = googleRueckkehr(window.location.search)
+    if (!r) return
+    window.history.replaceState(window.history.state, '', ohneGoogle(window.location))
+    void nachGoogle(r)
+  }, [])
+  return null
+}
 
 // ---- Saving ----
 

@@ -1,4 +1,7 @@
-"""Reading along: a book that keeps in step with its source (iCloud or a CardDAV server), every 15 minutes.
+"""Reading along: a book that keeps in step with its source (iCloud, Google or a CardDAV server), every 15 minutes.
+
+Google has no password: its links keep none (``password_enc`` empty) and take the token of the Google account the
+owner connected (``services/google``), found by its address; disconnected, the book stands still until it is back.
 
 The source stays the source. With "zurückschreiben" on, what is changed, added or deleted in nexfolk goes back there
 at the next sync; off, the book is read only in nexfolk. When both sides changed the same card, the source wins:
@@ -48,7 +51,11 @@ def connect(
     name = "iCloud" if kind == "icloud" and remote.name.lower() in ("card", "contacts", "") else remote.name
     book = folk.create_book(db, account, name, "#4a6491")
     book.source_kind, book.source_write = kind, write
-    book.origin = sources.stamp("Aus iCloud mitgelesen" if kind == "icloud" else "Von einem CardDAV-Server mitgelesen")
+    book.origin = sources.stamp(
+        {"icloud": "Aus iCloud mitgelesen", "google": "Aus Google mitgelesen"}.get(
+            kind, "Von einem CardDAV-Server mitgelesen"
+        )
+    )
     link = SourceLink(book_id=book.id, account_id=account.id, kind=kind, url=remote.url, user=user, password_enc="")
     db.add(link)
     db.flush()
@@ -144,7 +151,7 @@ def sync(db: Session, link: SourceLink) -> dict[str, int]:
     counts = {"pushed": 0, "pulled": 0, "gone": 0}
     try:
         password = decrypt_secret(link.password_enc, f"source:{link.id}")
-        with sources._client(link.user, password) as client:
+        with sources.client_for(db, link.account_id, link.kind, link.user, password) as client:
             local = list(db.scalars(select(Contact).where(Contact.book_id == book.id)))
             pending = list(db.scalars(select(RemoteDelete).where(RemoteDelete.book_id == book.id)))
             dirty = [c for c in local if c.remote_dirty]

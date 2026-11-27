@@ -1,7 +1,8 @@
 """After a move: fetch what is new at the source ("Neue holen"), or send the contacts back there ("Zurück nach iCloud").
 
 A moved book remembers where it came from (``MoveOrigin``: kind, address, the account's name, the book there), never
-the password; both ways ask for it again and forget it afterwards.
+the password; both ways ask for it again and forget it afterwards. A book moved from Google has no password: both ways
+take the token of the Google account the owner connected (``services/google``), found by its address.
 
 Fetching what is new never overwrites what nexfolk has: a card unknown to nexfolk is offered as new (into a book of
 the owner's choice, or "nicht holen", which is remembered); a card nexfolk knows (by its UID, in any book of the
@@ -67,8 +68,8 @@ class News:
     supplement: list[tuple[Remote, Contact, list[str]]] = field(default_factory=list)
 
 
-def _remote_cards(origin: MoveOrigin, user: str, password: str) -> list[Remote]:
-    with sources._client(user, password) as client:
+def _remote_cards(db: Session, account: Account, origin: MoveOrigin, user: str, password: str) -> list[Remote]:
+    with sources.client_for(db, account.id, origin.kind, user, password) as client:
         found = {book.url: book for book in sources._find(client, origin.url)}
         if origin.href not in found:
             raise sources.SourceError("source_book_missing", "This address book is not there any more.", 422)
@@ -134,7 +135,7 @@ def news(db: Session, account: Account, book_id: str, user: str, password: str) 
     known = _known(db, account)
     skipped = set(origin.skipped or [])
     out = News()
-    for remote in _remote_cards(origin, user or origin.user, password):
+    for remote in _remote_cards(db, account, origin, user or origin.user, password):
         contact = known.get(remote.uid)
         if contact is None:
             if remote.uid not in skipped:
@@ -265,7 +266,7 @@ def back(
     if not books:
         raise error("books_missing", "Choose at least one address book.", 422)
     out = Back()
-    with sources._client(user, password) as client:
+    with sources.client_for(db, account.id, kind, user, password) as client:
         found = {book.url: book for book in sources._find(client, url)}
         if href not in found:
             raise sources.SourceError("source_book_missing", "This address book is not there any more.", 422)

@@ -1,0 +1,9 @@
+{
+  "sheetOption": "{{name}} · {{width}} × {{height}} mm · {{number}} per sheet",
+  "selection_one": "{{count}} selected contact",
+  "selection_other": "{{count}} selected contacts",
+  "fileName": "Address labels {{name}}",
+  "fileNameAll": "Address labels",
+  "loading": "Preparing the labels …",
+  "selectionButton": "Address labels"
+}

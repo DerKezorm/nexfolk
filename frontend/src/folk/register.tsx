@@ -15,8 +15,9 @@ import { ContactsPage } from './ContactsPage'
 import type { Buch, Etikett } from './data'
 import { bestaetigen, buchDialog, buchHinzu, etikettDialog, etikettenDruck, teilenDialog } from './dialogs'
 import { Host, notiz, oeffnen } from './host'
+import { PushShell } from './mitteilungen'
 import { BirthdaysPage, DuplicatesPage, SearchPage, SetupPage, TrashPage } from './pages'
-import { sichern as vcardSichern } from './quellen'
+import { GoogleRueckkehr, sichern as vcardSichern } from './quellen'
 import { ConnectionCards } from './settings'
 import {
   abgleichen, buchLoeschen, doppelteSichtbar, laden, vergessen, etikettLoeschen, freigabeWeg, eigeneBuecher, etiketten, filterPfad, kontakteSichtbar, mitgeleseneBuecher, naechster, datumLesen,
@@ -342,7 +343,14 @@ function Laden() {
   return null
 }
 
-SHELL_PARTS.push({ key: 'folk-host', render: () => <Host /> }, { key: 'folk-laden', render: () => <Laden /> })
+SHELL_PARTS.push(
+  { key: 'folk-host', render: () => <Host /> },
+  { key: 'folk-laden', render: () => <Laden /> },
+  // Notifications in the browser: signed up again after a new sign-in, a tapped one opens its page here.
+  { key: 'folk-push', render: () => <PushShell /> },
+  // Back from "Mit Google anmelden": the window "Aus Google" opens again with the Google account's books.
+  { key: 'folk-google', render: () => <GoogleRueckkehr /> },
+)
 CONNECTION_SECTIONS.unshift({ key: 'folk-apps', render: () => <ConnectionCards /> })
 
 // Ctrl/⌘ K opens the search, as in nexfolk.

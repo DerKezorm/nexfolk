@@ -21,6 +21,7 @@ from . import (  # noqa: F401  (the contact, MCP, connection tables)
     __version__,
     models_folk,
     models_mcp,
+    models_push,
     models_verbinden,
     private,
 )
@@ -38,6 +39,7 @@ from .routers import (
     health,
     invites,
     mcp,
+    notify,
     oidc,
     server_mail,
     server_signin,
@@ -46,8 +48,10 @@ from .routers import (
     verbinden,
 )
 from .routers import accounts as accounts_router
+from .routers import address_labels as address_labels_router
 from .routers import avatars as avatars_router
 from .routers import backups as backups_router
+from .routers import google as google_router
 from .routers import locales as locales_router
 from .routers import logs as logs_router
 from .routers import passkeys as passkeys_router
@@ -72,7 +76,7 @@ ROUTERS = [
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.
-FEATURE_ROUTERS: list = [folk, devices, sources, dav]
+FEATURE_ROUTERS: list = [folk, devices, sources, dav, notify, address_labels_router, google_router]
 
 
 def _read_log_mode() -> tuple[str, datetime | None]:

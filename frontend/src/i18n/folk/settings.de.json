@@ -78,7 +78,7 @@
     "mail": "Per Mail",
     "mailHint": "An die Adresse deines Kontos, einmal am Tag",
     "mailMissing": "Dein Konto hat noch keine Mailadresse (Profil).",
-    "text": "Ist der Geburtstagskalender abonniert (Mein Konto › Verbindungen › nextime), erinnert auch dein Kalender. Dann reicht eines von beiden. Mitteilungen im Browser kommen in einer späteren Runde."
+    "text": "Ist der Geburtstagskalender abonniert (Mein Konto › Verbindungen › nextime), erinnert auch dein Kalender. Dann reicht eines von beiden."
   },
   "move": {
     "save": "Sichern",
@@ -99,8 +99,8 @@
     "subtitle": "Für „Aus Google“ braucht der Server ein eigenes Projekt in der Google Cloud. Ohne das bleibt der Weg über eine vCard-Datei.",
     "clientId": "Client-ID",
     "secret": "Client-Geheimnis",
-    "redirect": "Weiterleitungsadresse für Google:",
+    "redirect": "Weiterleitungsadresse für Google",
     "save": "Sichern",
-    "saved": "Attrappe: gesichert."
+    "saved": "Gesichert."
   }
 }

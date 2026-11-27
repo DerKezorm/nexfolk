@@ -13,10 +13,11 @@ import { Badge, Button, CheckboxRow, Field, Notice, Row, Rows, SelectField } fro
 import { Dialog } from '../components/Dialog'
 import { KONTEN, type Buch, type Etikett, type KontoId, type Recht } from './data'
 import { Fehler, Fenster, Leise } from './fenster'
+import { neuAnmelden, NeuVerbinden } from './google'
 import { notiz, oeffnen } from './host'
 import {
-  anzeigeName, buch, buchAendern, buchAnlegen, eigeneBuecher, laden, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, hatPerson, kontakt, kontakteSichtbar, meineBuecher,
-  passt, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle, type Filter,
+  anzeigeName, buch, buchAendern, buchAnlegen, eigeneBuecher, laden, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, kontakt,
+  S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle,
 } from './store'
 import { BuchMark } from './ui'
 
@@ -235,72 +236,8 @@ function EtikettForm({ e, zu }: { e?: Etikett; zu: () => void }) {
 }
 export const etikettDialog = (e?: Etikett) => oeffnen((zu) => <EtikettForm e={e} zu={zu} />)
 
-const BOEGEN = [
-  { id: '3422', name: 'folk.dialogs.print.sheetZweckform', je: 24, sp: 3 },
-  { id: 'L7163', name: 'folk.dialogs.print.sheetAvery', je: 14, sp: 2 },
-]
-function Druck({ start, zu }: { start: Filter; zu: () => void }) {
-  const { t } = useTranslation()
-  const quellen: { wert: string; name: string; f: Filter }[] = [
-    ...meineBuecher().map((b) => ({ wert: 'b:' + b.id, name: t('folk.dialogs.print.bookOption', { name: b.name }), f: { art: 'buch', id: b.id } as Filter })),
-    ...etiketten().map((e) => ({ wert: 'e:' + e.id, name: t('folk.dialogs.print.labelOption', { name: e.name }), f: { art: 'etikett', id: e.id } as Filter })),
-  ]
-  const startWert = start.art === 'buch' ? 'b:' + start.id : start.art === 'etikett' ? 'e:' + start.id : quellen[0]?.wert
-  const [wert, setWert] = useState(startWert)
-  const [bogen, setBogen] = useState(BOEGEN[0].id)
-  const [haushalt, setHaushalt] = useState(true)
-  const f = quellen.find((q) => q.wert === wert)?.f ?? start
-  const ks = kontakteSichtbar().filter((k) => passt(k, f))
-  const mit = ks.filter((k) => k.adr.length)
-  let eintraege = mit.map((k) => ({ ks: [k], a: k.adr.find((x) => x.art === 'privat') ?? k.adr[0] }))
-  if (haushalt) {
-    const m = new Map<string, (typeof eintraege)[number]>()
-    for (const e of eintraege) {
-      const s = (e.a.str + e.a.plz).toLowerCase()
-      const da = m.get(s)
-      if (da) da.ks.push(...e.ks)
-      else m.set(s, e)
-    }
-    eintraege = [...m.values()]
-  }
-  const name = (e: (typeof eintraege)[number]) => {
-    if (e.ks.length === 1) return hatPerson(e.ks[0]) ? anzeigeName(e.ks[0], true) : e.ks[0].firma
-    const nach = [...new Set(e.ks.map((k) => k.nach))]
-    const und = ` ${t('folk.dialogs.print.and')} `
-    return nach.length === 1 ? `${e.ks.map((k) => k.vor).join(und)} ${nach[0]}` : e.ks.map((k) => anzeigeName(k)).join(und)
-  }
-  const bg = BOEGEN.find((b) => b.id === bogen)!
-  return (
-    <Dialog title={t('folk.dialogs.print.title')} onClose={zu} wide>
-      <div className="space-y-4 text-sm">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Feld label={t('folk.dialogs.print.for')}><select className="nn-field" value={wert} onChange={(e) => setWert(e.target.value)}>{quellen.map((q) => <option key={q.wert} value={q.wert}>{q.name}</option>)}</select></Feld>
-          <Feld label={t('folk.dialogs.print.sheet')}><select className="nn-field" value={bogen} onChange={(e) => setBogen(e.target.value)}>{BOEGEN.map((b) => <option key={b.id} value={b.id}>{t(b.name)}</option>)}</select></Feld>
-        </div>
-        <label className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
-          <span><span className="font-medium text-mist-100">{t('folk.dialogs.print.household')}</span><span className="block text-xs text-mist-500">{t('folk.dialogs.print.householdHint')}</span></span>
-          <Check checked={haushalt} onChange={setHaushalt} aria-label={t('folk.dialogs.print.household')} />
-        </label>
-        <p className="text-xs text-mist-500">
-          {t('folk.dialogs.print.labels', { count: eintraege.length })} {t('folk.dialogs.print.onSheets', { count: Math.max(1, Math.ceil(eintraege.length / bg.je)) })}
-          {ks.length - mit.length ? ` · ${t('folk.dialogs.print.withoutAddress', { count: ks.length - mit.length })}` : ''}
-        </p>
-        <div className="grid max-h-80 gap-1 overflow-y-auto rounded-[9px] border border-ink-700 bg-white p-2.5" style={{ gridTemplateColumns: `repeat(${bg.sp}, minmax(0, 1fr))` }}>
-          {eintraege.slice(0, bg.je).map((e, i) => (
-            <div key={i} className="min-h-14 rounded border border-dashed border-[#d6ccd3] px-2 py-1.5 text-[11px] leading-snug text-[#1a1418]">
-              <strong className="block">{name(e)}</strong>{e.a.str}<br />{e.a.plz} {e.a.ort}{e.a.land !== 'Deutschland' ? <><br />{e.a.land}</> : null}
-            </div>
-          ))}
-        </div>
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.close')}</button>
-        <button type="button" className="nn-btn nn-btn-accent" onClick={() => notiz(t('folk.dialogs.print.mock'))}>{t('folk.dialogs.print.pdf')}</button>
-      </Knoepfe>
-    </Dialog>
-  )
-}
-export const etikettenDruck = (f: Filter) => oeffnen((zu) => <Druck start={f} zu={zu} />)
+// Address labels: their own dialog in `PrintDialog.tsx`, opened from here as before.
+export { etikettenDruck } from './PrintDialog'
 
 // ---- Several contacts at once (Befund 5) -------------------------------------------------------------------------------
 
@@ -382,6 +319,10 @@ const umzugApi = {
   news: (book: string, body: object) => api<{ new: Neu[]; supplement: Ergaenzung[] }>(`/api/sources/${book}/news`, { method: 'POST', body }),
   pull: (book: string, body: object) => api<{ created: number; supplemented: number; skipped: number }>(`/api/sources/${book}/pull`, { method: 'POST', body }),
   back: (body: object) => api<{ sent: number; there: number; lists: string[] }>('/api/sources/back', { method: 'POST', body }),
+  // A book moved from Google: the token of the Google account instead of a password (`google.tsx`).
+  googleNews: (book: string) => api<{ new: Neu[]; supplement: Ergaenzung[] }>(`/api/google/moved/${book}/news`, { method: 'POST' }),
+  googlePull: (book: string, body: object) => api<{ created: number; supplemented: number; skipped: number }>(`/api/google/moved/${book}/pull`, { method: 'POST', body }),
+  googleBack: (book: string, body: object) => api<{ sent: number; there: number; lists: string[] }>(`/api/google/moved/${book}/back`, { method: 'POST', body }),
 }
 /** What a contact of the source adds, as `folk.dialogs.what.<field>` ("new phone number" for a list, "nickname" for one
  * value); a field the texts don't know shows its name. */
@@ -415,20 +356,23 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
   const [pw, setPw] = useState('')
   const [zahl, setZahl] = useState<{ sent: number; there: number; lists: string[] } | null>(null)
   const [fehler, setFehler] = useState('')
+  const [neuGoogle, setNeuGoogle] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   if (!q || !u) return null
   const zugang = { kind: art, url: u.url, user: u.konto, password: pw, href: u.href, books: welche }
   const tun = async (probe: boolean) => {
     setLaeuft(true)
     setFehler('')
+    setNeuGoogle(false)
     try {
-      const antwort = await umzugApi.back({ ...zugang, dry_run: probe })
+      const antwort = art === 'google' ? await umzugApi.googleBack(quelleId, { books: welche, dry_run: probe }) : await umzugApi.back({ ...zugang, dry_run: probe })
       if (probe) return setZahl(antwort)
       await laden()
       zu()
       notiz(t('folk.dialogs.back.written', { count: antwort.sent, source: name }) + (antwort.there ? ', ' + t('folk.dialogs.back.wereThere', { count: antwort.there }) : '') + '.')
     } catch (err) {
       setFehler(problemText(err))
+      setNeuGoogle(neuAnmelden(err))
     } finally {
       setLaeuft(false)
     }
@@ -449,7 +393,7 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
           {zahl ? (
             <Button kind="primary" icon="Undo2" busy={laeuft} disabled={!welche.length || !zahl.sent} onClick={() => void tun(false)}>{t('folk.dialogs.back.write', { source: name })}</Button>
           ) : (
-            <Button kind="primary" icon={Search} busy={laeuft} disabled={!welche.length || !pw} onClick={() => void tun(true)}>{t('folk.dialogs.check')}</Button>
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={!welche.length || (art !== 'google' && !pw)} onClick={() => void tun(true)}>{t('folk.dialogs.check')}</Button>
           )}
         </>
       }
@@ -458,7 +402,7 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
       {meine.map((b) => (
         <CheckboxRow key={b.id} label={b.name} hint={t('folk.dialogs.contacts', { count: zaehle({ art: 'buch', id: b.id }) })} checked={welche.includes(b.id)} onChange={(an) => waehlen(b.id, an)} />
       ))}
-      <Passwort art={art} wert={pw} setzen={(v) => { setPw(v); setZahl(null) }} />
+      {art !== 'google' && <Passwort art={art} wert={pw} setzen={(v) => { setPw(v); setZahl(null) }} />}
       {zahl && (
         <Notice tone="ok">
           {t('folk.dialogs.back.goes', { count: zahl.sent, source: name })}
@@ -466,6 +410,7 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
         </Notice>
       )}
       <Fehler text={fehler} />
+      <NeuVerbinden zeigen={neuGoogle} />
       <Leise>{t('folk.dialogs.back.after', { source: name })}</Leise>
     </Fenster>
   )
@@ -485,27 +430,30 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
   const [wahl, setWahl] = useState<Record<string, string>>({})
   const [ergaenzen, setErgaenzen] = useState<string[]>([])
   const [fehler, setFehler] = useState('')
+  const [neuGoogle, setNeuGoogle] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   if (!q || !u) return null
   const mitFehler = async (schritt: () => Promise<void>) => {
     setLaeuft(true)
     setFehler('')
+    setNeuGoogle(false)
     try {
       await schritt()
     } catch (err) {
       setFehler(problemText(err))
+      setNeuGoogle(neuAnmelden(err))
     } finally {
       setLaeuft(false)
     }
   }
   const nachsehen = () => mitFehler(async () => {
-    const antwort = await umzugApi.news(quelleId, { password: pw })
+    const antwort = art === 'google' ? await umzugApi.googleNews(quelleId) : await umzugApi.news(quelleId, { password: pw })
     setFunde(antwort)
     setWahl(Object.fromEntries(antwort.new.map((n) => [n.uid, quelleId])))
     setErgaenzen(antwort.supplement.map((s) => s.uid))
   })
   const holen = () => mitFehler(async () => {
-    const antwort = await umzugApi.pull(quelleId, { password: pw, take: wahl, supplement: ergaenzen })
+    const antwort = art === 'google' ? await umzugApi.googlePull(quelleId, { take: wahl, supplement: ergaenzen }) : await umzugApi.pull(quelleId, { password: pw, take: wahl, supplement: ergaenzen })
     await laden()
     zu()
     const teile = [t('folk.dialogs.fetch.doneNew', { count: antwort.created })]
@@ -524,7 +472,7 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
         <>
           <Button kind="secondary" icon="X" onClick={zu}>{t(nichts ? 'common.close' : 'common.cancel')}</Button>
           {!funde ? (
-            <Button kind="primary" icon={Search} busy={laeuft} disabled={!pw} onClick={() => void nachsehen()}>{t('folk.dialogs.check')}</Button>
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={art !== 'google' && !pw} onClick={() => void nachsehen()}>{t('folk.dialogs.check')}</Button>
           ) : nichts ? null : (
             <Button kind="primary" icon="Download" busy={laeuft} onClick={() => void holen()}>{t('folk.dialogs.fetch.go')}</Button>
           )}
@@ -534,7 +482,7 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
       {!funde ? (
         <>
           <p className="m-0">{t('folk.dialogs.fetch.intro', { source: name, account: u.konto })}</p>
-          <Passwort art={art} wert={pw} setzen={setPw} />
+          {art !== 'google' && <Passwort art={art} wert={pw} setzen={setPw} />}
         </>
       ) : nichts ? (
         <p className="m-0">{t('folk.dialogs.fetch.nothing', { source: name })}</p>
@@ -573,6 +521,7 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
         </>
       )}
       <Fehler text={fehler} />
+      <NeuVerbinden zeigen={neuGoogle} />
     </Fenster>
   )
 }

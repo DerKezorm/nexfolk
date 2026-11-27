@@ -274,7 +274,7 @@ export function quellenVon(buecher: Buch[]): QuelleKonto[] {
       ].filter(Boolean).join(' · ')
       return [{ id: b.id, art: b.umzug.art, konto: b.umzug.konto, modus: 'umgezogen', buch: b.id, text, besitzer: b.besitzer }]
     }
-    if (b.mitlesen && (b.quelle === 'icloud' || b.quelle === 'carddav'))
+    if (b.mitlesen && (b.quelle === 'icloud' || b.quelle === 'google' || b.quelle === 'carddav'))
       return [{ id: b.id, art: b.quelle, konto: b.mitlesen.konto, modus: 'mitlesen', buch: b.id, text: i18n.t('folk.store.source.synced', { when: b.mitlesen.stand }), besitzer: b.besitzer }]
     return []
   })

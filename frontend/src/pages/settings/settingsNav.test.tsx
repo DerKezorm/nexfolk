@@ -38,8 +38,10 @@ function answer(path: string): unknown {
   const answers: Record<string, unknown> = {
     '/api/setup': { needs_setup: false, signed_in: true, code_required: true, version: '0.1.0', min_password: 12 },
     '/api/auth/me': { ...ME, role, passkeys_can_add: canAdd },
-    '/api/folk/reminders': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false }, feed: { on: false, age: false, url: '' }, mail: true },
+    '/api/folk/reminders': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false, push: true }, feed: { on: false, age: false, url: '' }, mail: true, browsers: 0 },
     '/api/devices': { devices: [], https: true, address: 'https://folk.example.com/dav/', user: 'tester', minutes: 30 },
+    '/api/notify/webpush': { key: 'B' + 'Q'.repeat(86), subscribed: false },
+    '/api/notify/devices': { apps: [], browsers: [], this_browser: false },
     '/api/connections/keys': KEYS,
     '/api/connections/interfaces': { api: true, mcp: true },
     '/api/connections/mcp/admin': { programs: true, max_level: 'write', levels: ['read', 'write'], blocked_tools: [], tools: [] },
@@ -270,6 +272,25 @@ describe('Notifications', () => {
     const sent = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url) === '/api/folk/reminders' && init?.method === 'PUT')
     expect(sent).toHaveLength(1)
     expect(JSON.parse(String(sent[0][1]!.body)).mail).toBe(true)
+  })
+
+  it('the browser is a way too: this browser, the browsers with notifications, "In the browser" for the birthdays', async () => {
+    await open('/settings/notifications')
+    const ways = box.querySelector('[data-card="notify-ways"]')!
+    // A browser without Web Push (jsdom): the button stays shut and the box says why.
+    expect(ways.querySelector<HTMLButtonElement>('[data-testid="notify-browser-on"]')!.disabled).toBe(true)
+    expect(ways.querySelector('[data-testid="notify-browser"]')!.textContent).toContain('only for web apps on the Home Screen')
+    expect(ways.querySelector('[data-testid="notify-browsers"]')!.textContent).toContain('No browser yet.')
+    const birthdays = box.querySelector<HTMLElement>('[data-card="birthdays"]')!
+    expect(birthdays.textContent).not.toContain('later round')
+    expect(birthdays.textContent).toContain('Not on in any browser yet.')
+    const push = birthdays.querySelector<HTMLInputElement>('input[type="checkbox"][data-testid="reminder-push"]')!
+    expect(push.checked).toBe(true)
+    await act(async () => push.click())
+    await settle()
+    const sent = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url) === '/api/folk/reminders' && init?.method === 'PUT')
+    expect(sent).toHaveLength(1)
+    expect(JSON.parse(String(sent[0][1]!.body))).toMatchObject({ mail: false, push: false })
   })
 })
 

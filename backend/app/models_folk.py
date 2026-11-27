@@ -33,8 +33,8 @@ class AddressBook(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     #: Counts up with every change of a contact in the book (the sync token of the phones, stage 3).
     revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    #: Read along from a source ("icloud", "carddav"): the source stays the source, nexfolk keeps a copy in step and
-    #: never hands the book on to phones. Empty for a book of nexfolk's own.
+    #: Read along from a source ("icloud", "google", "carddav"): the source stays the source, nexfolk keeps a copy in
+    #: step and never hands the book on to phones. Empty for a book of nexfolk's own.
     source_kind: Mapped[str] = mapped_column(String(16), default="", server_default="")
     #: Changes made in nexfolk go back to the source; off, the book is read only in nexfolk.
     source_write: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
@@ -214,3 +214,18 @@ class MoveOrigin(Base):
     moved_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     pulled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     returned_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+
+
+class GoogleLogin(Base):
+    """A Google account an account of nexfolk connected ("Mit Google anmelden"): its address and the refresh token
+    Google gave, sealed with the server's key. Google has no password to ask again, so the token stays until the
+    account disconnects it ("Trennen"); books moved or read along from Google find it by the address."""
+
+    __tablename__ = "google_logins"
+    __table_args__ = (UniqueConstraint("account_id", "email"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(String(320))
+    token_enc: Mapped[str] = mapped_column(Text)
+    connected_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)

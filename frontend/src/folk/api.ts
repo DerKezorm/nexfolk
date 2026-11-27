@@ -29,8 +29,8 @@ export type ApiContact = {
 export type ApiBook = {
   id: string; name: string; color: string; owner: number; right: 'own' | 'read' | 'write'; origin: string; count: number
   shares: { account: number; right: 'read' | 'write' }[]
-  source: { kind: 'icloud' | 'carddav'; write: boolean; user: string; last_sync_at: string | null; error: string } | null
-  moved?: { kind: 'icloud' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
+  source: { kind: 'icloud' | 'google' | 'carddav'; write: boolean; user: string; last_sync_at: string | null; error: string } | null
+  moved?: { kind: 'icloud' | 'google' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
 }
 export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
 export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string; kind?: 'number' | 'mail' | 'name'; value?: string }[] }

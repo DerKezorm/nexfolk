@@ -1,0 +1,15 @@
+{
+  "ways": "Geburtstage und Jahrestage kommen per Mail, in deinen Browsern oder auf beiden Wegen. Was genau, stellst du unten unter „Geburtstage“ ein.",
+  "probeSent": "Probemeldung geschickt. Sie erscheint gleich in diesem Browser.",
+  "since": "seit {{when}}",
+  "browserOn": "{{browser}} auf {{system}}",
+  "otherBrowser": "Anderer Browser",
+  "deniedHelp": "Dein Browser blockiert Mitteilungen von nexfolk. Gib sie in den Website-Einstellungen des Browsers frei (meist über das Symbol links neben der Adresse) und wähle danach hier „Mitteilungen einschalten“.",
+  "unsupportedHelp": "Dieser Browser kann keine Mitteilungen von Websites zeigen. Auf iPhone und iPad zeigt Safari sie nur für Web-Apps auf dem Home-Bildschirm.",
+  "birthdays": {
+    "browser": "Im Browser",
+    "on_one": "In {{count}} Browser eingeschaltet, einmal am Tag. Antippen öffnet die Geburtstage.",
+    "on_other": "In {{count}} Browsern eingeschaltet, einmal am Tag. Antippen öffnet die Geburtstage.",
+    "none": "Noch in keinem Browser eingeschaltet. Das geht oben unter „Auf welchem Weg“."
+  }
+}

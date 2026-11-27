@@ -23,7 +23,6 @@
   },
   "google": {
     "title": "From Google",
-    "later": "A direct connection to Google comes in a later round.",
     "meanwhile": "Until then: in Google Contacts, choose “Export” with the vCard format and bring the file in here with “Load a vCard file”."
   },
   "readAlong": {

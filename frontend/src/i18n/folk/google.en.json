@@ -1,0 +1,47 @@
+{
+  "server": {
+    "secretSet": "Set. Leave it empty to keep it.",
+    "secretHint": "Shown in the Google Cloud Console with the OAuth client. nexfolk stores it encrypted and never shows it again.",
+    "redirectHint": "Enter this address with the OAuth client under “Authorised redirect URIs”, character for character.",
+    "redirectChanged": "The address has changed since the project was saved. Enter the new one at Google and save here once more.",
+    "ready": "Set up. Every account finds “From Google” under Address books and accounts.",
+    "members_one": "{{count}} account has connected Google.",
+    "members_other": "{{count}} accounts have connected Google.",
+    "remove": "Remove Google",
+    "removed": "Google is removed.",
+    "confirm": "Yes, go ahead",
+    "guideTitle": "How to create the project",
+    "guide1": "Open console.cloud.google.com, the project picker at the top, “New project”. The name later appears in the window where Google asks for consent; “nexfolk” does fine.",
+    "guide2": "APIs & Services › Library: search for “Google Contacts CardDAV API” and enable it. It is an API of its own; without it Google refuses every request.",
+    "guide3": "Google Auth Platform › Branding: app name, your email address as support and as developer contact. Audience “External”; “Internal” exists only with Google Workspace.",
+    "guide4": "Data Access: add the scopes openid, …/auth/userinfo.email and …/auth/carddav.",
+    "guide5": "Clients › Create client, type “Web application”, enter the redirect address from above.",
+    "guide6": "Audience › “Publish app”, until it says “In production”. In “Testing” every sign-in expires after seven days. A few accounts need no verification by Google; consent only shows a warning.",
+    "guide7": "Enter the client ID and the client secret here and save. nexfolk asks Google at once whether both fit."
+  },
+  "connect": {
+    "intro": "Google is about to ask you whether nexfolk may read and change your contacts. For the company's contacts, sign in with the company account.",
+    "signIn": "Sign in with Google",
+    "another": "Another Google account",
+    "connected": "Connected Google accounts",
+    "since": "connected on {{when}}",
+    "open": "Show address books",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect {{email}}?",
+    "disconnectText": "nexfolk forgets the sign-in, at Google too. Moved address books stay; “Fetch new ones” and “Back” then ask for a new sign-in. Address books read along stop until you connect the same Google account again.",
+    "disconnected": "Disconnected.",
+    "notReadyOperator": "“From Google” needs a project of this server in the Google Cloud. You enter it under Settings › Server › Set up Google.",
+    "notReadyMember": "Google is not set up on this server yet. Ask the operator to set it up.",
+    "setUp": "Set up Google",
+    "again": "Connect Google again"
+  },
+  "mode": {
+    "moveHint": "Fetched over once, then nexfolk is the source. Lists become your labels. For “Fetch new ones” and “Back” nexfolk keeps the sign-in at Google, encrypted, until you disconnect it.",
+    "readAlongHint": "Google stays the source, nexfolk syncs every 15 minutes. Your phone keeps fetching these contacts straight from Google. Good for contacts the company sets."
+  },
+  "back": {
+    "denied": "Google did not allow access to the contacts. Nothing was connected.",
+    "expired": "The sign-in at Google took too long. Try again.",
+    "failed": "The sign-in at Google did not work. Try again."
+  }
+}

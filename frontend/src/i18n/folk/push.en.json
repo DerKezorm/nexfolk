@@ -1,0 +1,15 @@
+{
+  "ways": "Birthdays and anniversaries come by mail, in your browsers or both ways. What exactly, you choose below under “Birthdays”.",
+  "probeSent": "Test notification sent. It appears in this browser in a moment.",
+  "since": "since {{when}}",
+  "browserOn": "{{browser}} on {{system}}",
+  "otherBrowser": "Other browser",
+  "deniedHelp": "Your browser blocks notifications from nexfolk. Allow them in the browser's site settings (usually through the icon left of the address), then choose “Turn on notifications” here.",
+  "unsupportedHelp": "This browser cannot show notifications from websites. On iPhone and iPad, Safari shows them only for web apps on the Home Screen.",
+  "birthdays": {
+    "browser": "In the browser",
+    "on_one": "On in {{count}} browser, once a day. A tap opens the birthdays.",
+    "on_other": "On in {{count}} browsers, once a day. A tap opens the birthdays.",
+    "none": "Not on in any browser yet. That is done above under “Which way”."
+  }
+}

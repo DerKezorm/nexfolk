@@ -1,0 +1,47 @@
+{
+  "server": {
+    "secretSet": "Gesetzt. Leer lassen, um es zu behalten.",
+    "secretHint": "Steht in der Google Cloud Console beim OAuth-Client. nexfolk speichert es verschlüsselt und zeigt es nie wieder an.",
+    "redirectHint": "Diese Adresse beim OAuth-Client unter „Autorisierte Weiterleitungs-URIs“ eintragen, Zeichen für Zeichen.",
+    "redirectChanged": "Die Adresse hat sich geändert, seit das Projekt gesichert wurde. Trag die neue bei Google ein und sichere hier noch einmal.",
+    "ready": "Eingerichtet. Jedes Konto findet „Aus Google“ unter Adressbücher und Konten.",
+    "members_one": "{{count}} Konto hat Google verbunden.",
+    "members_other": "{{count}} Konten haben Google verbunden.",
+    "remove": "Google entfernen",
+    "removed": "Google ist entfernt.",
+    "confirm": "Ja, trotzdem",
+    "guideTitle": "So legst du das Projekt an",
+    "guide1": "console.cloud.google.com öffnen, oben die Projektauswahl, „Neues Projekt“. Der Name erscheint später im Fenster, in dem Google um Zustimmung bittet, „nexfolk“ passt.",
+    "guide2": "APIs & Dienste › Bibliothek: „Google Contacts CardDAV API“ suchen und aktivieren. Sie ist eine eigene Schnittstelle; ohne sie lehnt Google jeden Abruf ab.",
+    "guide3": "Google Auth Platform › Branding: App-Name, deine Mailadresse als Support und als Entwicklerkontakt. Zielgruppe „Extern“, „Intern“ gibt es nur mit Google Workspace.",
+    "guide4": "Datenzugriff: die Berechtigungen openid, …/auth/userinfo.email und …/auth/carddav hinzufügen.",
+    "guide5": "Clients › Client erstellen, Typ „Webanwendung“, die Weiterleitungsadresse von oben eintragen.",
+    "guide6": "Zielgruppe › „App veröffentlichen“, bis dort „In Produktion“ steht. Im Status „Testen“ verfällt jede Anmeldung nach sieben Tagen. Eine Prüfung durch Google braucht es für wenige Konten nicht, beim Zustimmen erscheint nur ein Warnhinweis.",
+    "guide7": "Client-ID und Client-Geheimnis hier eintragen und sichern. nexfolk fragt Google dabei gleich, ob beides passt."
+  },
+  "connect": {
+    "intro": "Google fragt dich gleich, ob nexfolk deine Kontakte lesen und ändern darf. Für die Kontakte der Firma meldest du dich mit dem Firmenkonto an.",
+    "signIn": "Mit Google anmelden",
+    "another": "Weiteres Google-Konto",
+    "connected": "Verbundene Google-Konten",
+    "since": "verbunden am {{when}}",
+    "open": "Adressbücher ansehen",
+    "disconnect": "Trennen",
+    "disconnectTitle": "{{email}} trennen?",
+    "disconnectText": "nexfolk vergisst die Anmeldung, auch bei Google. Umgezogene Adressbücher bleiben; „Neue holen“ und „Zurück“ bitten dann um eine neue Anmeldung. Mitgelesene Adressbücher halten an, bis du dasselbe Google-Konto wieder verbindest.",
+    "disconnected": "Getrennt.",
+    "notReadyOperator": "Für „Aus Google“ braucht der Server ein eigenes Projekt in der Google Cloud. Du trägst es unter Einstellungen › Server › Google einrichten ein.",
+    "notReadyMember": "Google ist auf diesem Server noch nicht eingerichtet. Frag den Betreiber, ob er es einrichtet.",
+    "setUp": "Google einrichten",
+    "again": "Google neu verbinden"
+  },
+  "mode": {
+    "moveHint": "Einmal herüberholen, danach ist nexfolk die Quelle. Listen werden deine Etiketten. Für „Neue holen“ und „Zurück“ behält nexfolk die Anmeldung bei Google, verschlüsselt, bis du sie trennst.",
+    "readAlongHint": "Google bleibt die Quelle, nexfolk gleicht alle 15 Minuten ab. Dein Handy holt diese Kontakte weiter direkt von Google. Gut für Kontakte, die die Firma vorgibt."
+  },
+  "back": {
+    "denied": "Google hat den Zugriff auf die Kontakte nicht erlaubt. Verbunden wurde nichts.",
+    "expired": "Die Anmeldung bei Google hat zu lange gedauert. Versuch es noch einmal.",
+    "failed": "Die Anmeldung bei Google hat nicht geklappt. Versuch es noch einmal."
+  }
+}
