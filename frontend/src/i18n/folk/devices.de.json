@@ -1,0 +1,100 @@
+{
+  "kind": {
+    "iphone": "iPhone",
+    "ipad": "iPad",
+    "mac": "Mac",
+    "android": "Android mit DAVx5",
+    "thunderbird": "Thunderbird",
+    "outlook": "Outlook mit CalDav Synchronizer",
+    "andere": "Anderes Programm"
+  },
+  "never": "noch nie",
+  "allBooks": "alle Adressbücher, auch neue",
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "copyLabel": "Kopieren: {{label}}",
+  "title": "Geräte",
+  "subtitle": "Jedes Gerät bekommt ein eigenes Passwort und nur die Adressbücher, die du hier wählst. Aufs Gerät kommen nur die Felder, die jedes Gerät versteht.",
+  "httpsTitle": "Nur über HTTPS",
+  "httpsText": "Handys bekommen die Adressbücher nur, wenn nexfolk unter einer https-Adresse erreichbar ist. Richte HTTPS ein: Server › Anmeldung › Öffentliche Adresse.",
+  "lastSync": "zuletzt abgeglichen {{when}}",
+  "books": "Adressbücher",
+  "remove": "Entfernen",
+  "removed": "„{{name}}“ entfernt. Sein Passwort gilt nicht mehr.",
+  "none": "Noch kein Gerät.",
+  "add": "Gerät hinzufügen",
+  "bookFirst": "Leg zuerst ein Adressbuch an.",
+  "manual": {
+    "title": "Von Hand einrichten",
+    "subtitle": "Für Programme ohne QR-Code. Das Passwort ist das Gerätepasswort, das nexfolk beim Hinzufügen eines Geräts einmal zeigt."
+  },
+  "address": "Adresse",
+  "user": "Benutzername",
+  "devicePassword": "Gerätepasswort",
+  "password": "Passwort",
+  "hints": {
+    "title": "Gut zu wissen",
+    "appleLead": "iPhone und iPad:",
+    "apple": "Das Profil legt je Adressbuch ein Kontaktkonto an. Unter Einstellungen › Apps › Kontakte › Standardaccount wählst du, wohin neue Kontakte vom Handy gehen.",
+    "readOnlyLead": "Nur lesen:",
+    "readOnly": "Ändert jemand am iPhone einen Kontakt aus einem Adressbuch, das er nur lesen darf, legt iOS die Änderung als eigene Karte in iCloud ab. In nexfolk ändert sich nichts.",
+    "androidLead": "Android",
+    "android": "braucht die App DAVx5. Jedes Adressbuch wird dort ein eigenes Konto; beim Anlegen wählst du es aus.",
+    "outlookLead": "Outlook unter Windows",
+    "outlook": "braucht das kostenlose Zusatzprogramm „CalDav Synchronizer“. Thunderbird kann es von sich aus.",
+    "newLead": "Neue Kontakte vom Handy",
+    "new": "stehen unter „Neu vom Handy“, bis du sie einsortierst."
+  },
+  "setupTitle": "{{name}} einrichten",
+  "qrAlt": "QR-Code zum Einrichten",
+  "apple": {
+    "scan": "QR-Code mit der Kamera des Geräts scannen.",
+    "install": "„Profil laden“, dann in den Einstellungen installieren. Es legt je Adressbuch ein Kontaktkonto an.",
+    "default": "Einstellungen › Apps › Kontakte › Standardaccount: wohin neue Kontakte vom Handy gehen."
+  },
+  "android": {
+    "install": "DAVx5 installieren (F-Droid oder Play Store).",
+    "login": "„Mit URL und Benutzername anmelden“, die drei Angaben eintragen.",
+    "books": "Unter CardDAV die Adressbücher anhaken."
+  },
+  "outlook": {
+    "install": "Das kostenlose Zusatzprogramm „CalDav Synchronizer“ installieren.",
+    "profile": "Neues Profil „CardDAV“, die drei Angaben eintragen, je Adressbuch ein Outlook-Kontaktordner."
+  },
+  "other": {
+    "add": "Im Programm ein CardDAV-Adressbuch hinzufügen.",
+    "enter": "Adresse, Benutzername und Gerätepasswort eintragen. Das Programm findet die Adressbücher selbst."
+  },
+  "onlyNow_one": "Das Gerätepasswort siehst du nur jetzt. Es gilt nur für die Kontakte, nicht für die Anmeldung in nexfolk. Der QR-Code gilt {{count}} Minute.",
+  "onlyNow_other": "Das Gerätepasswort siehst du nur jetzt. Es gilt nur für die Kontakte, nicht für die Anmeldung in nexfolk. Der QR-Code gilt {{count}} Minuten.",
+  "done": "Fertig",
+  "changed": "Das Gerät holt die Änderung beim nächsten Abgleich.",
+  "name": "Name",
+  "namePlaceholder": "iPhone von Anna",
+  "kindLabel": "Art",
+  "allBooksCheck": "Alle Adressbücher, auch die, die später dazukommen",
+  "theseBooks": "Diese Adressbücher kommen aufs Gerät",
+  "directFrom": "kommt direkt von {{source}}",
+  "from": "von {{name}}",
+  "cancel": "Abbrechen",
+  "save": "Sichern",
+  "next": "Weiter",
+  "page": {
+    "title": "nexfolk einrichten",
+    "refused": "Leg in nexfolk unter Einstellungen › Mein Konto › Auf iPhone und Co ein neues Gerät an.",
+    "profileText": "Das Profil legt je Adressbuch ein Kontaktkonto an. iOS nennt es „nicht überprüft“, das ist bei solchen Profilen üblich.",
+    "loadProfile": "Profil laden",
+    "after": "Danach",
+    "allow": "„Zulassen“, dann Einstellungen › „Profil geladen“ › Installieren.",
+    "default": "Einstellungen › Apps › Kontakte › Standardaccount: wohin neue Kontakte gehen.",
+    "lists": "In der Kontakte-App unter „Listen“ stehen die Adressbücher einzeln.",
+    "byHand": "Lieber von Hand eintragen",
+    "passwordOnce": "Das Passwort zeigt nexfolk nur jetzt.",
+    "android": "In DAVx5: „Mit URL und Benutzername anmelden“ und diese drei Angaben eintragen.",
+    "other": "Im Programm ein CardDAV-Adressbuch hinzufügen und diese drei Angaben eintragen.",
+    "show": "Angaben zeigen",
+    "books": "Diese Adressbücher kommen mit",
+    "read": "nur lesen",
+    "write": "ändern"
+  }
+}

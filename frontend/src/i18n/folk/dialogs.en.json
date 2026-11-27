@@ -1,0 +1,150 @@
+{
+  "color": "Colour",
+  "colorOf": "Colour {{color}}",
+  "name": "Name",
+  "namePlaceholder": "for example Club",
+  "save": "Save",
+  "create": "Create",
+  "unknown": "Unknown",
+  "check": "Check",
+  "contacts_one": "{{count}} contact",
+  "contacts_other": "{{count}} contacts",
+  "sourceName": {
+    "icloud": "iCloud",
+    "google": "Google",
+    "carddav": "CardDAV server"
+  },
+  "book": {
+    "editTitle": "Name and colour",
+    "newTitle": "New address book",
+    "nameMissing": "The address book needs a name.",
+    "created": "“{{name}}” created. Under Settings › My account › On iPhone and more you choose which devices get it.",
+    "colorHint": "The colour exists only in nexfolk. The phone gets the name."
+  },
+  "add": {
+    "title": "Add an address book",
+    "choose": "Choose",
+    "hint": "From iCloud and other CardDAV servers nexfolk moves the contacts over once. Reading along for good comes later.",
+    "ways": {
+      "neu": { "title": "New address book", "text": "Empty, kept only in nexfolk." },
+      "icloud": { "title": "From iCloud", "text": "With your Apple Account and an app-specific password." },
+      "google": { "title": "From Google", "text": "Personal, or your company's Google Workspace." },
+      "carddav": { "title": "Another CardDAV server", "text": "Nextcloud, Fastmail, Synology and others." },
+      "vcard": { "title": "Load a vCard file", "text": "A .vcf file from another program." }
+    }
+  },
+  "share": {
+    "title": "Share “{{name}}”",
+    "mayChange": "May change",
+    "mayRead": "May read",
+    "person": "Person",
+    "right": "Access",
+    "rightFor": "Access for {{name}}",
+    "everyoneHas": "Every account has access already",
+    "add": "Add",
+    "missing": "Someone missing? The operator invites new people under Settings › Server › Accounts.",
+    "who": "Who sees it",
+    "owner": "Owner",
+    "remove": "Remove",
+    "hint": "Whoever sees the address book gets it on their devices once they choose it there. Labels, favourites and gift ideas stay private to each person."
+  },
+  "label": {
+    "renameTitle": "Rename label",
+    "newTitle": "New label",
+    "nameHint": "Labels are yours alone and can contain contacts from every address book. They never reach a phone."
+  },
+  "print": {
+    "title": "Print address labels",
+    "sheetZweckform": "Zweckform 3422 · 70 × 37 mm · 24 per sheet",
+    "sheetAvery": "Avery L7163 · 99.1 × 38.1 mm · 14 per sheet",
+    "bookOption": "Address book {{name}}",
+    "labelOption": "Label {{name}}",
+    "for": "For",
+    "sheet": "Sheet",
+    "household": "One label per household",
+    "householdHint": "The same address becomes “Ruth and Herbert Hollis”.",
+    "and": "and",
+    "labels_one": "{{count}} label",
+    "labels_other": "{{count}} labels",
+    "onSheets_one": "on {{count}} sheet",
+    "onSheets_other": "on {{count}} sheets",
+    "withoutAddress": "{{count}} without an address left out",
+    "pdf": "Download PDF",
+    "mock": "Mock-up: labels.pdf would download now."
+  },
+  "move": {
+    "title_one": "Move {{count}} contact",
+    "title_other": "Move {{count}} contacts",
+    "sharedWith": "shared with {{names}}",
+    "readOnly_one": "{{count}} of them is in an address book you may only read. It stays where it is.",
+    "readOnly_other": "{{count}} of them are in an address book you may only read. They stay where they are.",
+    "devicesHint": "Devices with the new address book fetch the contacts at the next sync. Whoever shares it with you sees them then too.",
+    "go": "Move",
+    "done": "Moved to “{{name}}”."
+  },
+  "pick": {
+    "title": "Labels",
+    "forName": "For {{name}}. Labels are yours alone and never reach a phone.",
+    "forCount_one": "For {{count}} contact. Labels are yours alone and never reach a phone.",
+    "forCount_other": "For {{count}} contacts. Labels are yours alone and never reach a phone.",
+    "newLabel": "New label …"
+  },
+  "password": {
+    "appSpecific": "App-specific password",
+    "plain": "Password",
+    "notKept": "nexfolk doesn't keep it and asks again each time."
+  },
+  "back": {
+    "title": "Back to {{source}}",
+    "write": "Write to {{source}}",
+    "intro": "nexfolk writes the contacts of these address books to your {{source}} ({{account}}).",
+    "introIcloud": "iCloud has only one address book; each nexfolk address book becomes a list there.",
+    "introOther": "Each contact gets the name of its address book as a category there.",
+    "goes_one": "{{count}} contact goes to {{source}}.",
+    "goes_other": "{{count}} contacts go to {{source}}.",
+    "there_one": "{{count}} is there already and won't be created twice.",
+    "there_other": "{{count}} are there already and won't be created twice.",
+    "stays": "Labels, gift ideas and relations stay in nexfolk.",
+    "after": "Then on the phone: turn {{source}} contacts back on and remove nexfolk. nexfolk itself deletes nothing, neither here nor in {{source}}.",
+    "written_one": "{{count}} contact written to {{source}}",
+    "written_other": "{{count}} contacts written to {{source}}",
+    "wereThere_one": "{{count}} was there already",
+    "wereThere_other": "{{count}} were there already"
+  },
+  "fetch": {
+    "title": "Fetch what's new from {{source}}",
+    "go": "Fetch",
+    "intro": "nexfolk looks in {{source}} ({{account}}) for what has been added since the move. It doesn't fetch twice what it has already, and what you changed here stays.",
+    "nothing": "Nothing has been added in {{source}} that nexfolk doesn't have yet.",
+    "found_one": "Since the move, one contact has been added in {{source}}",
+    "found_other": "Since the move, {{count}} contacts have been added in {{source}}",
+    "missing_one": "and one has something nexfolk is missing",
+    "missing_other": "and {{count}} have something nexfolk is missing",
+    "noTwice": "nexfolk doesn't fetch twice what it has already.",
+    "rows": "New in {{source}}",
+    "new": "new",
+    "goesTo": "{{name}} goes to",
+    "skip": "don't fetch",
+    "supplemented": "filled in · {{what}}",
+    "supplementIn": "Fill in {{name}} in “{{book}}”",
+    "footer": "nexfolk remembers “don't fetch”: the contact won't show up here again. Only what nexfolk is missing gets filled in; nothing is overwritten.",
+    "doneNew": "{{count}} new fetched",
+    "doneSupplemented": "{{count}} filled in",
+    "doneSkipped": "{{count}} not fetched (they won't come back)"
+  },
+  "what": {
+    "phones": "new phone number",
+    "emails": "new email address",
+    "addresses": "new address",
+    "urls": "new web address",
+    "prefix": "title",
+    "middle": "middle names",
+    "suffix": "name suffix",
+    "nickname": "nickname",
+    "org": "company",
+    "department": "department",
+    "title": "job title",
+    "birthday": "birthday",
+    "note": "note"
+  }
+}

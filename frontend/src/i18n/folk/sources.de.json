@@ -1,0 +1,66 @@
+{
+  "quoted": "„{{name}}“",
+  "summary": "„{{name}}“: {{parts}}.",
+  "created": "{{count}} neu",
+  "updated": "{{count}} aktualisiert",
+  "skipped": "{{count}} ohne Namen übersprungen",
+  "labels": "Etiketten: {{names}}",
+  "sourceName": {
+    "icloud": "iCloud",
+    "google": "Google",
+    "carddav": "CardDAV-Server"
+  },
+  "vcard": {
+    "title": "vCard-Datei laden",
+    "load": "Laden",
+    "pickFile": "Datei auswählen",
+    "fileHint": ".vcf, auch mit vielen Kontakten. Gruppen aus der Datei werden Etiketten.",
+    "target": "In welches Adressbuch",
+    "newBook": "Neues Adressbuch",
+    "newName": "Name des neuen Adressbuchs",
+    "namePlaceholder": "zum Beispiel Alte Kontakte",
+    "sameHint": "Ein Kontakt, den es im Adressbuch schon gibt (gleiche Kennung aus derselben Quelle), wird aktualisiert statt verdoppelt."
+  },
+  "google": {
+    "title": "Aus Google",
+    "later": "Die direkte Verbindung zu Google kommt in einer späteren Runde.",
+    "meanwhile": "Bis dahin: In Google Kontakte unter „Exportieren“ das Format vCard wählen und die Datei hier über „vCard-Datei laden“ holen."
+  },
+  "readAlong": {
+    "doneTitle": "Verbunden",
+    "doneWrite": "{{names}} steht jetzt unter „Mitgelesen“. nexfolk gleicht alle 15 Minuten ab und schreibt Änderungen zurück.",
+    "doneShow": "{{names}} steht jetzt unter „Mitgelesen“. nexfolk gleicht alle 15 Minuten ab und zeigt die Kontakte nur.",
+    "phoneStays": "Auf dem Handy bleibt alles, wie es ist: Diese Kontakte kommen weiter direkt von {{source}}, nexfolk gibt sie nicht noch einmal weiter."
+  },
+  "moved": {
+    "title": "Umgezogen",
+    "phoneTitle": "Jetzt noch auf dem Handy",
+    "step1": "1. Unter Einstellungen › Mein Konto › Auf iPhone und Co das Adressbuch aufs Handy holen.",
+    "step2": "2. Wenn dort alles da ist:",
+    "offIcloud": "Einstellungen › [dein Name] › iCloud › Kontakte ausschalten.",
+    "offOther": "die Kontakte von {{source}} auf dem Handy ausschalten.",
+    "twice": "Sonst steht jeder Kontakt zweimal da. In {{source}} selbst löscht nexfolk nichts."
+  },
+  "mode": {
+    "how": "Wie?",
+    "move": "Umziehen",
+    "readAlong": "Mitlesen",
+    "recommended": "Empfohlen",
+    "moveHint": "Einmal herüberholen, danach ist nexfolk die Quelle. Listen werden deine Etiketten. Das Passwort merkt sich nexfolk nicht.",
+    "readAlongHint": "{{source}} bleibt die Quelle, nexfolk gleicht alle 15 Minuten ab. Dein Handy holt diese Kontakte weiter direkt von {{source}}. Dafür merkt sich nexfolk das Passwort, verschlüsselt. Gut für Kontakte, die die Firma vorgibt.",
+    "writeBack": "Änderungen zurück nach {{source}} schreiben",
+    "writeBackHint": "Aus: nexfolk zeigt die Kontakte nur. Ändern beide Seiten denselben Kontakt, gilt {{source}}.",
+    "icloudContacts": "iCloud-Kontakte"
+  },
+  "connect": {
+    "title": "{{source}} verbinden",
+    "go": "Verbinden",
+    "appleId": "Apple-ID",
+    "appPassword": "App-spezifisches Passwort",
+    "appPasswordHint": "account.apple.com › Anmeldung und Sicherheit › App-spezifische Passwörter. Dein normales Apple-Passwort funktioniert hier nicht.",
+    "address": "Adresse",
+    "addressHint": "Die Adresse des CardDAV-Servers, zum Beispiel https://cloud.example.org/remote.php/dav/",
+    "user": "Benutzername",
+    "password": "Passwort"
+  }
+}

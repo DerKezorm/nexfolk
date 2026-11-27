@@ -3,24 +3,38 @@
  * nexfolk ("Nur in nexfolk": relations, anniversaries, the link to an account; "Nur für dich": favourite, labels, gift
  * ideas). Cards as nexfolk' settings draw them.
  */
+import i18n from 'i18next'
 import { Cake, CalendarHeart, Gift, Globe, Link2, Lock, Mail, MapPin, MoreHorizontal, Phone, Smartphone, Star, StickyNote, Tag } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { Check } from '../components/Check'
 import { Logo } from '../components/Logo'
 import { Menu } from '../components/Menu'
-import { KONTEN, type Kontakt } from './data'
+import { KONTEN, type Kontakt, type KontoId } from './data'
 import { bestaetigen, etikettWahl, verschiebenDialog } from './dialogs'
 import { notiz } from './host'
 import {
-  abstand, alterAm, anzeigeName, buch, changed, darfAendern, datumLesen, datumText, etikett, kontakt, kontakteSichtbar, kontaktSichern, loeschen, naechster, pers, persoenlichSichern,
-  quellName, recht, S, schreibbareBuecher, tageBis, vorname,
+  alterAm, anzeigeName, buch, changed, darfAendern, datumLesen, etikett, hatPerson, kontakt, kontakteSichtbar, kontaktSichern, loeschen, naechster, pers, persoenlichSichern,
+  quellName, recht, S, schreibbareBuecher, tageBis, vorname, type Datum,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
 
-const TEL_ART: Record<string, string> = { handy: 'Handy', privat: 'privat', arbeit: 'Arbeit', 'fax-privat': 'Fax privat', 'fax-arbeit': 'Fax Arbeit', pager: 'Pager' }
-const PA: Record<string, string> = { privat: 'privat', arbeit: 'Arbeit' }
+// The stored kinds stay as they are; only their labels (`folk.view.kind.…`) are spoken in the set language.
+const ART: Record<string, string> = { handy: 'mobile', privat: 'home', arbeit: 'work', 'fax-privat': 'homeFax', 'fax-arbeit': 'workFax', pager: 'pager' }
+const artText = (art: string) => (ART[art] ? i18n.t(`folk.view.kind.${ART[art]}`) : art)
+
+/** "heute", "morgen", "in 12 Tagen" in the set language. */
+const abstand = (n: number) => (n === 0 ? i18n.t('folk.view.soon.today') : n === 1 ? i18n.t('folk.view.soon.tomorrow') : i18n.t('folk.view.soon.inDays', { count: n }))
+
+/** A day of a birthday or anniversary, with its year where it has one: "3. März 1980", "3 March 1980". */
+function datumText(d: Datum): string {
+  const day = new Date(2000, d.monat, d.tag)
+  if (d.jahr) day.setFullYear(d.jahr)
+  const locale = i18n.language.startsWith('de') ? 'de-DE' : 'en-GB'
+  return day.toLocaleDateString(locale, d.jahr ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' })
+}
 
 function Karte({ icon, titel, rechts, children, fuss }: { icon: ReactNode; titel: string; rechts?: ReactNode; children: ReactNode; fuss?: ReactNode }) {
   return (
@@ -47,6 +61,9 @@ const I = 'h-3.5 w-3.5 shrink-0'
 
 export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: string }) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
+  const name = (x: Kontakt, voll = false) => (hatPerson(x) || x.firma ? anzeigeName(x, voll) : t('folk.view.noName'))
+  const kontoName = (id: KontoId) => KONTEN[id]?.name ?? t('folk.view.unknown')
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const [idee, setIdee] = useState('')
   const b = buch(k.buch)!
@@ -63,14 +80,14 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
       <div className="flex flex-wrap items-start gap-4">
         <KontaktBild k={k} size={64} />
         <div className="min-w-[200px] flex-1">
-          <h1 className="text-2xl font-bold tracking-tight text-mist-100">{anzeigeName(k, true)}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-mist-100">{name(k, true)}</h1>
           {zusatz && <p className="text-sm text-mist-400">{zusatz}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Link to={`/buch/${b.id}`} className="inline-flex items-center gap-1.5 rounded-md bg-ink-800 px-2 py-0.5 text-[12px] font-semibold text-mist-200 hover:bg-ink-700">
               <BuchMark b={b} size={12} />
               {b.name}
-              {b.freigaben.length > 0 && r === 'eigen' && <span className="font-normal text-mist-500">· geteilt mit {b.freigaben.map((f) => vorname(f.konto)).join(', ')}</span>}
-              {b.besitzer !== S.ich && <span className="font-normal text-mist-500">· von {vorname(b.besitzer)}</span>}
+              {b.freigaben.length > 0 && r === 'eigen' && <span className="font-normal text-mist-500">· {t('folk.view.sharedWith', { names: b.freigaben.map((f) => vorname(f.konto)).join(', ') })}</span>}
+              {b.besitzer !== S.ich && <span className="font-normal text-mist-500">· {t('folk.view.from', { name: vorname(b.besitzer) })}</span>}
             </Link>
             {p.etiketten.map((id) =>
               etikett(id) ? (
@@ -87,8 +104,8 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
             type="button"
             className={'nn-btn nn-btn-ghost w-10 px-0 ' + (p.favorit ? 'border-warn-500 text-warn-500' : '')}
             aria-pressed={p.favorit}
-            aria-label={p.favorit ? 'Kein Favorit mehr' : 'Zu Favoriten'}
-            title="Favorit · nur für dich"
+            aria-label={p.favorit ? t('folk.view.favourite.remove') : t('folk.view.favourite.add')}
+            title={t('folk.view.favourite.title')}
             onClick={() => {
               p.favorit = !p.favorit
               changed()
@@ -97,16 +114,16 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
           >
             <Star className={'h-4 w-4 ' + (p.favorit ? 'fill-current' : '')} aria-hidden />
           </button>
-          <Link to={bearbeitenPfad} className={'nn-btn nn-btn-ghost ' + (S.probe.offline ? 'pointer-events-none opacity-40' : '')}>Bearbeiten</Link>
-          <button type="button" className="nn-btn nn-btn-ghost w-10 px-0" aria-label="Mehr" onClick={(e) => setMenu(e.currentTarget)}>
+          <Link to={bearbeitenPfad} className={'nn-btn nn-btn-ghost ' + (S.probe.offline ? 'pointer-events-none opacity-40' : '')}>{t('folk.view.edit')}</Link>
+          <button type="button" className="nn-btn nn-btn-ghost w-10 px-0" aria-label={t('folk.view.more')} onClick={(e) => setMenu(e.currentTarget)}>
             <MoreHorizontal className="h-4 w-4" aria-hidden />
           </button>
         </div>
       </div>
       {menu && (
-        <Menu anchor={menu} onClose={() => setMenu(null)} label="Mehr">
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettWahl([k.id]) }}>Etiketten …</button>
-          <button type="button" role="menuitem" className="nn-menu-item" disabled={!darf || schreibbareBuecher().length < 2} onClick={() => { setMenu(null); verschiebenDialog([k.id], () => undefined) }}>In anderes Adressbuch verschieben …</button>
+        <Menu anchor={menu} onClose={() => setMenu(null)} label={t('folk.view.more')}>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettWahl([k.id]) }}>{t('folk.view.menu.labels')}</button>
+          <button type="button" role="menuitem" className="nn-menu-item" disabled={!darf || schreibbareBuecher().length < 2} onClick={() => { setMenu(null); verschiebenDialog([k.id], () => undefined) }}>{t('folk.view.menu.move')}</button>
           <button
             type="button"
             role="menuitem"
@@ -117,12 +134,12 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
               const ziel = schreibbareBuecher().find((x) => x.id !== k.buch)
               if (!ziel) return
               const c: Kontakt = { ...JSON.parse(JSON.stringify(k)), id: '', buch: ziel.id }
-              if (await kontaktSichern(c)) notiz(`Kopie in „${ziel.name}“. Auf Geräten mit beiden Adressbüchern steht der Kontakt jetzt zweimal.`)
+              if (await kontaktSichern(c)) notiz(t('folk.view.menu.copied', { book: ziel.name }))
             }}
           >
-            In anderes Adressbuch kopieren
+            {t('folk.view.menu.copy')}
           </button>
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); window.location.assign(`/api/contacts/${encodeURIComponent(k.id)}/vcard`) }}>Als vCard laden</button>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); window.location.assign(`/api/contacts/${encodeURIComponent(k.id)}/vcard`) }}>{t('folk.view.menu.vcard')}</button>
           <div className="my-1 h-px bg-ink-700" />
           <button
             type="button"
@@ -131,88 +148,88 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
             disabled={!darf}
             onClick={() => {
               setMenu(null)
-              bestaetigen({ titel: `${anzeigeName(k)} löschen?`, text: `Der Kontakt verschwindet aus „${b.name}“${b.freigaben.length ? ' für alle, mit denen es geteilt ist,' : ''} und von allen Geräten. Im Papierkorb bleibt er 30 Tage.`, ja: 'Löschen', gefahr: true, beiJa: () => { loeschen([k.id]); navigate(zurueckPfad) } })
+              bestaetigen({ titel: t('folk.view.menu.deleteTitle', { name: name(k) }), text: t(b.freigaben.length ? 'folk.view.menu.deleteTextShared' : 'folk.view.menu.deleteText', { book: b.name }), ja: t('folk.view.menu.deleteYes'), gefahr: true, beiJa: () => { loeschen([k.id]); navigate(zurueckPfad) } })
             }}
           >
-            Löschen …
+            {t('folk.view.menu.delete')}
           </button>
-          {!darf && <p className="px-2.5 py-1 text-xs text-mist-500">{b.mitlesen ? `Aus ${quellName(b)} mitgelesen, nur lesen.` : `Nur lesen: Ändern darf ${vorname(b.besitzer)}.`}</p>}
+          {!darf && <p className="px-2.5 py-1 text-xs text-mist-500">{b.mitlesen ? t('folk.view.menu.readAlong', { source: quellName(b) }) : t('folk.view.menu.readOnly', { name: vorname(b.besitzer) })}</p>}
         </Menu>
       )}
 
       {r === 'lesen' && (
         <p className="flex items-start gap-2 rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-2.5 text-sm text-mist-200">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          {b.mitlesen ? `„${b.name}“ wird aus ${quellName(b)} nur gelesen. Ändern geht in ${quellName(b)}.` : `„${b.name}“ gehört ${(KONTEN[b.besitzer]?.name ?? 'Unbekannt')}. Du darfst lesen.`} Favorit, Etiketten und Geschenkideen gehören dir und lassen sich trotzdem setzen.
+          {b.mitlesen ? t('folk.view.banner.source', { book: b.name, source: quellName(b) }) : t('folk.view.banner.owner', { book: b.name, name: kontoName(b.besitzer) })} {t('folk.view.banner.yours')}
         </p>
       )}
 
       <div className="grid gap-4 @min-[760px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[760px]:items-start">
-        <Karte icon={<Smartphone className={I} aria-hidden />} titel="Auf dem Handy" fuss={b.mitlesen ? `Kommt direkt von ${quellName(b)} aufs Handy, nicht über nexfolk.` : `Kommt auf jedes Gerät, das „${b.name}“ hat.`}>
-          {handyLeer && <p className="px-4 pb-3 text-sm text-mist-500">Keine Felder fürs Handy.</p>}
-          {k.spitz && <Zeile art="Spitzname">{k.spitz}</Zeile>}
-          {k.tel.map((t, i) => <Zeile key={'t' + i} art={TEL_ART[t.art]} icon={<Phone className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={`tel:${t.nr.replace(/\s/g, '')}`}>{t.nr}</a></Zeile>)}
-          {k.mail.map((m, i) => <Zeile key={'m' + i} art={PA[m.art]} icon={<Mail className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={`mailto:${m.adr}`}>{m.adr}</a></Zeile>)}
-          {k.adr.map((a, i) => <Zeile key={'a' + i} art={PA[a.art]} icon={<MapPin className={I} aria-hidden />}>{a.str}<br />{a.plz} {a.ort}{a.land !== 'Deutschland' && <><br />{a.land}</>}</Zeile>)}
-          {k.web.map((w, i) => <Zeile key={'w' + i} art={PA[w.art]} icon={<Globe className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={w.url} target="_blank" rel="noreferrer">{w.url.replace(/^https?:\/\//, '')}</a></Zeile>)}
+        <Karte icon={<Smartphone className={I} aria-hidden />} titel={t('folk.view.onPhone.title')} fuss={b.mitlesen ? t('folk.view.onPhone.fromSource', { source: quellName(b) }) : t('folk.view.onPhone.fromBook', { book: b.name })}>
+          {handyLeer && <p className="px-4 pb-3 text-sm text-mist-500">{t('folk.view.onPhone.empty')}</p>}
+          {k.spitz && <Zeile art={t('folk.view.onPhone.nickname')}>{k.spitz}</Zeile>}
+          {k.tel.map((nr, i) => <Zeile key={'t' + i} art={artText(nr.art)} icon={<Phone className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={`tel:${nr.nr.replace(/\s/g, '')}`}>{nr.nr}</a></Zeile>)}
+          {k.mail.map((m, i) => <Zeile key={'m' + i} art={artText(m.art)} icon={<Mail className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={`mailto:${m.adr}`}>{m.adr}</a></Zeile>)}
+          {k.adr.map((a, i) => <Zeile key={'a' + i} art={artText(a.art)} icon={<MapPin className={I} aria-hidden />}>{a.str}<br />{a.plz} {a.ort}{a.land !== 'Deutschland' && <><br />{a.land}</>}</Zeile>)}
+          {k.web.map((w, i) => <Zeile key={'w' + i} art={artText(w.art)} icon={<Globe className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={w.url} target="_blank" rel="noreferrer">{w.url.replace(/^https?:\/\//, '')}</a></Zeile>)}
           {g && (
-            <Zeile art="Geburtstag" icon={<Cake className={I} aria-hidden />}>
+            <Zeile art={t('folk.view.birthday.title')} icon={<Cake className={I} aria-hidden />}>
               {g.jahr ? (
                 <>
-                  {datumText(g)} · <strong className="text-accent-400">wird {alterAm(g)}</strong>{' '}
+                  {datumText(g)} · <strong className="text-accent-400">{t('folk.view.birthday.turns', { age: alterAm(g) })}</strong>{' '}
                   {tageBis(naechster(g)) <= 60 && <span className="text-mist-500">({abstand(tageBis(naechster(g)))})</span>}
-                  {S.verbindungen.nextime.an && <span className="block text-xs text-mist-500">steht in nextime im Kalender „Geburtstage“</span>}
+                  {S.verbindungen.nextime.an && <span className="block text-xs text-mist-500">{t('folk.view.birthday.inNextime')}</span>}
                 </>
               ) : (
                 <>
-                  {datumText(g)} <span className="text-mist-500">· Jahr unbekannt</span>
-                  <span className="block text-xs text-warn-500">Ohne Jahr bleibt der Geburtstag in nexfolk. Aufs Handy kommt er nicht, weil jedes Gerät ihn anders schreibt.</span>
+                  {datumText(g)} <span className="text-mist-500">· {t('folk.view.birthday.yearUnknown')}</span>
+                  <span className="block text-xs text-warn-500">{t('folk.view.birthday.noYear')}</span>
                 </>
               )}
             </Zeile>
           )}
-          {k.notiz && <Zeile art="Notiz" icon={<StickyNote className={I} aria-hidden />}><span className="whitespace-pre-line">{k.notiz}</span></Zeile>}
+          {k.notiz && <Zeile art={t('folk.view.onPhone.note')} icon={<StickyNote className={I} aria-hidden />}><span className="whitespace-pre-line">{k.notiz}</span></Zeile>}
         </Karte>
 
         <div className="space-y-4">
-          <Karte icon={<Logo size={14} />} titel="Nur in nexfolk" rechts={darf ? <Link to={bearbeitenPfad} className="text-[12.5px] font-semibold tracking-normal text-accent-400 normal-case hover:underline">Ergänzen</Link> : null}>
-            {k.bez.length === 0 && k.tage.length === 0 && !k.konto && <p className="px-4 pb-3 text-sm text-mist-500">Noch keine Beziehungen und Jahrestage.</p>}
+          <Karte icon={<Logo size={14} />} titel={t('folk.view.onlyHere.title')} rechts={darf ? <Link to={bearbeitenPfad} className="text-[12.5px] font-semibold tracking-normal text-accent-400 normal-case hover:underline">{t('folk.view.onlyHere.add')}</Link> : null}>
+            {k.bez.length === 0 && k.tage.length === 0 && !k.konto && <p className="px-4 pb-3 text-sm text-mist-500">{t('folk.view.onlyHere.empty')}</p>}
             {k.bez.map((x, i) => {
               const z = kontakt(x.kontakt)
               const sieht = z && kontakteSichtbar().includes(z)
               return (
                 <div key={i} className="flex items-center gap-2.5 px-4 py-1.5 text-sm">
                   {z ? <KontaktBild k={z} size={26} /> : null}
-                  <span className="min-w-0 flex-1 truncate">{sieht ? <Link className="font-semibold text-mist-100 hover:text-accent-400" to={`/?k=${z!.id}`}>{anzeigeName(z!)}</Link> : <span className="text-mist-300">{z ? anzeigeName(z) : '?'}</span>}</span>
+                  <span className="min-w-0 flex-1 truncate">{sieht ? <Link className="font-semibold text-mist-100 hover:text-accent-400" to={`/?k=${z!.id}`}>{name(z!)}</Link> : <span className="text-mist-300">{z ? name(z) : '?'}</span>}</span>
                   <span className="text-mist-500">{x.art}</span>
                 </div>
               )
             })}
-            {k.tage.map((t, i) => {
-              const d = datumLesen(t.datum)
+            {k.tage.map((tag, i) => {
+              const d = datumLesen(tag.datum)
               if (!d) return null
               return (
                 <div key={'j' + i} className="flex items-center gap-2.5 px-4 py-1.5 text-sm">
                   <CalendarHeart className="h-4 w-4 text-accent-400" aria-hidden />
-                  <span className="flex-1 text-mist-100">{t.art} · {datumText(d)}</span>
-                  <span className="text-mist-500">{d.jahr ? `${alterAm(d)}. · ` : ''}{abstand(tageBis(naechster(d)))}</span>
+                  <span className="flex-1 text-mist-100">{tag.art} · {datumText(d)}</span>
+                  <span className="text-mist-500">{d.jahr ? `${t('folk.view.onlyHere.nth', { count: alterAm(d) ?? 0 })} · ` : ''}{abstand(tageBis(naechster(d)))}</span>
                 </div>
               )
             })}
             {k.konto && (
               <div className="px-4 py-2 text-sm">
-                <p className="text-mist-100">Ist das Konto von <strong>{(KONTEN[k.konto]?.name ?? 'Unbekannt')}</strong> in nexfolk.</p>
-                <p className="text-xs text-mist-500">Nur ein Hinweis, wer wer ist. Erwähnungen und Mitteilungen laufen in jeder App über ihre eigenen Konten.</p>
+                <p className="text-mist-100">{t('folk.view.onlyHere.accountStart')} <strong>{kontoName(k.konto)}</strong> {t('folk.view.onlyHere.accountEnd')}</p>
+                <p className="text-xs text-mist-500">{t('folk.view.onlyHere.accountHint')}</p>
               </div>
             )}
             <div className="h-2" />
           </Karte>
 
-          <Karte icon={<Gift className={I} aria-hidden />} titel="Geschenkideen" rechts={<span className="flex items-center gap-1 text-[11px] font-semibold tracking-normal normal-case"><Lock className="h-3 w-3" aria-hidden />nur für dich</span>}>
-            {p.ideen.length === 0 && <p className="px-4 pb-1 text-sm text-mist-500">Noch keine Ideen.</p>}
+          <Karte icon={<Gift className={I} aria-hidden />} titel={t('folk.view.gifts.title')} rechts={<span className="flex items-center gap-1 text-[11px] font-semibold tracking-normal normal-case"><Lock className="h-3 w-3" aria-hidden />{t('folk.view.gifts.onlyYou')}</span>}>
+            {p.ideen.length === 0 && <p className="px-4 pb-1 text-sm text-mist-500">{t('folk.view.gifts.empty')}</p>}
             {p.ideen.map((x, i) => (
               <label key={i} className="flex items-center gap-2.5 px-4 py-1.5 text-sm">
-                <Check checked={x.erledigt} onChange={(an) => { x.erledigt = an; x.jahr = an ? new Date().getFullYear() : undefined; changed(); void persoenlichSichern(k) }} aria-label={x.erledigt ? 'Wieder offen' : 'Verschenkt'} />
+                <Check checked={x.erledigt} onChange={(an) => { x.erledigt = an; x.jahr = an ? new Date().getFullYear() : undefined; changed(); void persoenlichSichern(k) }} aria-label={x.erledigt ? t('folk.view.gifts.reopen') : t('folk.view.gifts.given')} />
                 <span className={x.erledigt ? 'text-mist-500 line-through' : 'text-mist-100'}>{x.text}{x.jahr ? ` · ${x.jahr}` : ''}</span>
               </label>
             ))}
@@ -227,22 +244,22 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
                 void persoenlichSichern(k)
               }}
             >
-              <input className="nn-field h-9" placeholder="Idee notieren" value={idee} onChange={(e) => setIdee(e.target.value)} aria-label="Neue Geschenkidee" />
-              <button className="nn-btn nn-btn-ghost h-9 px-3">Hinzufügen</button>
+              <input className="nn-field h-9" placeholder={t('folk.view.gifts.placeholder')} value={idee} onChange={(e) => setIdee(e.target.value)} aria-label={t('folk.view.gifts.new')} />
+              <button className="nn-btn nn-btn-ghost h-9 px-3">{t('folk.view.gifts.add')}</button>
             </form>
           </Karte>
 
-          <Karte icon={<Tag className={I} aria-hidden />} titel="Etiketten" rechts={<button type="button" className="text-[12.5px] font-semibold tracking-normal text-accent-400 normal-case hover:underline" onClick={() => etikettWahl([k.id])}>Ändern</button>}>
-            <p className="px-4 pb-3 text-sm text-mist-300">{p.etiketten.length ? p.etiketten.map((id) => etikett(id)?.name).filter(Boolean).join(', ') : 'Keine. Etiketten gehören nur dir und kommen auf kein Handy.'}</p>
+          <Karte icon={<Tag className={I} aria-hidden />} titel={t('folk.view.labels.title')} rechts={<button type="button" className="text-[12.5px] font-semibold tracking-normal text-accent-400 normal-case hover:underline" onClick={() => etikettWahl([k.id])}>{t('folk.view.labels.change')}</button>}>
+            <p className="px-4 pb-3 text-sm text-mist-300">{p.etiketten.length ? p.etiketten.map((id) => etikett(id)?.name).filter(Boolean).join(', ') : t('folk.view.labels.none')}</p>
           </Karte>
 
           {k.apps.some((a) => a.app === 'nexmail' || (S.verbindungen as Record<string, { an: boolean }>)[a.app]?.an) && (
-            <Karte icon={<Link2 className={I} aria-hidden />} titel="In den anderen Apps">
+            <Karte icon={<Link2 className={I} aria-hidden />} titel={t('folk.view.apps.title')}>
               {k.apps.filter((a) => a.app === 'nexmail' || (S.verbindungen as Record<string, { an: boolean }>)[a.app]?.an).map((a, i) => (
                 <div key={i} className="flex items-center gap-2.5 border-t border-ink-700/60 px-4 py-2 text-sm first-of-type:border-t-0">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold text-white" style={{ background: { nextime: '#4a6491', nextasks: '#38a9c4', nexmail: '#0f766e', nexpaper: '#9a6a3a' }[a.app] }}>{a.app[3].toUpperCase()}</span>
                   <span className="min-w-0 flex-1"><span className="block text-mist-100">{a.text}</span><span className="block text-xs text-mist-500">{a.app} · {a.zusatz}</span></span>
-                  <button type="button" className="nn-btn-quiet text-[13px]" onClick={() => notiz(`Attrappe: würde ${a.app} an dieser Stelle öffnen.`)}>{a.rechts}</button>
+                  <button type="button" className="nn-btn-quiet text-[13px]" onClick={() => notiz(t('folk.view.apps.mockOpen', { app: a.app }))}>{a.rechts}</button>
                 </div>
               ))}
             </Karte>
@@ -251,7 +268,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
       </div>
       <p className="px-1 text-xs text-mist-600">
         {b.name}
-        {k.geaendert ? ` · zuletzt geändert von ${(KONTEN[k.geaendert.von]?.name ?? 'Unbekannt')} am ${k.geaendert.am}` : ''}
+        {k.geaendert ? ' · ' + t('folk.view.changedBy', { name: kontoName(k.geaendert.von), day: k.geaendert.am }) : ''}
       </p>
     </div>
   )

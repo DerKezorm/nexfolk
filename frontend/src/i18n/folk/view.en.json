@@ -1,0 +1,91 @@
+{
+  "kind": {
+    "mobile": "mobile",
+    "home": "home",
+    "work": "work",
+    "homeFax": "home fax",
+    "workFax": "work fax",
+    "pager": "pager"
+  },
+  "soon": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "inDays_one": "in {{count}} day",
+    "inDays_other": "in {{count}} days"
+  },
+  "noName": "No name",
+  "unknown": "Unknown",
+  "sharedWith": "shared with {{names}}",
+  "from": "from {{name}}",
+  "favourite": {
+    "add": "Add to favourites",
+    "remove": "No longer a favourite",
+    "title": "Favourite · only for you"
+  },
+  "edit": "Edit",
+  "more": "More",
+  "menu": {
+    "labels": "Labels …",
+    "move": "Move to another address book …",
+    "copy": "Copy to another address book",
+    "copied": "Copy in “{{book}}”. Devices with both address books now show the contact twice.",
+    "vcard": "Download as vCard",
+    "delete": "Delete …",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteText": "The contact disappears from “{{book}}” and from all devices. It stays in the trash for 30 days.",
+    "deleteTextShared": "The contact disappears from “{{book}}” for everyone it is shared with, and from all devices. It stays in the trash for 30 days.",
+    "deleteYes": "Delete",
+    "readAlong": "Read along from {{source}}, read only.",
+    "readOnly": "Read only: {{name}} may change it."
+  },
+  "banner": {
+    "source": "“{{book}}” is only read from {{source}}. Changes are made in {{source}}.",
+    "owner": "“{{book}}” belongs to {{name}}. You may read it.",
+    "yours": "Favourite, labels and gift ideas are yours and can be set all the same."
+  },
+  "onPhone": {
+    "title": "On the phone",
+    "fromSource": "Reaches the phone straight from {{source}}, not through nexfolk.",
+    "fromBook": "Reaches every device that has “{{book}}”.",
+    "empty": "No fields for the phone.",
+    "nickname": "Nickname",
+    "note": "Note"
+  },
+  "birthday": {
+    "title": "Birthday",
+    "turns": "turns {{age}}",
+    "inNextime": "in nextime, in the calendar “Birthdays”",
+    "yearUnknown": "year unknown",
+    "noYear": "Without a year the birthday stays in nexfolk. It does not reach the phone, because every device writes it differently."
+  },
+  "onlyHere": {
+    "title": "Only in nexfolk",
+    "add": "Add",
+    "empty": "No relations or anniversaries yet.",
+    "nth_one": "{{count}} year",
+    "nth_other": "{{count}} years",
+    "accountStart": "Is the account of",
+    "accountEnd": "in nexfolk.",
+    "accountHint": "Only a hint of who is who. Mentions and notifications run through each app's own accounts."
+  },
+  "gifts": {
+    "title": "Gift ideas",
+    "onlyYou": "only for you",
+    "empty": "No ideas yet.",
+    "reopen": "Open again",
+    "given": "Given",
+    "placeholder": "Note an idea",
+    "new": "New gift idea",
+    "add": "Add"
+  },
+  "labels": {
+    "title": "Labels",
+    "change": "Change",
+    "none": "None. Labels belong to you only and reach no phone."
+  },
+  "apps": {
+    "title": "In the other apps",
+    "mockOpen": "Mock-up: would open {{app}} here."
+  },
+  "changedBy": "last changed by {{name}} on {{day}}"
+}

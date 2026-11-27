@@ -1,0 +1,63 @@
+{
+  "title": {
+    "book": "Address book",
+    "label": "Label",
+    "favourites": "Favourites",
+    "new": "New from a phone",
+    "all": "All contacts"
+  },
+  "soon": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "inDays_one": "in {{count}} day",
+    "inDays_other": "in {{count}} days"
+  },
+  "select": {
+    "start": "Select several",
+    "end": "Stop selecting",
+    "all": "Select all",
+    "count": "{{count}} selected",
+    "move": "Move …",
+    "labels": "Labels …",
+    "delete": "Delete …",
+    "deleteTitle_one": "Delete {{count}} contact?",
+    "deleteTitle_other": "Delete {{count}} contacts?",
+    "deleteText": "They disappear from their address books and from all devices. They stay in the trash for 30 days. What you may only read stays.",
+    "deleteYes": "Delete",
+    "deleted": "Moved to the trash."
+  },
+  "favourite": "Favourite",
+  "choose": "Choose a contact on the left.",
+  "line": {
+    "readAlong": "Read along from {{source}}",
+    "asOf": "As of {{time}}",
+    "syncBroken": "Sync failing",
+    "changesGoBack": "Changes go back",
+    "readOnly": "read only",
+    "sharedByRead": "Shared by {{name}} · you may read",
+    "sharedByWrite": "Shared by {{name}} · you may change",
+    "sharedWith": "shared with {{names}}",
+    "onlyYou": "only you",
+    "label": "Label · only for you, reaches no phone",
+    "new": "Created on a phone. One click puts each where it belongs.",
+    "favourites": "Only for you",
+    "books_one": "from {{count}} address book",
+    "books_other": "from {{count}} address books"
+  },
+  "empty": {
+    "title": "No contacts yet.",
+    "text": "Move your contacts from iCloud or Google, load a vCard file or start with an empty address book.",
+    "firstSteps": "First steps",
+    "addBook": "Add an address book",
+    "favourites": "No favourites yet. Mark a contact with the star.",
+    "label": "Nobody with this label yet. Open a contact and choose this one under “Labels”.",
+    "new": "All sorted.",
+    "all": "Nobody here yet."
+  },
+  "fromPhone": {
+    "liesIn": "in {{book}}",
+    "leave": "Leave in {{book}}",
+    "stays": "{{name}} stays in “{{book}}”.",
+    "moved": "{{name}} is now in “{{book}}” and also with {{names}}."
+  }
+}

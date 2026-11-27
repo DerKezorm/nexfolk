@@ -1,0 +1,150 @@
+{
+  "color": "Farbe",
+  "colorOf": "Farbe {{color}}",
+  "name": "Name",
+  "namePlaceholder": "zum Beispiel Verein",
+  "save": "Sichern",
+  "create": "Anlegen",
+  "unknown": "Unbekannt",
+  "check": "Nachsehen",
+  "contacts_one": "{{count}} Kontakt",
+  "contacts_other": "{{count}} Kontakte",
+  "sourceName": {
+    "icloud": "iCloud",
+    "google": "Google",
+    "carddav": "CardDAV-Server"
+  },
+  "book": {
+    "editTitle": "Name und Farbe",
+    "newTitle": "Neues Adressbuch",
+    "nameMissing": "Gib dem Adressbuch einen Namen.",
+    "created": "„{{name}}“ angelegt. Unter Einstellungen › Mein Konto › Auf iPhone und Co wählst du, auf welche Geräte es kommt.",
+    "colorHint": "Die Farbe gibt es nur in nexfolk. Aufs Handy kommt der Name."
+  },
+  "add": {
+    "title": "Adressbuch hinzufügen",
+    "choose": "Wählen",
+    "hint": "Aus iCloud und anderen CardDAV-Servern zieht nexfolk die Kontakte einmal um. Dauerhaft mitlesen kommt später.",
+    "ways": {
+      "neu": { "title": "Neues Adressbuch", "text": "Leer, liegt nur in nexfolk." },
+      "icloud": { "title": "Aus iCloud", "text": "Mit Apple-ID und app-spezifischem Passwort." },
+      "google": { "title": "Aus Google", "text": "Privat oder Google Workspace der Firma." },
+      "carddav": { "title": "Anderer CardDAV-Server", "text": "Nextcloud, Fastmail, Synology und andere." },
+      "vcard": { "title": "vCard-Datei laden", "text": "Eine .vcf-Datei aus einem anderen Programm." }
+    }
+  },
+  "share": {
+    "title": "„{{name}}“ teilen",
+    "mayChange": "Darf ändern",
+    "mayRead": "Darf lesen",
+    "person": "Person",
+    "right": "Recht",
+    "rightFor": "Recht für {{name}}",
+    "everyoneHas": "Alle Konten haben schon Zugriff",
+    "add": "Hinzufügen",
+    "missing": "Fehlt jemand? Unter Einstellungen › Server › Konten lädt der Betreiber neue Personen ein.",
+    "who": "Wer es sieht",
+    "owner": "Eigentümer",
+    "remove": "Entfernen",
+    "hint": "Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich."
+  },
+  "label": {
+    "renameTitle": "Etikett umbenennen",
+    "newTitle": "Neues Etikett",
+    "nameHint": "Etiketten gehören nur dir und können Kontakte aus allen Adressbüchern enthalten. Aufs Handy kommen sie nicht."
+  },
+  "print": {
+    "title": "Adressetiketten drucken",
+    "sheetZweckform": "Zweckform 3422 · 70 × 37 mm · 24 je Blatt",
+    "sheetAvery": "Avery L7163 · 99,1 × 38,1 mm · 14 je Blatt",
+    "bookOption": "Adressbuch {{name}}",
+    "labelOption": "Etikett {{name}}",
+    "for": "Für",
+    "sheet": "Bogen",
+    "household": "Je Haushalt ein Etikett",
+    "householdHint": "Gleiche Anschrift wird zu „Ruth und Herbert Hollis“.",
+    "and": "und",
+    "labels_one": "{{count}} Etikett",
+    "labels_other": "{{count}} Etiketten",
+    "onSheets_one": "auf {{count}} Blatt",
+    "onSheets_other": "auf {{count}} Blatt",
+    "withoutAddress": "{{count}} ohne Adresse ausgelassen",
+    "pdf": "PDF laden",
+    "mock": "Attrappe: Etiketten.pdf würde jetzt geladen."
+  },
+  "move": {
+    "title_one": "{{count}} Kontakt verschieben",
+    "title_other": "{{count}} Kontakte verschieben",
+    "sharedWith": "geteilt mit {{names}}",
+    "readOnly_one": "{{count}} davon liegen in einem Adressbuch, das du nur lesen darfst. Die bleiben, wo sie sind.",
+    "readOnly_other": "{{count}} davon liegen in einem Adressbuch, das du nur lesen darfst. Die bleiben, wo sie sind.",
+    "devicesHint": "Geräte, die das neue Adressbuch haben, holen die Kontakte beim nächsten Abgleich. Wer es mit dir teilt, sieht sie dann auch.",
+    "go": "Verschieben",
+    "done": "Verschoben nach „{{name}}“."
+  },
+  "pick": {
+    "title": "Etiketten",
+    "forName": "Für {{name}}. Etiketten gehören nur dir und kommen auf kein Handy.",
+    "forCount_one": "Für {{count}} Kontakt. Etiketten gehören nur dir und kommen auf kein Handy.",
+    "forCount_other": "Für {{count}} Kontakte. Etiketten gehören nur dir und kommen auf kein Handy.",
+    "newLabel": "Neues Etikett …"
+  },
+  "password": {
+    "appSpecific": "App-spezifisches Passwort",
+    "plain": "Passwort",
+    "notKept": "nexfolk merkt es sich nicht und fragt jedes Mal neu."
+  },
+  "back": {
+    "title": "Zurück nach {{source}}",
+    "write": "Nach {{source}} schreiben",
+    "intro": "nexfolk schreibt die Kontakte dieser Adressbücher in dein {{source}} ({{account}}).",
+    "introIcloud": "iCloud hat nur ein Adressbuch; aus jedem nexfolk-Adressbuch wird dort eine Liste.",
+    "introOther": "Jeder Kontakt bekommt dort den Namen seines Adressbuchs als Kategorie.",
+    "goes_one": "{{count}} Kontakt geht nach {{source}}.",
+    "goes_other": "{{count}} Kontakte gehen nach {{source}}.",
+    "there_one": "{{count}} ist dort schon und wird nicht doppelt angelegt.",
+    "there_other": "{{count}} sind dort schon und werden nicht doppelt angelegt.",
+    "stays": "Etiketten, Geschenkideen und Beziehungen bleiben in nexfolk.",
+    "after": "Danach auf dem Handy: {{source}}-Kontakte wieder einschalten und nexfolk entfernen. nexfolk selbst löscht nichts, weder hier noch in {{source}}.",
+    "written_one": "{{count}} Kontakt nach {{source}} geschrieben",
+    "written_other": "{{count}} Kontakte nach {{source}} geschrieben",
+    "wereThere_one": "{{count}} war schon dort",
+    "wereThere_other": "{{count}} waren schon dort"
+  },
+  "fetch": {
+    "title": "Neues aus {{source}} holen",
+    "go": "Holen",
+    "intro": "nexfolk sieht in {{source}} ({{account}}) nach, was seit dem Umzug dazugekommen ist. Was nexfolk schon hat, holt es nicht doppelt, und was du hier geändert hast, bleibt.",
+    "nothing": "In {{source}} ist nichts dazugekommen, was nexfolk noch nicht hat.",
+    "found_one": "Seit dem Umzug ist in {{source}} ein Kontakt dazugekommen",
+    "found_other": "Seit dem Umzug sind in {{source}} {{count}} Kontakte dazugekommen",
+    "missing_one": "und einer hat etwas, das nexfolk noch fehlt",
+    "missing_other": "und {{count}} haben etwas, das nexfolk noch fehlt",
+    "noTwice": "Was nexfolk schon hat, holt es nicht doppelt.",
+    "rows": "Neues aus {{source}}",
+    "new": "neu",
+    "goesTo": "{{name}} kommt nach",
+    "skip": "nicht holen",
+    "supplemented": "ergänzt · {{what}}",
+    "supplementIn": "{{name}} ergänzen in „{{book}}“",
+    "footer": "„Nicht holen“ merkt sich nexfolk: Der Kontakt erscheint hier nicht wieder. Ergänzt wird nur, was in nexfolk fehlt; nichts wird überschrieben.",
+    "doneNew": "{{count}} neu geholt",
+    "doneSupplemented": "{{count}} ergänzt",
+    "doneSkipped": "{{count}} nicht geholt (kommen nicht wieder)"
+  },
+  "what": {
+    "phones": "neue Telefonnummer",
+    "emails": "neue Mailadresse",
+    "addresses": "neue Adresse",
+    "urls": "neue Webadresse",
+    "prefix": "Titel",
+    "middle": "weitere Vornamen",
+    "suffix": "Namenszusatz",
+    "nickname": "Spitzname",
+    "org": "Firma",
+    "department": "Abteilung",
+    "title": "Position",
+    "birthday": "Geburtstag",
+    "note": "Notiz"
+  }
+}

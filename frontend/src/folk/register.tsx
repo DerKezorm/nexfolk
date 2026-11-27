@@ -4,7 +4,9 @@
  * the pages inside the shell; the cards of Settings, Connections; the dialogs and the probe over every page.
  */
 import { Cake, Copy, MoreHorizontal, Plus, Search, Smartphone, Sparkles, Star, Trash2, Users } from 'lucide-react'
+import i18n from 'i18next'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { Menu } from '../components/Menu'
@@ -27,6 +29,7 @@ const zeileKlasse = ({ isActive }: { isActive: boolean }) => ZEILE + (isActive ?
 
 function NeuerKontakt() {
   useFolk()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   return (
@@ -39,13 +42,14 @@ function NeuerKontakt() {
         data-testid="new-contact"
       >
         <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-        Neuer Kontakt
+        {t('folk.sidebar.newContact')}
       </button>
     </div>
   )
 }
 
 function SuchEintrag() {
+  const { t } = useTranslation()
   return (
     <NavLink
       to="/suche"
@@ -54,8 +58,8 @@ function SuchEintrag() {
       }
     >
       <Search className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden />
-      <span className="flex-1">Suchen</span>
-      <kbd className="hidden md:inline">Strg K</kbd>
+      <span className="flex-1">{t('folk.sidebar.search')}</span>
+      <kbd className="hidden md:inline">{t('folk.sidebar.searchKey')}</kbd>
     </NavLink>
   )
 }
@@ -67,6 +71,7 @@ function Zahl({ n, hervor = false }: { n: number; hervor?: boolean }) {
 
 function Orte() {
   useFolk()
+  const { t } = useTranslation()
   const bald = kontakteSichtbar().filter((k) => {
     const d = datumLesen(k.geb)
     return d && tageBis(naechster(d)) <= 7
@@ -78,35 +83,35 @@ function Orte() {
       {!S.einrichtung.gesehen && (
         <NavLink to="/erste-schritte" className={zeileKlasse}>
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent-400" strokeWidth={2} aria-hidden />
-          <span className="min-w-0 flex-1 truncate">Erste Schritte</span>
+          <span className="min-w-0 flex-1 truncate">{t('folk.sidebar.setup')}</span>
         </NavLink>
       )}
       <NavLink to="/" end className={zeileKlasse}>
         <Users className="h-3.5 w-3.5 shrink-0 text-accent-400" strokeWidth={2} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">Alle Kontakte</span>
+        <span className="min-w-0 flex-1 truncate">{t('folk.sidebar.all')}</span>
         <Zahl n={zaehle({ art: 'alle' })} />
       </NavLink>
       <NavLink to="/geburtstage" className={zeileKlasse}>
         <Cake className="h-3.5 w-3.5 shrink-0 text-accent-400" strokeWidth={2} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">Geburtstage</span>
+        <span className="min-w-0 flex-1 truncate">{t('folk.sidebar.birthdays')}</span>
         {bald > 0 && <Zahl n={bald} hervor />}
       </NavLink>
       <NavLink to="/favoriten" className={zeileKlasse}>
         <Star className="h-3.5 w-3.5 shrink-0 text-accent-400" strokeWidth={2} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">Favoriten</span>
+        <span className="min-w-0 flex-1 truncate">{t('folk.sidebar.favourites')}</span>
         <Zahl n={zaehle({ art: 'fav' })} />
       </NavLink>
       {neu > 0 && (
-        <NavLink to="/neu" className={zeileKlasse} title="Auf einem Handy angelegt, noch nicht einsortiert">
+        <NavLink to="/neu" className={zeileKlasse} title={t('folk.sidebar.newFromPhoneHint')}>
           <Smartphone className="h-3.5 w-3.5 shrink-0 text-accent-400" strokeWidth={2} aria-hidden />
-          <span className="min-w-0 flex-1 truncate">Neu vom Handy</span>
+          <span className="min-w-0 flex-1 truncate">{t('folk.sidebar.newFromPhone')}</span>
           <Zahl n={neu} hervor />
         </NavLink>
       )}
       {doppelt > 0 && (
         <NavLink to="/doppelte" className={zeileKlasse}>
           <Copy className="h-3.5 w-3.5 shrink-0 text-accent-400" strokeWidth={2} aria-hidden />
-          <span className="min-w-0 flex-1 truncate">Doppelte</span>
+          <span className="min-w-0 flex-1 truncate">{t('folk.sidebar.duplicates')}</span>
           <Zahl n={doppelt} />
         </NavLink>
       )}
@@ -115,13 +120,14 @@ function Orte() {
 }
 
 function BuchZeile({ b }: { b: Buch }) {
+  const { t } = useTranslation()
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const navigate = useNavigate()
   const r = recht(b)
   const eigen = b.besitzer === S.ich
   return (
     <>
-      <NavLink to={filterPfad({ art: 'buch', id: b.id })} className={zeileKlasse} title={b.mitlesen ? `Aus ${quellName(b)} mitgelesen, Stand ${b.mitlesen.stand}` : b.name}>
+      <NavLink to={filterPfad({ art: 'buch', id: b.id })} className={zeileKlasse} title={b.mitlesen ? t('folk.sidebar.readAlong', { source: quellName(b), when: b.mitlesen.stand }) : b.name}>
         <BuchMark b={b} />
         <span className="min-w-0 truncate">{b.name}</span>
         <BuchZusatz b={b} />
@@ -131,7 +137,7 @@ function BuchZeile({ b }: { b: Buch }) {
         </span>
         <button
           type="button"
-          aria-label={`Mehr zu ${b.name}`}
+          aria-label={t('folk.sidebar.more', { name: b.name })}
           onClick={(event) => {
             event.preventDefault()
             event.stopPropagation()
@@ -144,21 +150,21 @@ function BuchZeile({ b }: { b: Buch }) {
       </NavLink>
       {menu && (
         <Menu anchor={menu} onClose={() => setMenu(null)} label={b.name}>
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); navigate(filterPfad({ art: 'buch', id: b.id })) }}>Nur dieses zeigen</button>
-          {eigen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); buchDialog(b) }}>Name und Farbe …</button>}
-          {eigen && !b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); teilenDialog(b) }}>Teilen …</button>}
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); navigate('/settings/devices') }}>Auf welche Geräte …</button>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); navigate(filterPfad({ art: 'buch', id: b.id })) }}>{t('folk.sidebar.book.onlyThis')}</button>
+          {eigen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); buchDialog(b) }}>{t('folk.sidebar.book.nameColour')}</button>}
+          {eigen && !b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); teilenDialog(b) }}>{t('folk.sidebar.book.share')}</button>}
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); navigate('/settings/devices') }}>{t('folk.sidebar.book.devices')}</button>
           <div className="my-1 h-px bg-ink-700" />
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettenDruck({ art: 'buch', id: b.id }) }}>Adressetiketten drucken …</button>
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); vcardSichern(b.id) }}>Als vCard laden</button>
-          {b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={async () => { setMenu(null); const r = await abgleichen(b); if (r) notiz(r.error ? `Abgleich mit ${quellName(b)} ging nicht: ${r.error}` : `„${b.name}“ ist auf dem Stand von ${quellName(b)}.`) }}>Jetzt abgleichen</button>}
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettenDruck({ art: 'buch', id: b.id }) }}>{t('folk.sidebar.book.printLabels')}</button>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); vcardSichern(b.id) }}>{t('folk.sidebar.book.vcard')}</button>
+          {b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={async () => { setMenu(null); const r = await abgleichen(b); if (r) notiz(r.error ? t('folk.sidebar.book.syncFailed', { source: quellName(b), error: r.error }) : t('folk.sidebar.book.synced', { name: b.name, source: quellName(b) })) }}>{t('folk.sidebar.book.syncNow')}</button>}
           <div className="my-1 h-px bg-ink-700" />
           {eigen ? (
-            <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { setMenu(null); buchWeg(b, navigate) }}>{b.mitlesen ? 'Verbindung trennen …' : 'Löschen …'}</button>
+            <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { setMenu(null); buchWeg(b, navigate) }}>{b.mitlesen ? t('folk.sidebar.book.disconnect') : t('folk.sidebar.book.delete')}</button>
           ) : (
-            <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { setMenu(null); verlassen(b, navigate) }}>Freigabe verlassen …</button>
+            <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { setMenu(null); verlassen(b, navigate) }}>{t('folk.sidebar.book.leave')}</button>
           )}
-          {!eigen && <p className="px-2.5 py-1 text-xs text-mist-500">Von {vorname(b.besitzer)} · du darfst {r === 'lesen' ? 'lesen' : 'ändern'}</p>}
+          {!eigen && <p className="px-2.5 py-1 text-xs text-mist-500">{t(r === 'lesen' ? 'folk.sidebar.book.fromRead' : 'folk.sidebar.book.fromWrite', { name: vorname(b.besitzer) })}</p>}
         </Menu>
       )}
     </>
@@ -166,12 +172,13 @@ function BuchZeile({ b }: { b: Buch }) {
 }
 
 function buchWeg(b: Buch, navigate: (to: string) => void) {
+  const count = zaehle({ art: 'buch', id: b.id })
   bestaetigen({
-    titel: b.mitlesen ? `Verbindung zu „${b.name}“ trennen?` : `„${b.name}“ löschen?`,
+    titel: i18n.t(b.mitlesen ? 'folk.sidebar.book.disconnectAsk' : 'folk.sidebar.book.deleteAsk', { name: b.name }),
     text: b.mitlesen
-      ? `Die Kontakte verschwinden aus nexfolk. In ${quellName(b)} bleiben sie, dein Handy holt sie weiter von dort.`
-      : `${zaehle({ art: 'buch', id: b.id })} Kontakte verschwinden${b.freigaben.length ? ' auch bei allen, mit denen du es teilst, und' : ''} von allen Geräten, endgültig und ohne Papierkorb.`,
-    ja: b.mitlesen ? 'Trennen' : 'Löschen',
+      ? i18n.t('folk.sidebar.book.disconnectText', { source: quellName(b) })
+      : i18n.t(b.freigaben.length ? 'folk.sidebar.book.deleteTextShared' : 'folk.sidebar.book.deleteText', { count }),
+    ja: i18n.t(b.mitlesen ? 'folk.sidebar.book.disconnectYes' : 'folk.sidebar.book.deleteYes'),
     gefahr: true,
     beiJa: async () => {
       if ((await buchLoeschen(b.id)) !== undefined) navigate('/')
@@ -180,9 +187,9 @@ function buchWeg(b: Buch, navigate: (to: string) => void) {
 }
 function verlassen(b: Buch, navigate: (to: string) => void) {
   bestaetigen({
-    titel: `„${b.name}“ verlassen?`,
-    text: `Du siehst die Kontakte dann nicht mehr, auch nicht auf deinen Geräten. ${vorname(b.besitzer)} kann dich wieder einladen.`,
-    ja: 'Verlassen',
+    titel: i18n.t('folk.sidebar.book.leaveAsk', { name: b.name }),
+    text: i18n.t('folk.sidebar.book.leaveText', { owner: vorname(b.besitzer) }),
+    ja: i18n.t('folk.sidebar.book.leaveYes'),
     gefahr: true,
     beiJa: async () => {
       if ((await freigabeWeg(b, S.ich)) !== undefined) navigate('/')
@@ -200,12 +207,13 @@ function Plus14({ label, onClick }: { label: string; onClick: () => void }) {
 
 function Buecher() {
   useFolk()
+  const { t } = useTranslation()
   const eigene = eigeneBuecher()
   const mit = mitgeleseneBuecher()
   return (
     <div className="pb-2">
-      <SidebarHead title="Adressbücher" action={<Plus14 label="Adressbuch hinzufügen" onClick={buchHinzu} />} />
-      {eigene.length === 0 && <p className="px-2.5 py-2 text-xs text-mist-500">Noch keine Adressbücher.</p>}
+      <SidebarHead title={t('folk.sidebar.books')} action={<Plus14 label={t('folk.sidebar.addBook')} onClick={buchHinzu} />} />
+      {eigene.length === 0 && <p className="px-2.5 py-2 text-xs text-mist-500">{t('folk.sidebar.noBooks')}</p>}
       <div className="flex flex-col gap-0.5">
         {eigene.map((b) => (
           <BuchZeile key={b.id} b={b} />
@@ -213,7 +221,7 @@ function Buecher() {
       </div>
       {mit.length > 0 && (
         <>
-          <SidebarHead title="Mitgelesen" />
+          <SidebarHead title={t('folk.sidebar.readAlongHead')} />
           <div className="flex flex-col gap-0.5">
             {mit.map((b) => (
               <BuchZeile key={b.id} b={b} />
@@ -226,6 +234,7 @@ function Buecher() {
 }
 
 function EtikettChip({ e }: { e: Etikett }) {
+  const { t } = useTranslation()
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const navigate = useNavigate()
   return (
@@ -236,7 +245,7 @@ function EtikettChip({ e }: { e: Etikett }) {
           event.preventDefault()
           setMenu({ x: event.clientX, y: event.clientY })
         }}
-        title={`${zaehle({ art: 'etikett', id: e.id })} Kontakte · Rechtsklick für mehr`}
+        title={t('folk.sidebar.label.title', { count: zaehle({ art: 'etikett', id: e.id }) })}
         className={({ isActive }) => 'flex max-w-[220px] items-center gap-1.5 truncate rounded-md px-2 py-[3px] text-[12.5px] ' + (isActive ? 'nn-chosen font-semibold' : 'bg-ink-800 text-accent-400 hover:bg-ink-700')}
       >
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: e.farbe }} />
@@ -244,8 +253,8 @@ function EtikettChip({ e }: { e: Etikett }) {
       </NavLink>
       {menu && (
         <Menu anchor={menu} onClose={() => setMenu(null)} label={e.name} align="start">
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettDialog(e) }}>Umbenennen …</button>
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettenDruck({ art: 'etikett', id: e.id }) }}>Adressetiketten drucken …</button>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettDialog(e) }}>{t('folk.sidebar.label.rename')}</button>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettenDruck({ art: 'etikett', id: e.id }) }}>{t('folk.sidebar.book.printLabels')}</button>
           <div className="my-1 h-px bg-ink-700" />
           <button
             type="button"
@@ -253,10 +262,10 @@ function EtikettChip({ e }: { e: Etikett }) {
             className="nn-menu-item text-bad-500"
             onClick={() => {
               setMenu(null)
-              bestaetigen({ titel: `Etikett „${e.name}“ löschen?`, text: 'Nur das Etikett verschwindet. Die Kontakte bleiben in ihren Adressbüchern.', ja: 'Löschen', gefahr: true, beiJa: async () => { if ((await etikettLoeschen(e.id)) !== undefined) navigate('/') } })
+              bestaetigen({ titel: t('folk.sidebar.label.deleteAsk', { name: e.name }), text: t('folk.sidebar.label.deleteText'), ja: t('folk.sidebar.book.deleteYes'), gefahr: true, beiJa: async () => { if ((await etikettLoeschen(e.id)) !== undefined) navigate('/') } })
             }}
           >
-            Etikett löschen …
+            {t('folk.sidebar.label.delete')}
           </button>
         </Menu>
       )}
@@ -266,12 +275,13 @@ function EtikettChip({ e }: { e: Etikett }) {
 
 function Etiketten() {
   useFolk()
+  const { t } = useTranslation()
   const es = etiketten()
   return (
-    <section aria-label="Etiketten" className="pb-2">
-      <SidebarHead title="Etiketten" action={<Plus14 label="Neues Etikett" onClick={() => etikettDialog()} />} />
+    <section aria-label={t('folk.sidebar.labels')} className="pb-2">
+      <SidebarHead title={t('folk.sidebar.labels')} action={<Plus14 label={t('folk.sidebar.newLabel')} onClick={() => etikettDialog()} />} />
       {es.length === 0 ? (
-        <p className="px-2.5 py-1 text-xs text-mist-500">Noch keine Etiketten. Sie bleiben in nexfolk und kommen auf kein Handy.</p>
+        <p className="px-2.5 py-1 text-xs text-mist-500">{t('folk.sidebar.noLabels')}</p>
       ) : (
         <ul className="flex flex-wrap gap-1.5 px-2.5 py-0.5">
           {es.map((e) => (
@@ -284,11 +294,12 @@ function Etiketten() {
 }
 
 function Papierkorb() {
+  const { t } = useTranslation()
   return (
     <div className="mt-3 border-t border-ink-700 pt-2 pb-2">
       <NavLink to="/papierkorb" className={({ isActive }) => 'flex h-8 items-center gap-2 rounded-lg px-2.5 text-[13.5px] ' + (isActive ? 'nn-chosen font-semibold' : 'text-mist-300 hover:bg-ink-800 hover:text-mist-100')}>
         <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-        Papierkorb
+        {t('folk.sidebar.trash')}
       </NavLink>
     </div>
   )

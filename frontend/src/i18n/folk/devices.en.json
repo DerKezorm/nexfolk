@@ -1,0 +1,100 @@
+{
+  "kind": {
+    "iphone": "iPhone",
+    "ipad": "iPad",
+    "mac": "Mac",
+    "android": "Android with DAVx5",
+    "thunderbird": "Thunderbird",
+    "outlook": "Outlook with CalDav Synchronizer",
+    "andere": "Other program"
+  },
+  "never": "never",
+  "allBooks": "all address books, new ones too",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copyLabel": "Copy: {{label}}",
+  "title": "Devices",
+  "subtitle": "Every device gets its own password and only the address books you choose here. Only the fields every device understands reach the device.",
+  "httpsTitle": "Only over HTTPS",
+  "httpsText": "Phones get the address books only when nexfolk is reachable at an https address. Set up HTTPS: Server › Sign-in › Public address.",
+  "lastSync": "last synced {{when}}",
+  "books": "Address books",
+  "remove": "Remove",
+  "removed": "“{{name}}” removed. Its password no longer works.",
+  "none": "No device yet.",
+  "add": "Add device",
+  "bookFirst": "Create an address book first.",
+  "manual": {
+    "title": "Set up by hand",
+    "subtitle": "For programs without a QR code. The password is the device password nexfolk shows once when you add a device."
+  },
+  "address": "Address",
+  "user": "User name",
+  "devicePassword": "Device password",
+  "password": "Password",
+  "hints": {
+    "title": "Good to know",
+    "appleLead": "iPhone and iPad:",
+    "apple": "The profile adds a contacts account for each address book. Under Settings › Apps › Contacts › Default Account you choose where new contacts from the phone go.",
+    "readOnlyLead": "Read only:",
+    "readOnly": "If someone changes a contact on an iPhone from an address book they may only read, iOS stores the change as a card of its own in iCloud. Nothing changes in nexfolk.",
+    "androidLead": "Android",
+    "android": "needs the app DAVx5. Every address book becomes an account of its own there; you pick it when you set it up.",
+    "outlookLead": "Outlook on Windows",
+    "outlook": "needs the free add-in “CalDav Synchronizer”. Thunderbird can do it on its own.",
+    "newLead": "New contacts from a phone",
+    "new": "wait under “New from a phone” until you sort them in."
+  },
+  "setupTitle": "Set up {{name}}",
+  "qrAlt": "QR code for the setup",
+  "apple": {
+    "scan": "Scan the QR code with the device's camera.",
+    "install": "“Download profile”, then install it in Settings. It adds a contacts account for each address book.",
+    "default": "Settings › Apps › Contacts › Default Account: where new contacts from the phone go."
+  },
+  "android": {
+    "install": "Install DAVx5 (F-Droid or Play Store).",
+    "login": "“Login with URL and user name”, enter the three details.",
+    "books": "Tick the address books under CardDAV."
+  },
+  "outlook": {
+    "install": "Install the free add-in “CalDav Synchronizer”.",
+    "profile": "New profile “CardDAV”, enter the three details, one Outlook contacts folder for each address book."
+  },
+  "other": {
+    "add": "Add a CardDAV address book in the program.",
+    "enter": "Enter the address, user name and device password. The program finds the address books by itself."
+  },
+  "onlyNow_one": "You see the device password only now. It works only for the contacts, not for signing in to nexfolk. The QR code works for {{count}} minute.",
+  "onlyNow_other": "You see the device password only now. It works only for the contacts, not for signing in to nexfolk. The QR code works for {{count}} minutes.",
+  "done": "Done",
+  "changed": "The device picks up the change at its next sync.",
+  "name": "Name",
+  "namePlaceholder": "Anna's iPhone",
+  "kindLabel": "Kind",
+  "allBooksCheck": "All address books, including those added later",
+  "theseBooks": "These address books go to the device",
+  "directFrom": "comes straight from {{source}}",
+  "from": "from {{name}}",
+  "cancel": "Cancel",
+  "save": "Save",
+  "next": "Next",
+  "page": {
+    "title": "Set up nexfolk",
+    "refused": "In nexfolk, add a new device under Settings › My account › On iPhone and more.",
+    "profileText": "The profile adds a contacts account for each address book. iOS calls it “Not Verified”, which is usual for such profiles.",
+    "loadProfile": "Download profile",
+    "after": "Then",
+    "allow": "“Allow”, then Settings › “Profile Downloaded” › Install.",
+    "default": "Settings › Apps › Contacts › Default Account: where new contacts go.",
+    "lists": "In the Contacts app, the address books stand one by one under “Lists”.",
+    "byHand": "Enter it by hand instead",
+    "passwordOnce": "nexfolk shows the password only now.",
+    "android": "In DAVx5: “Login with URL and user name” and enter these three details.",
+    "other": "Add a CardDAV address book in the program and enter these three details.",
+    "show": "Show the details",
+    "books": "These address books come along",
+    "read": "read only",
+    "write": "change"
+  }
+}

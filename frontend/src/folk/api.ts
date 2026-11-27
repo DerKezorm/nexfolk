@@ -2,8 +2,10 @@
  * The contacts' part of the server's API, and the translation between its English fields and the shapes the pages of
  * the mock-up were built on (`data.ts`).
  */
+import i18n from 'i18next'
+
 import { api } from '../api/client'
-import { formatMoment } from '../vendor/nexui'
+import { formatDay, formatMoment } from '../vendor/nexui'
 import type { Adr, Buch, Etikett, Kontakt, Konto, Mail, PaArt, Recht, Tel, TelArt, Web } from './data'
 
 type Kind = 'home' | 'work'
@@ -31,7 +33,7 @@ export type ApiBook = {
   moved?: { kind: 'icloud' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
 }
 export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
-export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string }[] }
+export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string; kind?: 'number' | 'mail' | 'name'; value?: string }[] }
 
 const TEL_IN: Record<PhoneKind, TelArt> = { mobile: 'handy', home: 'privat', work: 'arbeit', home_fax: 'fax-privat', work_fax: 'fax-arbeit', pager: 'pager' }
 const TEL_OUT = Object.fromEntries(Object.entries(TEL_IN).map(([k, v]) => [v, k])) as Record<TelArt, PhoneKind>
@@ -40,10 +42,8 @@ const PA_OUT = (a: PaArt): Kind => (a === 'arbeit' ? 'work' : 'home')
 export const RECHT_IN = (r: 'read' | 'write'): Recht => (r === 'write' ? 'aendern' : 'lesen')
 export const RECHT_OUT = (r: Recht): 'read' | 'write' => (r === 'aendern' ? 'write' : 'read')
 
-const tag = (iso: string) => {
-  const d = new Date(iso)
-  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`
-}
+// A day in the page's language ("24.02.2027", "24/02/2027"); the store loads anew when the language changes.
+const tag = (iso: string) => formatDay(iso, i18n.language)
 
 export function kontaktVon(c: ApiContact, ich: number): Kontakt {
   const f = c.fields
@@ -88,13 +88,13 @@ export const gemeinsamVon = (k: Kontakt) => ({
   account: k.konto,
 })
 
-// The one form of a moment (ui 1.1.2, E65), in German like the pages that show it.
-const uhrzeit = (iso: string) => formatMoment(iso, 'de')
+// The one form of a moment (ui 1.1.2, E65), in the page's language; the store loads anew when it changes.
+const uhrzeit = (iso: string) => formatMoment(iso, i18n.language)
 
 export function buchVon(b: ApiBook, ich: number): Buch {
   return {
     id: b.id, name: b.name, farbe: b.color, besitzer: b.owner, quelle: b.source?.kind ?? 'eigen', herkunft: b.origin || undefined, anzahl: b.count,
-    mitlesen: b.source ? { konto: b.source.user, schreiben: b.source.write, stand: b.source.last_sync_at ? uhrzeit(b.source.last_sync_at) : 'noch nie', fehler: b.source.error } : undefined,
+    mitlesen: b.source ? { konto: b.source.user, schreiben: b.source.write, stand: b.source.last_sync_at ? uhrzeit(b.source.last_sync_at) : i18n.t('folk.store.never'), fehler: b.source.error } : undefined,
     umzug: b.moved
       ? { art: b.moved.kind, konto: b.moved.user, url: b.moved.url, href: b.moved.href, am: uhrzeit(b.moved.at), geholt: b.moved.pulled_at ? uhrzeit(b.moved.pulled_at) : undefined, zurueck: b.moved.returned_at ? uhrzeit(b.moved.returned_at) : undefined }
       : undefined,

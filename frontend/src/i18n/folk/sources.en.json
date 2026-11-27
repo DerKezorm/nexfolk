@@ -1,0 +1,66 @@
+{
+  "quoted": "“{{name}}”",
+  "summary": "“{{name}}”: {{parts}}.",
+  "created": "{{count}} new",
+  "updated": "{{count}} updated",
+  "skipped": "{{count}} skipped without a name",
+  "labels": "labels: {{names}}",
+  "sourceName": {
+    "icloud": "iCloud",
+    "google": "Google",
+    "carddav": "CardDAV server"
+  },
+  "vcard": {
+    "title": "Load a vCard file",
+    "load": "Load",
+    "pickFile": "Choose a file",
+    "fileHint": ".vcf, also with many contacts. Groups in the file become labels.",
+    "target": "Into which address book",
+    "newBook": "New address book",
+    "newName": "Name of the new address book",
+    "namePlaceholder": "for example Old contacts",
+    "sameHint": "A contact the address book has already (same ID from the same source) is updated instead of doubled."
+  },
+  "google": {
+    "title": "From Google",
+    "later": "A direct connection to Google comes in a later round.",
+    "meanwhile": "Until then: in Google Contacts, choose “Export” with the vCard format and bring the file in here with “Load a vCard file”."
+  },
+  "readAlong": {
+    "doneTitle": "Connected",
+    "doneWrite": "{{names}} now appears under “Read along”. nexfolk syncs every 15 minutes and writes changes back.",
+    "doneShow": "{{names}} now appears under “Read along”. nexfolk syncs every 15 minutes and only shows the contacts.",
+    "phoneStays": "On the phone everything stays as it is: these contacts keep coming straight from {{source}}, and nexfolk doesn't pass them on a second time."
+  },
+  "moved": {
+    "title": "Moved",
+    "phoneTitle": "Now on the phone",
+    "step1": "1. Under Settings › My account › On iPhone and more, bring the address book to the phone.",
+    "step2": "2. Once everything is there:",
+    "offIcloud": "turn off Settings › [your name] › iCloud › Contacts.",
+    "offOther": "turn off the contacts from {{source}} on the phone.",
+    "twice": "Otherwise every contact shows up twice. nexfolk deletes nothing in {{source}} itself."
+  },
+  "mode": {
+    "how": "How?",
+    "move": "Move",
+    "readAlong": "Read along",
+    "recommended": "Recommended",
+    "moveHint": "Bring them over once, then nexfolk is the source. Lists become your labels. nexfolk doesn't keep the password.",
+    "readAlongHint": "{{source}} stays the source, nexfolk syncs every 15 minutes. Your phone keeps getting these contacts straight from {{source}}. For that, nexfolk keeps the password, encrypted. Good for contacts your company sets.",
+    "writeBack": "Write changes back to {{source}}",
+    "writeBackHint": "Off: nexfolk only shows the contacts. If both sides change the same contact, {{source}} wins.",
+    "icloudContacts": "iCloud Contacts"
+  },
+  "connect": {
+    "title": "Connect {{source}}",
+    "go": "Connect",
+    "appleId": "Apple Account",
+    "appPassword": "App-specific password",
+    "appPasswordHint": "account.apple.com › Sign-In and Security › App-Specific Passwords. Your normal Apple password doesn't work here.",
+    "address": "Address",
+    "addressHint": "The address of the CardDAV server, for example https://cloud.example.org/remote.php/dav/",
+    "user": "User name",
+    "password": "Password"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "unknown": "Unknown",
+  "from": "from {{name}}",
+  "mayRead": "you may read",
+  "mayWrite": "you may change",
+  "books": {
+    "title": "Address books",
+    "subtitle": "Where a contact lives. The address book decides who sees it and which devices it reaches.",
+    "countContacts_one": "{{count}} contact",
+    "countContacts_other": "{{count}} contacts",
+    "readAlongFrom": "read along from {{source}} ({{account}})",
+    "asOf": "as of {{when}}",
+    "changesGoBack": "changes go back",
+    "readOnly": "read only",
+    "sharedWith": "shared with {{names}}",
+    "onlyYou": "only you",
+    "add": "Add address book"
+  },
+  "newContacts": {
+    "title": "New contacts",
+    "subtitle": "Where a new contact goes when no address book is open. On a phone, the phone decides (iPhone: Settings › Apps › Contacts › Default Account).",
+    "default": "Default address book",
+    "hint": "What lands in the wrong address book on a phone, you move with one click under “New from a phone”."
+  },
+  "sources": {
+    "title": "Accounts nexfolk fetches contacts from",
+    "subtitle": "Move: fetch once, then nexfolk is the source. Read along: the source stays, your phone keeps fetching these contacts from there, and nexfolk does not pass them on a second time.",
+    "none": "No accounts connected yet.",
+    "rows": "Accounts",
+    "moved": "Moved to “{{book}}” · {{text}}",
+    "readAlong": "Read along in “{{book}}” · {{text}}",
+    "fetchNew": "Fetch new ones",
+    "back": "Back to {{source}}",
+    "writeBack": "Write changes back",
+    "icloud": "Connect iCloud",
+    "google": "Connect Google",
+    "carddav": "CardDAV server"
+  },
+  "shares": {
+    "mine": "What you share",
+    "mineSubtitle": "Whoever sees an address book chooses whether it goes to their devices. Labels, favourites and gift ideas stay with each person.",
+    "read": "{{name}} (read)",
+    "write": "{{name}} (change)",
+    "readAlong": "Read along, cannot be shared",
+    "onlyYou": "Only you",
+    "share": "Share",
+    "others": "What others share with you",
+    "othersSubtitle": "When an account is deleted, a shared address book goes to a person who may change it instead of disappearing.",
+    "none": "Nobody shares an address book with you."
+  },
+  "feed": {
+    "on": "Birthdays as a calendar subscription",
+    "onHint": "A secret address that nextime or any other calendar app subscribes to.",
+    "age": "Age in the title",
+    "ageHint": "“Ruth Hollis (80)”",
+    "url": "Address of the calendar",
+    "renew": "New address",
+    "text": "In nextime: Add calendar › Subscription link, enter this address. Whoever knows the address sees the birthdays; “New address” makes the old one invalid. All address books you see come along, with anniversaries.",
+    "nextime": "Birthdays and anniversaries as a calendar of their own. That way they also show in the calendar on your phone."
+  },
+  "nexmail": {
+    "text": "nexmail fetches contacts over CardDAV, as from iCloud. There is nothing to build here for it: in nexmail under Contacts › Connect address book › Other CardDAV address, with a device password from My account › On iPhone and more.",
+    "device": "Create a device password for nexmail"
+  },
+  "later": "Linking contacts to tasks and connecting senders of documents: comes in a round of its own, when the nex apps are connected further.",
+  "birthdays": {
+    "noMail": "No mail address yet",
+    "title": "Birthdays",
+    "subtitle": "From all address books you see.",
+    "day": "On the day itself",
+    "dayHint": "from {{hour}}",
+    "week": "One week before",
+    "weekHint": "Time for a present",
+    "round": "Round birthdays two weeks before",
+    "roundHint": "30, 40, 50 and so on, plus the 18th.",
+    "anniversaries": "Anniversaries too",
+    "hour": "Time",
+    "mail": "By mail",
+    "mailHint": "To your account's address, once a day",
+    "mailMissing": "Your account has no mail address yet (Profile).",
+    "text": "If the birthday calendar is subscribed (My account › Connections › nextime), your calendar reminds you too. Then one of the two is enough. Notifications in the browser come in a later round."
+  },
+  "move": {
+    "save": "Save",
+    "saveSubtitle": "As a vCard file that every address book program can read. What lives only in nexfolk does not go into the file.",
+    "all": "All in one file",
+    "load": "Load",
+    "loadSubtitle": "Load a .vcf file into an address book. Groups from the file become labels.",
+    "loadFile": "Load vCard file",
+    "title": "Move and back",
+    "subtitle": "Fetch once from iCloud or Google, later fetch what is new or send everything back. Nothing is ever deleted in iCloud or Google.",
+    "icloud": "Move from iCloud",
+    "carddav": "Move from a CardDAV server",
+    "google": "Move from Google",
+    "firstSteps": "See the first steps"
+  },
+  "google": {
+    "title": "Google Contacts",
+    "subtitle": "For “From Google” the server needs a project of its own in Google Cloud. Without it, the way through a vCard file remains.",
+    "clientId": "Client ID",
+    "secret": "Client secret",
+    "redirect": "Redirect address for Google:",
+    "save": "Save",
+    "saved": "Mock-up: saved."
+  }
+}

@@ -3,7 +3,9 @@
  * (the source stays the source) and Google come in a later round; the dialogs say so instead of pretending.
  */
 import { FileUp } from 'lucide-react'
+import i18n from 'i18next'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { api } from '../api/client'
 import { problemText } from '../lib/errors'
@@ -24,16 +26,17 @@ const quellenApi = {
 }
 
 function zusammenfassung(e: Ergebnis): string {
-  const teile = [`${e.created} neu`]
-  if (e.updated) teile.push(`${e.updated} aktualisiert`)
-  if (e.skipped) teile.push(`${e.skipped} ohne Namen übersprungen`)
-  if (e.labels.length) teile.push(`Etiketten: ${e.labels.join(', ')}`)
-  return `„${e.name}“: ${teile.join(', ')}.`
+  const teile = [i18n.t('folk.sources.created', { count: e.created })]
+  if (e.updated) teile.push(i18n.t('folk.sources.updated', { count: e.updated }))
+  if (e.skipped) teile.push(i18n.t('folk.sources.skipped', { count: e.skipped }))
+  if (e.labels.length) teile.push(i18n.t('folk.sources.labels', { names: e.labels.join(', ') }))
+  return i18n.t('folk.sources.summary', { name: e.name, parts: teile.join(', ') })
 }
 
 // ---- A vCard file ----
 
 function VcardLaden({ zu }: { zu: () => void }) {
+  const { t } = useTranslation()
   useFolk()
   const ziele = schreibbareBuecher()
   const [datei, setDatei] = useState<File | null>(null)
@@ -58,25 +61,25 @@ function VcardLaden({ zu }: { zu: () => void }) {
   }
   return (
     <Fenster
-      titel="vCard-Datei laden"
+      titel={t('folk.sources.vcard.title')}
       zu={zu}
       breit
       testId="vcard-dialog"
       knoepfe={
         <>
-          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
-          <Button kind="primary" icon="Upload" busy={laeuft} disabled={!datei} onClick={() => void laden_()} testId="vcard-load">Laden</Button>
+          <Button kind="secondary" icon="X" onClick={zu}>{t('common.cancel')}</Button>
+          <Button kind="primary" icon="Upload" busy={laeuft} disabled={!datei} onClick={() => void laden_()} testId="vcard-load">{t('folk.sources.vcard.load')}</Button>
         </>
       }
     >
       <div className="flex flex-wrap items-center gap-3">
-        <Button kind="secondary" icon={FileUp} accept=".vcf,text/vcard,text/x-vcard" onFile={setDatei} testId="vcard-file">Datei auswählen</Button>
+        <Button kind="secondary" icon={FileUp} accept=".vcf,text/vcard,text/x-vcard" onFile={setDatei} testId="vcard-file">{t('folk.sources.vcard.pickFile')}</Button>
         <span className="min-w-0 font-medium">{datei?.name ?? ''}</span>
       </div>
-      <Leise>.vcf, auch mit vielen Kontakten. Gruppen aus der Datei werden Etiketten.</Leise>
-      <SelectField label="In welches Adressbuch" value={ziel} onChange={(e) => setZiel(e.target.value)} options={[{ value: 'neu', label: 'Neues Adressbuch' }, ...ziele.map((b) => ({ value: b.id, label: b.name }))]} />
-      {ziel === 'neu' && <Field label="Name des neuen Adressbuchs" value={name} placeholder={datei?.name.replace(/\.vcf$/i, '') ?? 'zum Beispiel Alte Kontakte'} onChange={(e) => setName(e.target.value)} />}
-      <Leise>Ein Kontakt, den es im Adressbuch schon gibt (gleiche Kennung aus derselben Quelle), wird aktualisiert statt verdoppelt.</Leise>
+      <Leise>{t('folk.sources.vcard.fileHint')}</Leise>
+      <SelectField label={t('folk.sources.vcard.target')} value={ziel} onChange={(e) => setZiel(e.target.value)} options={[{ value: 'neu', label: t('folk.sources.vcard.newBook') }, ...ziele.map((b) => ({ value: b.id, label: b.name }))]} />
+      {ziel === 'neu' && <Field label={t('folk.sources.vcard.newName')} value={name} placeholder={datei?.name.replace(/\.vcf$/i, '') ?? t('folk.sources.vcard.namePlaceholder')} onChange={(e) => setName(e.target.value)} />}
+      <Leise>{t('folk.sources.vcard.sameHint')}</Leise>
       <Fehler text={fehler} />
     </Fenster>
   )
@@ -85,9 +88,9 @@ export const vcardDialog = () => oeffnen((zu) => <VcardLaden zu={zu} />)
 
 // ---- iCloud or another CardDAV server ----
 
-const QN: Record<string, string> = { icloud: 'iCloud', google: 'Google', carddav: 'CardDAV-Server' }
-
 function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu: () => void }) {
+  const { t } = useTranslation()
+  const quelle = t(`folk.sources.sourceName.${art}`)
   const [konto, setKonto] = useState('')
   const [pw, setPw] = useState('')
   const [url, setUrl] = useState('')
@@ -104,18 +107,18 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
   if (art === 'google')
     return (
       <Fenster
-        titel="Aus Google"
+        titel={t('folk.sources.google.title')}
         zu={zu}
         breit
         knoepfe={
           <>
-            <Button kind="secondary" icon="X" onClick={zu}>Schließen</Button>
-            <Button kind="primary" icon={FileUp} onClick={() => { zu(); vcardDialog() }}>vCard-Datei laden</Button>
+            <Button kind="secondary" icon="X" onClick={zu}>{t('common.close')}</Button>
+            <Button kind="primary" icon={FileUp} onClick={() => { zu(); vcardDialog() }}>{t('folk.sources.vcard.title')}</Button>
           </>
         }
       >
-        <p className="m-0">Die direkte Verbindung zu Google kommt in einer späteren Runde.</p>
-        <p className="m-0">Bis dahin: In Google Kontakte unter „Exportieren“ das Format vCard wählen und die Datei hier über „vCard-Datei laden“ holen.</p>
+        <p className="m-0">{t('folk.sources.google.later')}</p>
+        <p className="m-0">{t('folk.sources.google.meanwhile')}</p>
       </Fenster>
     )
 
@@ -133,18 +136,19 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
 
   if (mitgelesen)
     return (
-      <Fenster titel="Verbunden" zu={zu} knoepfe={<Button kind="primary" icon="Check" onClick={zu}>Fertig</Button>}>
-        <p className="m-0">{mitgelesen.map((n) => `„${n}“`).join(', ')} steht jetzt unter „Mitgelesen“. nexfolk gleicht alle 15 Minuten ab{schreiben ? ' und schreibt Änderungen zurück' : ' und zeigt die Kontakte nur'}.</p>
-        <Leise>Auf dem Handy bleibt alles, wie es ist: Diese Kontakte kommen weiter direkt von {QN[art]}, nexfolk gibt sie nicht noch einmal weiter.</Leise>
+      <Fenster titel={t('folk.sources.readAlong.doneTitle')} zu={zu} knoepfe={<Button kind="primary" icon="Check" onClick={zu}>{t('common.done')}</Button>}>
+        <p className="m-0">{t(schreiben ? 'folk.sources.readAlong.doneWrite' : 'folk.sources.readAlong.doneShow', { names: mitgelesen.map((n) => t('folk.sources.quoted', { name: n })).join(', ') })}</p>
+        <Leise>{t('folk.sources.readAlong.phoneStays', { source: quelle })}</Leise>
       </Fenster>
     )
 
   if (fertig)
     return (
-      <Fenster titel="Umgezogen" zu={zu} knoepfe={<Button kind="primary" icon="Check" onClick={zu}>Fertig</Button>}>
+      <Fenster titel={t('folk.sources.moved.title')} zu={zu} knoepfe={<Button kind="primary" icon="Check" onClick={zu}>{t('common.done')}</Button>}>
         {fertig.map((e) => <p key={e.book} className="m-0">{zusammenfassung(e)}</p>)}
-        <Notice tone="ok" title="Jetzt noch auf dem Handy">
-          1. Unter Einstellungen › Mein Konto › Auf iPhone und Co das Adressbuch aufs Handy holen. 2. Wenn dort alles da ist: {art === 'icloud' ? 'Einstellungen › [dein Name] › iCloud › Kontakte ausschalten.' : `die Kontakte von ${QN[art]} auf dem Handy ausschalten.`} Sonst steht jeder Kontakt zweimal da. In {QN[art]} selbst löscht nexfolk nichts.
+        <Notice tone="ok" title={t('folk.sources.moved.phoneTitle')}>
+          {t('folk.sources.moved.step1')} {t('folk.sources.moved.step2')}{' '}
+          {art === 'icloud' ? t('folk.sources.moved.offIcloud') : t('folk.sources.moved.offOther', { source: quelle })} {t('folk.sources.moved.twice', { source: quelle })}
         </Notice>
       </Fenster>
     )
@@ -152,13 +156,13 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
   if (gefunden)
     return (
       <Fenster
-        titel={`${QN[art]} · ${konto}`}
+        titel={`${quelle} · ${konto}`}
         zu={zu}
         breit
         testId="source-books"
         knoepfe={
           <>
-            <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+            <Button kind="secondary" icon="X" onClick={zu}>{t('common.cancel')}</Button>
             <Button
               kind="primary"
               icon={modus === 'mitlesen' ? 'Link' : 'ArrowRightLeft'}
@@ -177,30 +181,30 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
                 setFertig(antwort.books)
               })}
             >
-              {modus === 'mitlesen' ? 'Mitlesen' : 'Umziehen'}
+              {t(modus === 'mitlesen' ? 'folk.sources.mode.readAlong' : 'folk.sources.mode.move')}
             </Button>
           </>
         }
       >
         <Segment<'umziehen' | 'mitlesen'>
-          label="Wie?"
+          label={t('folk.sources.mode.how')}
           value={modus}
           onChange={setModus}
-          options={[{ value: 'umziehen', label: 'Umziehen', icon: 'ArrowRightLeft' }, { value: 'mitlesen', label: 'Mitlesen', icon: 'Link' }]}
+          options={[{ value: 'umziehen', label: t('folk.sources.mode.move'), icon: 'ArrowRightLeft' }, { value: 'mitlesen', label: t('folk.sources.mode.readAlong'), icon: 'Link' }]}
           hints={[
             <>
-              <strong>Umziehen</strong> <Badge tone="accent">Empfohlen</Badge> Einmal herüberholen, danach ist nexfolk die Quelle. Listen werden deine Etiketten. Das Passwort merkt sich nexfolk nicht.
+              <strong>{t('folk.sources.mode.move')}</strong> <Badge tone="accent">{t('folk.sources.mode.recommended')}</Badge> {t('folk.sources.mode.moveHint')}
             </>,
             <>
-              <strong>Mitlesen</strong>: {QN[art]} bleibt die Quelle, nexfolk gleicht alle 15 Minuten ab. Dein Handy holt diese Kontakte weiter direkt von {QN[art]}. Dafür merkt sich nexfolk das Passwort, verschlüsselt. Gut für Kontakte, die die Firma vorgibt.
+              <strong>{t('folk.sources.mode.readAlong')}</strong>: {t('folk.sources.mode.readAlongHint', { source: quelle })}
             </>,
           ]}
           testId="source-mode"
         />
         {modus === 'mitlesen' && (
           <CheckboxRow
-            label={`Änderungen zurück nach ${QN[art]} schreiben`}
-            hint={`Aus: nexfolk zeigt die Kontakte nur. Ändern beide Seiten denselben Kontakt, gilt ${QN[art]}.`}
+            label={t('folk.sources.mode.writeBack', { source: quelle })}
+            hint={t('folk.sources.mode.writeBackHint', { source: quelle })}
             checked={schreiben}
             onChange={setSchreiben}
           />
@@ -208,7 +212,7 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
         {gefunden.map((b) => (
           <CheckboxRow
             key={b.url}
-            label={art === 'icloud' && ['card', 'contacts'].includes(b.name.toLowerCase()) ? 'iCloud-Kontakte' : b.name}
+            label={art === 'icloud' && ['card', 'contacts'].includes(b.name.toLowerCase()) ? t('folk.sources.mode.icloudContacts') : b.name}
             checked={wahl.includes(b.url)}
             onChange={(an) => setWahl(an ? [...wahl, b.url] : wahl.filter((x) => x !== b.url))}
           />
@@ -219,13 +223,13 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
 
   return (
     <Fenster
-      titel={`${QN[art]} verbinden`}
+      titel={t('folk.sources.connect.title', { source: quelle })}
       zu={zu}
       breit
       testId="source-connect"
       knoepfe={
         <>
-          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button kind="secondary" icon="X" onClick={zu}>{t('common.cancel')}</Button>
           <Button
             kind="primary"
             icon="Plug"
@@ -238,22 +242,22 @@ function QuelleVerbinden({ art, zu }: { art: 'icloud' | 'google' | 'carddav'; zu
               setWahl(antwort.books.map((b) => b.url))
             })}
           >
-            Verbinden
+            {t('folk.sources.connect.go')}
           </Button>
         </>
       }
     >
       {art === 'icloud' ? (
         <>
-          <Field label="Apple-ID" value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} />
-          <Field label="App-spezifisches Passwort" mono type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} hints={['account.apple.com › Anmeldung und Sicherheit › App-spezifische Passwörter. Dein normales Apple-Passwort funktioniert hier nicht.']} />
+          <Field label={t('folk.sources.connect.appleId')} value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} />
+          <Field label={t('folk.sources.connect.appPassword')} mono type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} hints={[t('folk.sources.connect.appPasswordHint')]} />
         </>
       ) : (
         <>
-          <Field label="Adresse" value={url} onChange={(e) => setUrl(e.target.value)} hints={['Die Adresse des CardDAV-Servers, zum Beispiel https://cloud.example.org/remote.php/dav/']} />
+          <Field label={t('folk.sources.connect.address')} value={url} onChange={(e) => setUrl(e.target.value)} hints={[t('folk.sources.connect.addressHint')]} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Benutzername" value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} />
-            <Field label="Passwort" type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <Field label={t('folk.sources.connect.user')} value={konto} autoComplete="off" onChange={(e) => setKonto(e.target.value)} />
+            <Field label={t('folk.sources.connect.password')} type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} />
           </div>
         </>
       )}

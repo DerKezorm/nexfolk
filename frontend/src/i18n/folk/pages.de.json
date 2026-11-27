@@ -1,0 +1,118 @@
+{
+  "birthdays": {
+    "title": "Geburtstage",
+    "text": "Aus allen Adressbüchern, die du siehst. Runde Geburtstage stehen hervor.",
+    "span": "Zeitraum",
+    "next8": "Nächste 8 Wochen",
+    "year": "Ganzes Jahr",
+    "noContacts": "Noch keine Kontakte.",
+    "nobody": "In dieser Zeit hat niemand Geburtstag.",
+    "giftIdeas_one": "{{count}} Geschenkidee",
+    "giftIdeas_other": "{{count}} Geschenkideen",
+    "couple": "{{first}} und {{second}}",
+    "years": "{{age}}.",
+    "turns": "wird {{age}}",
+    "noYear": "ohne Jahr",
+    "notifications": "Benachrichtigungen",
+    "onTheDay": "am Tag um {{time}}",
+    "weekBefore": "eine Woche vorher",
+    "roundTwoWeeks": "runde zwei Wochen vorher",
+    "off": "aus",
+    "browser": "Mitteilung im Browser",
+    "mail": "Mail",
+    "and": "und",
+    "noWay": "Kein Weg gewählt",
+    "change": "Ändern",
+    "inNextime": "In nextime",
+    "nextimeOn": "Kalender „Geburtstage“ ist verbunden. So stehen sie auch im Kalender auf dem Handy.",
+    "nextimeOnAge": "Kalender „Geburtstage“ ist verbunden, mit Alter im Titel. So stehen sie auch im Kalender auf dem Handy.",
+    "nextimeOff": "Nicht verbunden.",
+    "connections": "Verbindungen",
+    "showDays": "Jahrestage zeigen",
+    "showDaysHint": "Hochzeitstage und andere Tage aus „Nur in nexfolk“",
+    "withoutYear": "Ohne Jahr",
+    "withoutYearHint": "Erscheint ohne Alter. Aufs Handy kommt ein Geburtstag ohne Jahr nicht.",
+    "asOf": "Stand {{date}}"
+  },
+  "duplicates": {
+    "title": "Doppelte",
+    "text": "Dieselbe Person in zwei Adressbüchern steht auf jedem Handy, das beide hat, zweimal. nexfolk erkennt das an gleicher Nummer, gleicher Mailadresse oder gleichem Namen mit gleicher Firma.",
+    "mergeAll": "Alle zusammenführen",
+    "mergedAll_one": "{{count}} Kontakt zusammengeführt.",
+    "mergedAll_other": "{{count}} Kontakte zusammengeführt.",
+    "none": "Keine Doppelten. Jeder Kontakt steht nur einmal in deinen Adressbüchern.",
+    "readOnly": "nur lesen",
+    "field": {
+      "name": "Name",
+      "company": "Firma",
+      "phone": "Telefon",
+      "mail": "Mail",
+      "address": "Adresse",
+      "birthday": "Geburtstag",
+      "note": "Notiz"
+    },
+    "mergeHint": "Zusammenführen behält den Kontakt in „{{keep}}“, ergänzt fehlende Nummern und Adressen aus „{{drop}}“ und nimmt ihn dort heraus.",
+    "takeHint": "„{{drop}}“ darfst du nicht ändern. Fehlendes kommt nach „{{keep}}“.",
+    "twoPeople": "Sind zwei Verschiedene",
+    "remembered": "Gemerkt. nexfolk schlägt die beiden nicht wieder vor.",
+    "merge": "Zusammenführen",
+    "takeMissing": "Fehlendes übernehmen",
+    "merged": "{{name}} steht jetzt nur noch in „{{book}}“."
+  },
+  "trash": {
+    "title": "Papierkorb",
+    "text": "Gelöschte Kontakte bleiben 30 Tage. Wiederhergestellt kommen sie auch auf die Geräte zurück.",
+    "emptyAsk": "Papierkorb leeren?",
+    "emptyText": "Die Kontakte sind dann endgültig weg und lassen sich nicht wiederherstellen.",
+    "deleteForGood": "Endgültig löschen",
+    "empty": "Papierkorb leeren",
+    "isEmpty": "Der Papierkorb ist leer.",
+    "deleted": "gelöscht am {{date}} von {{who}}",
+    "byYou": "dir",
+    "bySomeone": "jemandem",
+    "daysLeft_one": "noch {{count}} Tag",
+    "daysLeft_other": "noch {{count}} Tage",
+    "restore": "Wiederherstellen",
+    "restored": "{{name}} ist wieder in „{{book}}“."
+  },
+  "search": {
+    "title": "Suchen",
+    "text": "In allen Adressbüchern, die du siehst: Namen, Nummern auch ohne Leerzeichen, Mailadressen, Orte, Notizen und deine Etiketten.",
+    "placeholder": "Name, Nummer, Mail, Ort, Etikett",
+    "nothing": "Nichts gefunden für „{{query}}“."
+  },
+  "setup": {
+    "title": "Erste Schritte",
+    "text": "Von iCloud oder Google zu nexfolk, in fünf Schritten. Du kannst jederzeit zurück, nichts wird in iCloud oder Google gelöscht.",
+    "move": {
+      "title": "Kontakte umziehen",
+      "text": "nexfolk holt alle Kontakte einmal aus iCloud oder Google in ein eigenes Adressbuch, zum Beispiel „Privat“. Listen werden Etiketten.",
+      "icloud": "Aus iCloud",
+      "google": "Aus Google"
+    },
+    "share": {
+      "title": "Ein Adressbuch zum Teilen anlegen",
+      "text": "Zum Beispiel „Freunde und Familie“. Teile es mit deiner Familie oder deinem Team, darf ändern oder nur lesen.",
+      "create": "Adressbuch anlegen",
+      "book": "„{{name}}“ teilen"
+    },
+    "sort": {
+      "title": "Gemeinsame Kontakte hineinschieben",
+      "text": "In „Alle Kontakte“ oder „Privat“ oben rechts „Mehrere auswählen“, ankreuzen, „Verschieben“. Was du nicht verschiebst, bleibt privat. Haben andere dieselben Kontakte, führt nexfolk sie unter „Doppelte“ zusammen.",
+      "open": "Privat öffnen"
+    },
+    "phone": {
+      "title": "nexfolk aufs Handy holen",
+      "text": "Unter Einstellungen › Mein Konto › Auf iPhone und Co ein Gerät hinzufügen und die Adressbücher wählen. iPhone und Mac per QR-Code und Profil, Android mit DAVx5, Outlook mit CalDav Synchronizer.",
+      "open": "Auf iPhone und Co"
+    },
+    "off": {
+      "title": "iCloud- oder Google-Kontakte auf dem Handy ausschalten",
+      "text": "Erst wenn nexfolk auf dem Handy alles zeigt: iPhone › Einstellungen › [dein Name] › iCloud › Kontakte aus und „Vom iPhone löschen“. Android: im Google-Konto den Kontakte-Abgleich aus. Danach steht jeder Kontakt nur noch einmal da. In iCloud bleiben die Kontakte als Sicherung liegen.",
+      "done": "Erledigt"
+    },
+    "back": "Zurück geht jederzeit: unter Einstellungen › Mein Konto › Adressbücher und Konten an der Quelle „Zurück nach iCloud“.",
+    "hide": "Aus der Seitenleiste nehmen",
+    "hidden": "„Erste Schritte“ ist aus der Seitenleiste verschwunden. Du findest sie unter Einstellungen › Mein Konto › Mitnehmen und umziehen."
+  }
+}

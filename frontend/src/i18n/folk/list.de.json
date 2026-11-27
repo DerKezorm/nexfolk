@@ -1,0 +1,63 @@
+{
+  "title": {
+    "book": "Adressbuch",
+    "label": "Etikett",
+    "favourites": "Favoriten",
+    "new": "Neu vom Handy",
+    "all": "Alle Kontakte"
+  },
+  "soon": {
+    "today": "heute",
+    "tomorrow": "morgen",
+    "inDays_one": "in {{count}} Tag",
+    "inDays_other": "in {{count}} Tagen"
+  },
+  "select": {
+    "start": "Mehrere auswählen",
+    "end": "Auswahl beenden",
+    "all": "Alle auswählen",
+    "count": "{{count}} ausgewählt",
+    "move": "Verschieben …",
+    "labels": "Etiketten …",
+    "delete": "Löschen …",
+    "deleteTitle_one": "{{count}} Kontakt löschen?",
+    "deleteTitle_other": "{{count}} Kontakte löschen?",
+    "deleteText": "Sie verschwinden aus ihren Adressbüchern und von allen Geräten. Im Papierkorb bleiben sie 30 Tage. Was du nur lesen darfst, bleibt.",
+    "deleteYes": "Löschen",
+    "deleted": "In den Papierkorb gelegt."
+  },
+  "favourite": "Favorit",
+  "choose": "Wähle links einen Kontakt.",
+  "line": {
+    "readAlong": "Mitgelesen aus {{source}}",
+    "asOf": "Stand {{time}}",
+    "syncBroken": "Abgleich gestört",
+    "changesGoBack": "Änderungen gehen zurück",
+    "readOnly": "nur lesen",
+    "sharedByRead": "Von {{name}} geteilt · du darfst lesen",
+    "sharedByWrite": "Von {{name}} geteilt · du darfst ändern",
+    "sharedWith": "geteilt mit {{names}}",
+    "onlyYou": "nur du",
+    "label": "Etikett · nur für dich, kommt auf kein Handy",
+    "new": "Auf einem Handy angelegt. Mit einem Klick dorthin, wo sie hingehören.",
+    "favourites": "Nur für dich",
+    "books_one": "aus {{count}} Adressbuch",
+    "books_other": "aus {{count}} Adressbüchern"
+  },
+  "empty": {
+    "title": "Noch keine Kontakte.",
+    "text": "Zieh deine Kontakte aus iCloud oder Google um, lade eine vCard-Datei oder fang mit einem leeren Adressbuch an.",
+    "firstSteps": "Erste Schritte",
+    "addBook": "Adressbuch hinzufügen",
+    "favourites": "Noch keine Favoriten. Markiere einen Kontakt mit dem Stern.",
+    "label": "Noch niemand mit diesem Etikett. Öffne einen Kontakt und wähle unter „Etiketten“ dieses.",
+    "new": "Alles einsortiert.",
+    "all": "Hier ist noch niemand."
+  },
+  "fromPhone": {
+    "liesIn": "liegt in {{book}}",
+    "leave": "In {{book}} lassen",
+    "stays": "{{name}} bleibt in „{{book}}“.",
+    "moved": "{{name}} liegt jetzt in „{{book}}“ und ist auch bei {{names}}."
+  }
+}

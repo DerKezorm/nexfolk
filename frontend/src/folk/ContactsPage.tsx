@@ -3,8 +3,10 @@
  * beside it; on a phone the list alone and the contact alone with the way back. "Auswählen" ticks several at once
  * (move, labels, delete, Befund 5); in "Neu vom Handy" every row sorts with one click (Befund 10).
  */
+import i18n from 'i18next'
 import { ArrowLeft, CheckSquare, Smartphone, Star, X } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { Check } from '../components/Check'
@@ -17,10 +19,21 @@ import type { Kontakt } from './data'
 import { bestaetigen, buchHinzu, etikettWahl, verschiebenDialog } from './dialogs'
 import { notiz } from './host'
 import {
-  buch, datumLesen, abstand, einsortiert, filterName, filterPfad, filterVon, kontakt, kontakteSichtbar, loeschen, meineBuecher, naechster,
+  buch, datumLesen, einsortiert, etikett, filterPfad, filterVon, kontakt, kontakteSichtbar, loeschen, meineBuecher, naechster,
   pers, passt, recht, S, schreibbareBuecher, sortName, sortiert, tageBis, useFolk, verschieben, vorname, type Filter,
 } from './store'
 import { KontaktBild, BuchMark, useWide } from './ui'
+
+/** The name of a collection in the set language; an address book or a label keeps the name it was given. */
+function filterName(f: Filter): string {
+  if (f.art === 'buch') return buch(f.id)?.name ?? i18n.t('folk.list.title.book')
+  if (f.art === 'etikett') return etikett(f.id)?.name ?? i18n.t('folk.list.title.label')
+  if (f.art === 'fav') return i18n.t('folk.list.title.favourites')
+  if (f.art === 'neu') return i18n.t('folk.list.title.new')
+  return i18n.t('folk.list.title.all')
+}
+/** "heute", "morgen", "in 12 Tagen" in the set language. */
+const abstand = (n: number) => (n === 0 ? i18n.t('folk.list.soon.today') : n === 1 ? i18n.t('folk.list.soon.tomorrow') : i18n.t('folk.list.soon.inDays', { count: n }))
 
 function buchstabe(k: Kontakt) {
   const c = sortName(k)[0] ?? '#'
@@ -46,6 +59,7 @@ function GebPlakette({ k }: { k: Kontakt }) {
 
 export function ContactsPage() {
   useFolk()
+  const { t } = useTranslation()
   const location = useLocation()
   useParams()
   const wide = useWide()
@@ -85,8 +99,8 @@ export function ContactsPage() {
               <button
                 type="button"
                 onClick={() => setAuswahl(auswahl ? null : [])}
-                title={auswahl ? 'Auswahl beenden' : 'Mehrere auswählen'}
-                aria-label={auswahl ? 'Auswahl beenden' : 'Mehrere auswählen'}
+                title={auswahl ? t('folk.list.select.end') : t('folk.list.select.start')}
+                aria-label={auswahl ? t('folk.list.select.end') : t('folk.list.select.start')}
                 className={'flex h-[30px] w-[30px] items-center justify-center rounded-lg hover:bg-ink-800 ' + (auswahl ? 'text-accent-400' : 'text-mist-300 hover:text-mist-100')}
               >
                 {auswahl ? <X className="h-4 w-4" aria-hidden /> : <CheckSquare className="h-4 w-4" aria-hidden />}
@@ -98,18 +112,18 @@ export function ContactsPage() {
         {auswahl && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <label className="mr-auto flex items-center gap-2 text-[13px] text-mist-300">
-              <Check checked={auswahl.length === ks.length && ks.length > 0} onChange={(an) => setAuswahl(an ? ks.map((k) => k.id) : [])} aria-label="Alle auswählen" />
-              {auswahl.length} ausgewählt
+              <Check checked={auswahl.length === ks.length && ks.length > 0} onChange={(an) => setAuswahl(an ? ks.map((k) => k.id) : [])} aria-label={t('folk.list.select.all')} />
+              {t('folk.list.select.count', { count: auswahl.length })}
             </label>
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length || S.probe.offline} onClick={() => verschiebenDialog(auswahl, () => setAuswahl(null))}>Verschieben …</button>
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length} onClick={() => etikettWahl(auswahl)}>Etiketten …</button>
+            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length || S.probe.offline} onClick={() => verschiebenDialog(auswahl, () => setAuswahl(null))}>{t('folk.list.select.move')}</button>
+            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length} onClick={() => etikettWahl(auswahl)}>{t('folk.list.select.labels')}</button>
             <button
               type="button"
               className="nn-btn nn-btn-ghost h-8 px-3 text-[13px] text-bad-500"
               disabled={!auswahl.length || S.probe.offline}
-              onClick={() => bestaetigen({ titel: `${auswahl.length} ${auswahl.length === 1 ? 'Kontakt' : 'Kontakte'} löschen?`, text: 'Sie verschwinden aus ihren Adressbüchern und von allen Geräten. Im Papierkorb bleiben sie 30 Tage. Was du nur lesen darfst, bleibt.', ja: 'Löschen', gefahr: true, beiJa: () => { loeschen(auswahl); setAuswahl(null); notiz('In den Papierkorb gelegt.') } })}
+              onClick={() => bestaetigen({ titel: t('folk.list.select.deleteTitle', { count: auswahl.length }), text: t('folk.list.select.deleteText'), ja: t('folk.list.select.deleteYes'), gefahr: true, beiJa: () => { loeschen(auswahl); setAuswahl(null); notiz(t('folk.list.select.deleted')) } })}
             >
-              Löschen …
+              {t('folk.list.select.delete')}
             </button>
           </div>
         )}
@@ -145,7 +159,7 @@ export function ContactsPage() {
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className={'flex min-w-0 items-center gap-1.5 truncate text-[14px] font-semibold ' + (chosen ? 'text-accent-400' : 'text-mist-100')}>
                         <span className="truncate">{k.vor || k.nach ? `${k.titel ? k.titel + ' ' : ''}${k.vor} ${k.nach}`.trim() : k.firma}</span>
-                        {pers(k).favorit && <Star aria-label="Favorit" className="h-3 w-3 shrink-0 fill-current text-warn-500" />}
+                        {pers(k).favorit && <Star aria-label={t('folk.list.favourite')} className="h-3 w-3 shrink-0 fill-current text-warn-500" />}
                       </span>
                       <span className="truncate text-[12.5px] text-mist-500">{untertitel(k, f)}</span>
                     </span>
@@ -180,7 +194,7 @@ export function ContactsPage() {
         <div className="nn-scroll min-h-0 w-full overflow-y-auto">{liste}</div>
         <ColumnHandle column="list" />
       </div>
-      <div className="nn-scroll min-h-0 min-w-0 flex-1 overflow-y-auto">{rechts ?? <p className="p-8 text-sm text-mist-500">{ks.length ? 'Wähle links einen Kontakt.' : ''}</p>}</div>
+      <div className="nn-scroll min-h-0 min-w-0 flex-1 overflow-y-auto">{rechts ?? <p className="p-8 text-sm text-mist-500">{ks.length ? t('folk.list.choose') : ''}</p>}</div>
     </div>
   )
 }
@@ -190,33 +204,41 @@ function listenZeile(f: Filter): string {
     const b = buch(f.id)
     if (!b) return ''
     const r = recht(b)
-    if (b.mitlesen) return `Mitgelesen aus ${b.quelle === 'icloud' ? 'iCloud' : b.quelle === 'google' ? 'Google' : 'CardDAV'} · Stand ${b.mitlesen.stand}${b.mitlesen.fehler ? ' · Abgleich gestört' : ''} · ${b.mitlesen.schreiben ? 'Änderungen gehen zurück' : 'nur lesen'}`
-    if (r !== 'eigen') return `Von ${vorname(b.besitzer)} geteilt · du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`
-    return [b.herkunft, b.freigaben.length ? 'geteilt mit ' + b.freigaben.map((x) => vorname(x.konto)).join(', ') : 'nur du'].filter(Boolean).join(' · ')
+    if (b.mitlesen)
+      return [
+        i18n.t('folk.list.line.readAlong', { source: b.quelle === 'icloud' ? 'iCloud' : b.quelle === 'google' ? 'Google' : 'CardDAV' }),
+        i18n.t('folk.list.line.asOf', { time: b.mitlesen.stand }),
+        b.mitlesen.fehler ? i18n.t('folk.list.line.syncBroken') : '',
+        b.mitlesen.schreiben ? i18n.t('folk.list.line.changesGoBack') : i18n.t('folk.list.line.readOnly'),
+      ].filter(Boolean).join(' · ')
+    if (r !== 'eigen') return i18n.t(r === 'lesen' ? 'folk.list.line.sharedByRead' : 'folk.list.line.sharedByWrite', { name: vorname(b.besitzer) })
+    return [b.herkunft, b.freigaben.length ? i18n.t('folk.list.line.sharedWith', { names: b.freigaben.map((x) => vorname(x.konto)).join(', ') }) : i18n.t('folk.list.line.onlyYou')].filter(Boolean).join(' · ')
   }
-  if (f.art === 'etikett') return 'Etikett · nur für dich, kommt auf kein Handy'
-  if (f.art === 'neu') return 'Auf einem Handy angelegt. Mit einem Klick dorthin, wo sie hingehören.'
-  if (f.art === 'fav') return 'Nur für dich'
-  return `aus ${meineBuecher().length} Adressbüchern`
+  if (f.art === 'etikett') return i18n.t('folk.list.line.label')
+  if (f.art === 'neu') return i18n.t('folk.list.line.new')
+  if (f.art === 'fav') return i18n.t('folk.list.line.favourites')
+  return i18n.t('folk.list.line.books', { count: meineBuecher().length })
 }
 
 function Leer({ f }: { f: Filter }) {
+  const { t } = useTranslation()
   if (S.probe.leer)
     return (
       <div className="m-4 flex flex-col items-center gap-3 rounded-[12px] border border-dashed border-ink-600 px-6 py-10 text-center">
-        <p className="font-semibold text-mist-100">Noch keine Kontakte.</p>
-        <p className="max-w-sm text-sm text-mist-400">Zieh deine Kontakte aus iCloud oder Google um, lade eine vCard-Datei oder fang mit einem leeren Adressbuch an.</p>
+        <p className="font-semibold text-mist-100">{t('folk.list.empty.title')}</p>
+        <p className="max-w-sm text-sm text-mist-400">{t('folk.list.empty.text')}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link className="nn-btn nn-btn-accent" to="/erste-schritte">Erste Schritte</Link>
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={buchHinzu}>Adressbuch hinzufügen</button>
+          <Link className="nn-btn nn-btn-accent" to="/erste-schritte">{t('folk.list.empty.firstSteps')}</Link>
+          <button type="button" className="nn-btn nn-btn-ghost" onClick={buchHinzu}>{t('folk.list.empty.addBook')}</button>
         </div>
       </div>
     )
-  const text = f.art === 'fav' ? 'Noch keine Favoriten. Markiere einen Kontakt mit dem Stern.' : f.art === 'etikett' ? 'Noch niemand mit diesem Etikett. Öffne einen Kontakt und wähle unter „Etiketten“ dieses.' : f.art === 'neu' ? 'Alles einsortiert.' : 'Hier ist noch niemand.'
+  const text = f.art === 'fav' ? t('folk.list.empty.favourites') : f.art === 'etikett' ? t('folk.list.empty.label') : f.art === 'neu' ? t('folk.list.empty.new') : t('folk.list.empty.all')
   return <p className="m-4 rounded-[12px] border border-dashed border-ink-600 px-6 py-8 text-center text-sm text-mist-400">{text}</p>
 }
 
 function NeuVomHandy({ ks }: { ks: Kontakt[] }) {
+  const { t } = useTranslation()
   const geteilt = schreibbareBuecher().filter((b) => b.freigaben.length)
   return (
     <ul className="space-y-2 p-4">
@@ -226,15 +248,15 @@ function NeuVomHandy({ ks }: { ks: Kontakt[] }) {
             <KontaktBild k={k} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-semibold text-mist-100">{k.vor || k.nach ? `${k.vor} ${k.nach}` : k.firma}</span>
-              <span className="block truncate text-[12.5px] text-mist-500">{k.vomHandy?.geraet} · {k.vomHandy?.am} · liegt in {buch(k.buch)?.name}</span>
+              <span className="block truncate text-[12.5px] text-mist-500">{k.vomHandy?.geraet} · {k.vomHandy?.am} · {t('folk.list.fromPhone.liesIn', { book: buch(k.buch)?.name })}</span>
             </span>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" onClick={() => { einsortiert(k.id); notiz(`${k.vor || k.firma} bleibt in „${buch(k.buch)?.name}“.`) }}>
-              In {buch(k.buch)?.name} lassen
+            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" onClick={() => { einsortiert(k.id); notiz(t('folk.list.fromPhone.stays', { name: k.vor || k.firma, book: buch(k.buch)?.name })) }}>
+              {t('folk.list.fromPhone.leave', { book: buch(k.buch)?.name })}
             </button>
             {geteilt.filter((b) => b.id !== k.buch).map((b) => (
-              <button key={b.id} type="button" className="nn-btn nn-btn-accent h-8 px-3 text-[13px]" onClick={async () => { if ((await verschieben([k.id], b.id)) === undefined) return; notiz(`${k.vor || k.firma} liegt jetzt in „${b.name}“ und ist auch bei ${b.freigaben.map((x) => vorname(x.konto)).join(', ')}.`) }}>
+              <button key={b.id} type="button" className="nn-btn nn-btn-accent h-8 px-3 text-[13px]" onClick={async () => { if ((await verschieben([k.id], b.id)) === undefined) return; notiz(t('folk.list.fromPhone.moved', { name: k.vor || k.firma, book: b.name, names: b.freigaben.map((x) => vorname(x.konto)).join(', ') })) }}>
                 → {b.name}
               </button>
             ))}

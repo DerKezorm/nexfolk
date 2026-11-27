@@ -5,14 +5,16 @@
  * welchem Weg": Birthdays. "On iPhone and more" is `geraete.tsx`.
  */
 import { ArrowLeftRight, BookUser, Cloud, Download, FileUp, Inbox, Share2, Undo2 } from 'lucide-react'
+import i18n from 'i18next'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { api } from '../api/client'
 import { problemText } from '../lib/errors'
 import { useAuth } from '../state/auth'
 import { Button, Buttons, Card, CheckboxRow, CopyRow, Field, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
-import { KONTEN } from './data'
+import { KONTEN, type Buch, type KontoId } from './data'
 import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
 import {
@@ -22,45 +24,56 @@ import { BuchMark } from './ui'
 
 const QN: Record<string, string> = { icloud: 'iCloud', google: 'Google', carddav: 'CardDAV' }
 
+/** The name of an account, or "Unknown" for one that is gone. */
+const kontoName = (id: KontoId) => KONTEN[id]?.name ?? i18n.t('folk.settings.unknown')
+
+/** "from Anna · you may read": a book someone else shares, in words. */
+const vonWem = (b: Buch, r: string) => `${i18n.t('folk.settings.from', { name: kontoName(b.besitzer) })} · ${i18n.t(r === 'lesen' ? 'folk.settings.mayRead' : 'folk.settings.mayWrite')}`
+
 // ---- Address books and accounts (with Befund 3, 4, 7, 8) -----------------------------------------------------------------
 
 export function BooksArea() {
   useFolk()
+  const { t } = useTranslation()
   const qs = S.quellen.filter((q) => q.besitzer === S.ich)
   const ziele = schreibbareBuecher()
   return (
     <>
-      <Card id="books" icon={BookUser} title="Adressbücher" subtitle="Wo ein Kontakt liegt. Das Adressbuch bestimmt, wer ihn sieht und auf welche Geräte er kommt.">
-        <Rows label="Adressbücher" testId="books-rows">
+      <Card id="books" icon={BookUser} title={t('folk.settings.books.title')} subtitle={t('folk.settings.books.subtitle')}>
+        <Rows label={t('folk.settings.books.title')} testId="books-rows">
           {meineBuecher().map((b) => {
             const r = recht(b)
             const zus = b.mitlesen
-              ? `mitgelesen aus ${quellName(b)} (${b.mitlesen.konto}) · Stand ${b.mitlesen.stand} · ${b.mitlesen.schreiben ? 'Änderungen gehen zurück' : 'nur lesen'}`
+              ? [
+                  t('folk.settings.books.readAlongFrom', { source: quellName(b), account: b.mitlesen.konto }),
+                  t('folk.settings.books.asOf', { when: b.mitlesen.stand }),
+                  t(b.mitlesen.schreiben ? 'folk.settings.books.changesGoBack' : 'folk.settings.books.readOnly'),
+                ].join(' · ')
               : b.besitzer !== S.ich
-                ? `von ${(KONTEN[b.besitzer]?.name ?? 'Unbekannt')} · du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`
-                : [b.herkunft, b.freigaben.length ? 'geteilt mit ' + b.freigaben.map((f) => vorname(f.konto)).join(', ') : 'nur du'].filter(Boolean).join(' · ')
+                ? vonWem(b, r)
+                : [b.herkunft, b.freigaben.length ? t('folk.settings.books.sharedWith', { names: b.freigaben.map((f) => vorname(f.konto)).join(', ') }) : t('folk.settings.books.onlyYou')].filter(Boolean).join(' · ')
             return (
               <Row
                 key={b.id}
                 lead={<BuchMark b={b} size={16} />}
                 name={<Link to={`/buch/${b.id}`} className="text-[var(--nexui-text)] no-underline hover:underline">{b.name}</Link>}
-                sub={`${zaehle({ art: 'buch', id: b.id })} Kontakte · ${zus}`}
+                sub={`${t('folk.settings.books.countContacts', { count: zaehle({ art: 'buch', id: b.id }) })} · ${zus}`}
                 testId="book-row"
               />
             )
           })}
         </Rows>
         <div>
-          <Button kind="secondary" icon="Plus" onClick={buchHinzu} testId="book-add">Adressbuch hinzufügen</Button>
+          <Button kind="secondary" icon="Plus" onClick={buchHinzu} testId="book-add">{t('folk.settings.books.add')}</Button>
         </div>
       </Card>
 
-      <Card id="new-contacts" icon={Inbox} title="Neue Kontakte" subtitle="Wohin ein neuer Kontakt geht, wenn gerade kein Adressbuch offen ist. Auf dem Handy entscheidet das Handy selbst (iPhone: Einstellungen › Apps › Kontakte › Standardaccount).">
+      <Card id="new-contacts" icon={Inbox} title={t('folk.settings.newContacts.title')} subtitle={t('folk.settings.newContacts.subtitle')}>
         <SelectField
-          label="Standard-Adressbuch"
+          label={t('folk.settings.newContacts.default')}
           value={S.standardBuch[S.ich] || ziele[0]?.id || ''}
           options={ziele.map((b) => ({ value: b.id, label: b.name }))}
-          hints={['Was am Handy im falschen Adressbuch landet, sortierst du unter „Neu vom Handy“ mit einem Klick um.']}
+          hints={[t('folk.settings.newContacts.hint')]}
           onChange={(event) => {
             const v = event.target.value
             S.standardBuch[S.ich] = v
@@ -70,11 +83,11 @@ export function BooksArea() {
         />
       </Card>
 
-      <Card id="sources" icon={Cloud} title="Konten, aus denen nexfolk Kontakte holt" subtitle="Umziehen: einmal holen, danach ist nexfolk die Quelle. Mitlesen: die Quelle bleibt, dein Handy holt diese Kontakte weiter von dort, nexfolk gibt sie nicht noch einmal weiter.">
+      <Card id="sources" icon={Cloud} title={t('folk.settings.sources.title')} subtitle={t('folk.settings.sources.subtitle')}>
         {qs.length === 0 ? (
-          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">Noch keine Konten verbunden.</p>
+          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('folk.settings.sources.none')}</p>
         ) : (
-          <Rows label="Konten" testId="sources-rows">
+          <Rows label={t('folk.settings.sources.rows')} testId="sources-rows">
             {qs.map((q) => {
               const b = buch(q.buch)
               return (
@@ -82,23 +95,23 @@ export function BooksArea() {
                   key={q.id}
                   icon={Cloud}
                   name={`${QN[q.art]} · ${q.konto}`}
-                  sub={q.modus === 'umgezogen' ? `Umgezogen nach „${b?.name ?? ''}“ · ${q.text}` : `Mitgelesen in „${b?.name ?? ''}“ · ${q.text}`}
+                  sub={t(q.modus === 'umgezogen' ? 'folk.settings.sources.moved' : 'folk.settings.sources.readAlong', { book: b?.name ?? '', text: q.text })}
                   testId="source-row"
                   action={
                     q.modus === 'umgezogen' ? (
                       <Buttons>
                         <Button kind="secondary" icon="Download" size="sm" onClick={() => nachholenDialog(q.id)}>
-                          Neue holen
+                          {t('folk.settings.sources.fetchNew')}
                         </Button>
                         <Button kind="secondary" icon={Undo2} size="sm" onClick={() => zurueckDialog(q.id)}>
-                          Zurück nach {QN[q.art]}
+                          {t('folk.settings.sources.back', { source: QN[q.art] })}
                         </Button>
                       </Buttons>
                     ) : undefined
                   }
                   note={
                     q.modus !== 'umgezogen' && b?.mitlesen ? (
-                      <CheckboxRow label="Änderungen zurückschreiben" checked={b.mitlesen.schreiben} onChange={(an) => void zurueckschreiben(b, an)} />
+                      <CheckboxRow label={t('folk.settings.sources.writeBack')} checked={b.mitlesen.schreiben} onChange={(an) => void zurueckschreiben(b, an)} />
                     ) : undefined
                   }
                 />
@@ -107,9 +120,9 @@ export function BooksArea() {
           </Rows>
         )}
         <Buttons>
-          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('icloud')}>iCloud verbinden</Button>
-          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('google')}>Google verbinden</Button>
-          <Button kind="secondary" icon="Plug" onClick={() => quelleDialog('carddav')}>CardDAV-Server</Button>
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('icloud')}>{t('folk.settings.sources.icloud')}</Button>
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('google')}>{t('folk.settings.sources.google')}</Button>
+          <Button kind="secondary" icon="Plug" onClick={() => quelleDialog('carddav')}>{t('folk.settings.sources.carddav')}</Button>
         </Buttons>
       </Card>
     </>
@@ -120,35 +133,36 @@ export function BooksArea() {
 
 export function SharesArea() {
   useFolk()
+  const { t } = useTranslation()
   const meine = S.buecher.filter((b) => b.besitzer === S.ich)
   const andere = S.buecher.filter((b) => b.besitzer !== S.ich && b.freigaben.some((f) => f.konto === S.ich))
   return (
     <>
-      <Card id="shared-by-me" icon={Share2} title="Was du teilst" subtitle="Wer ein Adressbuch sieht, wählt selbst, ob es auf seine Geräte kommt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.">
-        <Rows label="Was du teilst" testId="shared-rows">
+      <Card id="shared-by-me" icon={Share2} title={t('folk.settings.shares.mine')} subtitle={t('folk.settings.shares.mineSubtitle')}>
+        <Rows label={t('folk.settings.shares.mine')} testId="shared-rows">
           {meine.map((b) => (
             <Row
               key={b.id}
               lead={<BuchMark b={b} size={16} />}
               name={b.name}
-              sub={b.freigaben.length ? b.freigaben.map((f) => `${(KONTEN[f.konto]?.name ?? 'Unbekannt')} (${f.recht === 'lesen' ? 'lesen' : 'ändern'})`).join(', ') : b.mitlesen ? 'Mitgelesen, lässt sich nicht teilen' : 'Nur du'}
+              sub={b.freigaben.length ? b.freigaben.map((f) => t(f.recht === 'lesen' ? 'folk.settings.shares.read' : 'folk.settings.shares.write', { name: kontoName(f.konto) })).join(', ') : b.mitlesen ? t('folk.settings.shares.readAlong') : t('folk.settings.shares.onlyYou')}
               testId="shared-row"
               action={
                 <Button kind="secondary" icon={Share2} size="sm" disabled={Boolean(b.mitlesen)} onClick={() => teilenDialog(b)}>
-                  Teilen
+                  {t('folk.settings.shares.share')}
                 </Button>
               }
             />
           ))}
         </Rows>
       </Card>
-      <Card id="shared-with-me" icon={Share2} title="Was andere mit dir teilen" subtitle="Wird ein Konto gelöscht, geht ein geteiltes Adressbuch an eine Person, die es ändern darf, statt zu verschwinden.">
+      <Card id="shared-with-me" icon={Share2} title={t('folk.settings.shares.others')} subtitle={t('folk.settings.shares.othersSubtitle')}>
         {andere.length === 0 ? (
-          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">Niemand teilt ein Adressbuch mit dir.</p>
+          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('folk.settings.shares.none')}</p>
         ) : (
-          <Rows label="Was andere mit dir teilen">
+          <Rows label={t('folk.settings.shares.others')}>
             {andere.map((b) => (
-              <Row key={b.id} lead={<BuchMark b={b} size={16} />} name={b.name} sub={`von ${(KONTEN[b.besitzer]?.name ?? 'Unbekannt')} · du darfst ${recht(b) === 'lesen' ? 'lesen' : 'ändern'}`} />
+              <Row key={b.id} lead={<BuchMark b={b} size={16} />} name={b.name} sub={vonWem(b, recht(b))} />
             ))}
           </Rows>
         )}
@@ -181,23 +195,24 @@ function useErinnern() {
 }
 
 function Geburtstagskalender() {
+  const { t } = useTranslation()
   const [stand, setStand] = useErinnern()
   if (!stand) return null
   const abo = stand.feed
   const setzen = (neu: Promise<Abo>) => neu.then((feed) => setStand({ ...stand, feed })).catch((e) => notiz(problemText(e)))
   return (
     <>
-      <CheckboxRow label="Geburtstage als Kalender-Abo" hint="Eine geheime Adresse, die nextime oder jede andere Kalender-App abonniert." checked={abo.on} onChange={(an) => void setzen(erinnernApi.abo(an, abo.age))} testId="feed-on" />
+      <CheckboxRow label={t('folk.settings.feed.on')} hint={t('folk.settings.feed.onHint')} checked={abo.on} onChange={(an) => void setzen(erinnernApi.abo(an, abo.age))} testId="feed-on" />
       {abo.on && (
         <>
-          <CheckboxRow label="Alter im Titel" hint="„Ruth Hollis (80)“" checked={abo.age} onChange={(an) => void setzen(erinnernApi.abo(true, an))} testId="feed-age" />
-          <CopyRow label="Adresse des Kalenders" value={abo.url} testId="feed-url" />
+          <CheckboxRow label={t('folk.settings.feed.age')} hint={t('folk.settings.feed.ageHint')} checked={abo.age} onChange={(an) => void setzen(erinnernApi.abo(true, an))} testId="feed-age" />
+          <CopyRow label={t('folk.settings.feed.url')} value={abo.url} testId="feed-url" />
           <div>
             <Button kind="secondary" icon="RefreshCw" size="sm" onClick={() => void setzen(erinnernApi.neu())} testId="feed-renew">
-              Neue Adresse
+              {t('folk.settings.feed.renew')}
             </Button>
           </div>
-          <p className="m-0 text-xs text-[var(--nexui-text-muted)]">In nextime: Kalender hinzufügen › Abo-Link, diese Adresse eintragen. Wer die Adresse kennt, sieht die Geburtstage; „Neue Adresse“ macht die alte ungültig. Es kommen alle Adressbücher, die du siehst, mit Jahrestagen.</p>
+          <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.settings.feed.text')}</p>
         </>
       )}
     </>
@@ -207,9 +222,10 @@ function Geburtstagskalender() {
 /** What nexfolk keeps for nextime beside the connection (V1 8a, V23): the birthday calendar's secret address, for
  * nextime by hand and for every phone. Open in the card "nextime" of the module verbinden, in every state. */
 export function NextimeFeedPart() {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-3" data-testid="nextime-feed">
-      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy.</p>
+      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('folk.settings.feed.nextime')}</p>
       <Geburtstagskalender />
     </div>
   )
@@ -219,13 +235,14 @@ export function NextimeFeedPart() {
  * "nexmail" of the module verbinden, open in every state. */
 export function NexmailCarddavPart() {
   useFolk()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   return (
     <div className="flex flex-col gap-3" data-testid="nexmail-carddav">
-      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse, mit einem Gerätepasswort aus Mein Konto › Auf iPhone und Co.</p>
+      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('folk.settings.nexmail.text')}</p>
       <div>
         <Button kind="secondary" icon="Smartphone" onClick={() => navigate('/settings/devices')} testId="nexmail-device">
-          Gerätepasswort für nexmail anlegen
+          {t('folk.settings.nexmail.device')}
         </Button>
       </div>
     </div>
@@ -235,7 +252,8 @@ export function NexmailCarddavPart() {
 /** nexfolk's own card in Connections (plan "Einstellungen", Verbindungen 4): what is still to come with other nex apps
  * (nextime, nexmail and nexdiary have the cards of the module verbinden; their older ways stand inside them). */
 export function ConnectionCards() {
-  return <Card id="nex-apps-later" icon="Plug" title="nextasks, nexpaper" subtitle="Kontakte an Aufgaben hängen und Absender von Dokumenten verbinden: kommt mit einer eigenen Runde, wenn die nex-Apps weiter verbunden werden." />
+  const { t } = useTranslation()
+  return <Card id="nex-apps-later" icon="Plug" title="nextasks, nexpaper" subtitle={t('folk.settings.later')} />
 }
 
 // ---- Notifications (until the plan "Einstellungen": Reminders) ---------------------------------------------------------------
@@ -246,6 +264,7 @@ export function ConnectionCards() {
  */
 export function NotificationsArea() {
   const { me } = useAuth()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [stand, setStand] = useErinnern()
   if (!stand || !me) return null
@@ -259,19 +278,19 @@ export function NotificationsArea() {
     <>
       <NotifyWays
         mail={{
-          address: me.email || 'Noch keine Mailadresse',
+          address: me.email || t('folk.settings.birthdays.noMail'),
           confirmed: Boolean(me.email) && me.email_confirmed !== false,
           onChange: () => navigate('/settings/profile'),
         }}
       />
-      <Card id="birthdays" icon="Bell" title="Geburtstage" subtitle="Aus allen Adressbüchern, die du siehst.">
-        {haken('day', 'Am Tag selbst', `ab ${e.hour}`)}
-        {haken('week', 'Eine Woche vorher', 'Zeit für ein Geschenk')}
-        {haken('round', 'Runde Geburtstage zwei Wochen vorher', '30, 40, 50 und so weiter, dazu der 18.')}
-        {haken('anniversaries', 'Jahrestage genauso')}
-        <SelectField label="Uhrzeit" value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(event) => void setzen({ hour: event.target.value })} />
-        <CheckboxRow label="Per Mail" hint={stand.mail ? 'An die Adresse deines Kontos, einmal am Tag' : 'Dein Konto hat noch keine Mailadresse (Profil).'} checked={e.mail} onChange={(an) => void setzen({ mail: an })} testId="reminder-mail" />
-        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Ist der Geburtstagskalender abonniert (Mein Konto › Verbindungen › nextime), erinnert auch dein Kalender. Dann reicht eines von beiden. Mitteilungen im Browser kommen in einer späteren Runde.</p>
+      <Card id="birthdays" icon="Bell" title={t('folk.settings.birthdays.title')} subtitle={t('folk.settings.birthdays.subtitle')}>
+        {haken('day', t('folk.settings.birthdays.day'), t('folk.settings.birthdays.dayHint', { hour: e.hour }))}
+        {haken('week', t('folk.settings.birthdays.week'), t('folk.settings.birthdays.weekHint'))}
+        {haken('round', t('folk.settings.birthdays.round'), t('folk.settings.birthdays.roundHint'))}
+        {haken('anniversaries', t('folk.settings.birthdays.anniversaries'))}
+        <SelectField label={t('folk.settings.birthdays.hour')} value={e.hour} options={['07:00', '08:00', '09:00', '18:00'].map((x) => ({ value: x, label: x }))} onChange={(event) => void setzen({ hour: event.target.value })} />
+        <CheckboxRow label={t('folk.settings.birthdays.mail')} hint={t(stand.mail ? 'folk.settings.birthdays.mailHint' : 'folk.settings.birthdays.mailMissing')} checked={e.mail} onChange={(an) => void setzen({ mail: an })} testId="reminder-mail" />
+        <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.settings.birthdays.text')}</p>
       </Card>
     </>
   )
@@ -281,29 +300,30 @@ export function NotificationsArea() {
 
 export function MoveArea() {
   useFolk()
+  const { t } = useTranslation()
   const qs = S.quellen.filter((q) => q.besitzer === S.ich && q.modus === 'umgezogen')
   return (
     <>
-      <Card id="save-vcard" icon={Download} title="Sichern" subtitle="Als vCard-Datei, die jedes Adressbuch-Programm lesen kann. Was nur in nexfolk lebt, geht nicht mit in die Datei.">
+      <Card id="save-vcard" icon={Download} title={t('folk.settings.move.save')} subtitle={t('folk.settings.move.saveSubtitle')}>
         <Buttons>
-          <Button kind="secondary" icon="Download" disabled={!meineBuecher().length} onClick={() => sichern()}>Alle in einer Datei</Button>
+          <Button kind="secondary" icon="Download" disabled={!meineBuecher().length} onClick={() => sichern()}>{t('folk.settings.move.all')}</Button>
           {meineBuecher().map((b) => <Button key={b.id} kind="secondary" icon="Download" onClick={() => sichern(b.id)}>{`${b.name}.vcf`}</Button>)}
         </Buttons>
       </Card>
-      <Card id="load-vcard" icon={FileUp} title="Laden" subtitle="Eine .vcf-Datei in ein Adressbuch laden. Gruppen aus der Datei werden Etiketten.">
+      <Card id="load-vcard" icon={FileUp} title={t('folk.settings.move.load')} subtitle={t('folk.settings.move.loadSubtitle')}>
         <div>
-          <Button kind="secondary" icon="Upload" onClick={vcardDialog}>vCard-Datei laden</Button>
+          <Button kind="secondary" icon="Upload" onClick={vcardDialog}>{t('folk.settings.move.loadFile')}</Button>
         </div>
       </Card>
-      <Card id="move-sources" icon={ArrowLeftRight} title="Umziehen und zurück" subtitle="Einmal aus iCloud oder Google holen, später Neues nachholen oder alles zurückschicken. In iCloud und Google wird nie etwas gelöscht.">
+      <Card id="move-sources" icon={ArrowLeftRight} title={t('folk.settings.move.title')} subtitle={t('folk.settings.move.subtitle')}>
         <Buttons>
-          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('icloud')}>Aus iCloud umziehen</Button>
-          <Button kind="secondary" icon="Plug" onClick={() => quelleDialog('carddav')}>Von einem CardDAV-Server umziehen</Button>
-          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('google')}>Aus Google umziehen</Button>
-          {qs.map((q) => <Button key={q.id} kind="secondary" icon={Undo2} onClick={() => zurueckDialog(q.id)}>Zurück nach {QN[q.art]}</Button>)}
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('icloud')}>{t('folk.settings.move.icloud')}</Button>
+          <Button kind="secondary" icon="Plug" onClick={() => quelleDialog('carddav')}>{t('folk.settings.move.carddav')}</Button>
+          <Button kind="secondary" icon={Cloud} onClick={() => quelleDialog('google')}>{t('folk.settings.move.google')}</Button>
+          {qs.map((q) => <Button key={q.id} kind="secondary" icon={Undo2} onClick={() => zurueckDialog(q.id)}>{t('folk.settings.sources.back', { source: QN[q.art] })}</Button>)}
         </Buttons>
         <p className="m-0 text-sm">
-          <Link to="/erste-schritte" className="text-[var(--nexui-text-muted)] underline">Erste Schritte ansehen</Link>
+          <Link to="/erste-schritte" className="text-[var(--nexui-text-muted)] underline">{t('folk.settings.move.firstSteps')}</Link>
         </p>
       </Card>
     </>
@@ -313,13 +333,14 @@ export function MoveArea() {
 // ---- Google for every account (server) -------------------------------------------------------------------------------------------
 
 export function GoogleArea() {
+  const { t } = useTranslation()
   return (
-    <Card id="google" icon={Cloud} title="Google Kontakte" subtitle="Für „Aus Google“ braucht der Server ein eigenes Projekt in der Google Cloud. Ohne das bleibt der Weg über eine vCard-Datei.">
-      <Field label="Client-ID" mono defaultValue="1234567890-abc.apps.googleusercontent.example" />
-      <Field label="Client-Geheimnis" type="password" defaultValue="geheim" />
-      <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Weiterleitungsadresse für Google: <span className="font-mono">https://folk.hollis.example/api/google/callback</span></p>
+    <Card id="google" icon={Cloud} title={t('folk.settings.google.title')} subtitle={t('folk.settings.google.subtitle')}>
+      <Field label={t('folk.settings.google.clientId')} mono defaultValue="1234567890-abc.apps.googleusercontent.example" />
+      <Field label={t('folk.settings.google.secret')} type="password" defaultValue="geheim" />
+      <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.settings.google.redirect')} <span className="font-mono">https://folk.hollis.example/api/google/callback</span></p>
       <div>
-        <Button kind="primary" icon="Check" onClick={() => notiz('Attrappe: gesichert.')}>Sichern</Button>
+        <Button kind="primary" icon="Check" onClick={() => notiz(t('folk.settings.google.saved'))}>{t('folk.settings.google.save')}</Button>
       </div>
     </Card>
   )

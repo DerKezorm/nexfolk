@@ -264,7 +264,7 @@ describe('Notifications', () => {
     const birthdays = box.querySelector<HTMLElement>('[data-card="birthdays"]')!
     const mail = birthdays.querySelector<HTMLInputElement>('input[type="checkbox"][data-testid="reminder-mail"]')!
     expect(mail.checked).toBe(false)
-    expect(birthdays.textContent).toContain('Geburtstagskalender')
+    expect(birthdays.textContent).toContain('birthday calendar')
     await act(async () => mail.click())
     await settle()
     const sent = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url) === '/api/folk/reminders' && init?.method === 'PUT')
@@ -280,8 +280,8 @@ describe('the references to other apps and places (E39)', () => {
     const card = box.querySelector('[data-card="nexmail"]')!
     await act(async () => card.querySelector<HTMLElement>('summary, [aria-expanded]')!.click())
     const nexmail = card.querySelector('[data-testid="nexmail-carddav"]')!.textContent
-    expect(nexmail).toContain('Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse')
-    expect(nexmail).toContain('Mein Konto › Auf iPhone und Co')
+    expect(nexmail).toContain('Contacts › Connect address book › Other CardDAV address')
+    expect(nexmail).toContain('My account › On iPhone and more')
   })
 
   it('nextime connected: its card holds the birthday calendar openly, and no second card is called nextime (V23)', async () => {
@@ -297,8 +297,8 @@ describe('the references to other apps and places (E39)', () => {
 
   it('Notifications points to the card nextime under Connections', async () => {
     await open('/settings/notifications')
-    expect(box.querySelector('[data-card="birthdays"]')!.textContent).toContain('Mein Konto › Verbindungen › nextime')
-    expect(box.textContent).not.toContain('(Verbindungen, nextime)')
+    expect(box.querySelector('[data-card="birthdays"]')!.textContent).toContain('My account › Connections › nextime')
+    expect(box.textContent).not.toContain('(Connections, nextime)')
   })
 })
 

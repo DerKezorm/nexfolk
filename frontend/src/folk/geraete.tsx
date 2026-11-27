@@ -3,7 +3,9 @@
  * the setup page the phone opens from the QR code (`/setup/<code>`, without signing in).
  */
 import { BookUser, Copy } from 'lucide-react'
+import i18n from 'i18next'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 
 import { ApiError, api } from '../api/client'
@@ -31,16 +33,24 @@ const geraeteApi = {
   credentials: (code: string) => api<Credentials>(`/api/device-setup/${encodeURIComponent(code)}/credentials`, { method: 'POST' }),
 }
 
-export const GERAET_ART: Record<Geraet['art'], string> = { iphone: 'iPhone', ipad: 'iPad', mac: 'Mac', android: 'Android mit DAVx5', thunderbird: 'Thunderbird', outlook: 'Outlook mit CalDav Synchronizer', andere: 'Anderes Programm' }
+const ARTEN: Geraet['art'][] = ['iphone', 'ipad', 'mac', 'android', 'thunderbird', 'outlook', 'andere']
+/** The name of a kind of device, in the language set now. */
+const artName = (art: Geraet['art']) => i18n.t(`folk.devices.kind.${art}`)
 const PROGRAMM: Record<Geraet['art'], string> = { iphone: 'iPhone', ipad: 'iPad', mac: 'Mac', android: 'DAVx5', thunderbird: 'Thunderbird', outlook: 'Outlook', andere: '' }
 const artVon = (client: string): Geraet['art'] =>
   (({ iPhone: 'iphone', iPad: 'ipad', Mac: 'mac', DAVx5: 'android', Thunderbird: 'thunderbird', Outlook: 'outlook' }) as Record<string, Geraet['art']>)[client] ?? 'andere'
 
 let ueberblick: Overview | null = null
 
-// The one form of a moment (ui 1.1.2, E65), in German like the rest of this page.
+// The one form of a moment (ui 1.1.2, E65), in the language set now.
 function wann(iso: string | null): string {
-  return iso ? formatMoment(iso, 'de') : 'noch nie'
+  return iso ? formatMoment(iso, i18n.language) : i18n.t('folk.devices.never')
+}
+
+/** When a device last synced, read from the server's answer when drawn, so that it follows the language. */
+function zuletzt(g: Geraet): string {
+  const d = ueberblick?.devices.find((x) => String(x.id) === g.id)
+  return d ? wann(d.last_used_at) : g.zuletzt
 }
 
 /** The devices anew from the server, into the shapes of the pages. */
@@ -56,14 +66,15 @@ export async function geraeteLaden() {
 }
 
 function Kopieren({ label, wert }: { label: string; wert: string }) {
+  const { t } = useTranslation()
   const [kopiert, setKopiert] = useState(false)
   return (
     <div className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-2 text-sm">
       <span className="text-mist-500">{label}</span>
       <span className="min-w-0 font-mono break-all text-mist-100">{wert}</span>
-      <button type="button" className="nn-btn nn-btn-ghost h-8 px-2.5 text-xs" onClick={() => void copyText(wert).then(setKopiert)} aria-label={`Kopieren: ${label}`}>
+      <button type="button" className="nn-btn nn-btn-ghost h-8 px-2.5 text-xs" onClick={() => void copyText(wert).then(setKopiert)} aria-label={t('folk.devices.copyLabel', { label })}>
         <Copy className="h-3.5 w-3.5" aria-hidden />
-        {kopiert ? 'Kopiert' : 'Kopieren'}
+        {kopiert ? t('folk.devices.copied') : t('folk.devices.copy')}
       </button>
     </div>
   )
@@ -71,14 +82,18 @@ function Kopieren({ label, wert }: { label: string; wert: string }) {
 
 // ---- The area in the settings ----
 
+/** The hints of the card "Good to know", each a bold start and its sentence. */
+const HINWEISE = ['apple', 'readOnly', 'android', 'outlook', 'new'] as const
+
 /** The books of a device, in words: all (later ones too) or their names. */
 function buecherVon(g: Geraet): string {
-  if (g.alle) return 'alle Adressbücher, auch neue'
+  if (g.alle) return i18n.t('folk.devices.allBooks')
   return g.buecher.map((id) => buch(id)?.name).filter(Boolean).join(', ')
 }
 
 export function DevicesArea() {
   useFolk()
+  const { t } = useTranslation()
   useEffect(() => {
     void geraeteLaden()
   }, [])
@@ -86,26 +101,26 @@ export function DevicesArea() {
   const gs = S.geraete
   return (
     <>
-      <Card id="carddav-devices" icon="Smartphone" title="Geräte" subtitle="Jedes Gerät bekommt ein eigenes Passwort und nur die Adressbücher, die du hier wählst. Aufs Gerät kommen nur die Felder, die jedes Gerät versteht.">
+      <Card id="carddav-devices" icon="Smartphone" title={t('folk.devices.title')} subtitle={t('folk.devices.subtitle')}>
         {ueberblick && !ueberblick.https && (
-          <Notice tone="warn" title="Nur über HTTPS" testId="devices-https">
-            Handys bekommen die Adressbücher nur, wenn nexfolk unter einer https-Adresse erreichbar ist. Richte HTTPS ein: Server › Anmeldung › Öffentliche Adresse.
+          <Notice tone="warn" title={t('folk.devices.httpsTitle')} testId="devices-https">
+            {t('folk.devices.httpsText')}
           </Notice>
         )}
         {gs.length > 0 ? (
-          <Rows label="Geräte" testId="devices-rows">
+          <Rows label={t('folk.devices.title')} testId="devices-rows">
             {gs.map((g) => (
               <Row
                 key={g.id}
                 icon="Smartphone"
                 name={g.name}
-                sub={`${g.programm || GERAET_ART[g.art]} · zuletzt abgeglichen ${g.zuletzt}`}
+                sub={`${g.programm || artName(g.art)} · ${t('folk.devices.lastSync', { when: zuletzt(g) })}`}
                 note={buecherVon(g)}
                 testId="device-row"
                 action={
                   <Buttons>
                     <Button kind="secondary" icon={BookUser} size="sm" onClick={() => geraetDialog(g)} testId="device-books">
-                      Adressbücher
+                      {t('folk.devices.books')}
                     </Button>
                     <Button
                       kind="danger"
@@ -115,14 +130,14 @@ export function DevicesArea() {
                       onClick={async () => {
                         try {
                           await geraeteApi.remove(Number(g.id))
-                          notiz(`„${g.name}“ entfernt. Sein Passwort gilt nicht mehr.`)
+                          notiz(t('folk.devices.removed', { name: g.name }))
                         } catch (fehler) {
                           notiz(problemText(fehler))
                         }
                         await geraeteLaden()
                       }}
                     >
-                      Entfernen
+                      {t('folk.devices.remove')}
                     </Button>
                   </Buttons>
                 }
@@ -130,28 +145,26 @@ export function DevicesArea() {
             ))}
           </Rows>
         ) : (
-          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">Noch kein Gerät.</p>
+          <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('folk.devices.none')}</p>
         )}
         <div>
           <Button kind="primary" icon="Plus" disabled={!bz.length} onClick={() => geraetDialog()} testId="device-add">
-            Gerät hinzufügen
+            {t('folk.devices.add')}
           </Button>
         </div>
-        {!bz.length && <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Leg zuerst ein Adressbuch an.</p>}
+        {!bz.length && <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.devices.bookFirst')}</p>}
       </Card>
       {ueberblick && (
-        <Card id="carddav-manual" icon={BookUser} title="Von Hand einrichten" subtitle="Für Programme ohne QR-Code. Das Passwort ist das Gerätepasswort, das nexfolk beim Hinzufügen eines Geräts einmal zeigt.">
-          <CopyRow label="Adresse" value={ueberblick.address} testId="devices-address" />
-          <CopyRow label="Benutzername" value={ueberblick.user} testId="devices-user" />
+        <Card id="carddav-manual" icon={BookUser} title={t('folk.devices.manual.title')} subtitle={t('folk.devices.manual.subtitle')}>
+          <CopyRow label={t('folk.devices.address')} value={ueberblick.address} testId="devices-address" />
+          <CopyRow label={t('folk.devices.user')} value={ueberblick.user} testId="devices-user" />
         </Card>
       )}
-      <Card id="carddav-hints" icon="Info" title="Gut zu wissen">
+      <Card id="carddav-hints" icon="Info" title={t('folk.devices.hints.title')}>
         <ul className="m-0 list-disc space-y-1.5 pl-5 text-sm text-[var(--nexui-text-muted)]">
-          <li><strong className="text-[var(--nexui-text)]">iPhone und iPad:</strong> Das Profil legt je Adressbuch ein Kontaktkonto an. Unter Einstellungen › Apps › Kontakte › Standardaccount wählst du, wohin neue Kontakte vom Handy gehen.</li>
-          <li><strong className="text-[var(--nexui-text)]">Nur lesen:</strong> Ändert jemand am iPhone einen Kontakt aus einem Adressbuch, das er nur lesen darf, legt iOS die Änderung als eigene Karte in iCloud ab. In nexfolk ändert sich nichts.</li>
-          <li><strong className="text-[var(--nexui-text)]">Android</strong> braucht die App DAVx5. Jedes Adressbuch wird dort ein eigenes Konto; beim Anlegen wählst du es aus.</li>
-          <li><strong className="text-[var(--nexui-text)]">Outlook unter Windows</strong> braucht das kostenlose Zusatzprogramm „CalDav Synchronizer“. Thunderbird kann es von sich aus.</li>
-          <li><strong className="text-[var(--nexui-text)]">Neue Kontakte vom Handy</strong> stehen unter „Neu vom Handy“, bis du sie einsortierst.</li>
+          {HINWEISE.map((h) => (
+            <li key={h}><strong className="text-[var(--nexui-text)]">{t(`folk.devices.hints.${h}Lead`)}</strong> {t(`folk.devices.hints.${h}`)}</li>
+          ))}
         </ul>
       </Card>
     </>
@@ -162,6 +175,7 @@ export function DevicesArea() {
 
 function GeraetForm({ g, zu }: { g?: Geraet; zu: () => void }) {
   useFolk()
+  const { t } = useTranslation()
   const kit = useNexuiTexts()
   const [name, setName] = useState(g?.name ?? '')
   const [art, setArt] = useState<Geraet['art']>(g?.art ?? 'iphone')
@@ -172,32 +186,32 @@ function GeraetForm({ g, zu }: { g?: Geraet; zu: () => void }) {
   if (fertig) {
     const apple = ['iphone', 'ipad', 'mac'].includes(art)
     return (
-      <KitDialog title={`${fertig.device.name} einrichten`} onClose={zu} closeLabel={kit.close} wide dismissable={false} testId="device-made">
+      <KitDialog title={t('folk.devices.setupTitle', { name: fertig.device.name })} onClose={zu} closeLabel={kit.close} wide dismissable={false} testId="device-made">
         <div className="flex flex-col gap-3 text-sm">
           {apple ? (
             <div className="flex flex-wrap items-start gap-4">
-              <img src={fertig.qr} alt="QR-Code zum Einrichten" className="h-40 w-40 shrink-0 rounded-[9px] bg-white p-1" />
+              <img src={fertig.qr} alt={t('folk.devices.qrAlt')} className="h-40 w-40 shrink-0 rounded-[9px] bg-white p-1" />
               <ol className="m-0 min-w-0 flex-1 list-decimal space-y-1.5 pl-4">
-                <li>QR-Code mit der Kamera des Geräts scannen.</li>
-                <li>„Profil laden“, dann in den Einstellungen installieren. Es legt je Adressbuch ein Kontaktkonto an.</li>
-                <li>Einstellungen › Apps › Kontakte › Standardaccount: wohin neue Kontakte vom Handy gehen.</li>
+                <li>{t('folk.devices.apple.scan')}</li>
+                <li>{t('folk.devices.apple.install')}</li>
+                <li>{t('folk.devices.apple.default')}</li>
               </ol>
             </div>
           ) : (
             <>
-              <CopyRow label="Adresse" value={fertig.address} />
-              <CopyRow label="Benutzername" value={fertig.user} />
-              <CopyRow label="Gerätepasswort" value={fertig.password} testId="device-password" />
+              <CopyRow label={t('folk.devices.address')} value={fertig.address} />
+              <CopyRow label={t('folk.devices.user')} value={fertig.user} />
+              <CopyRow label={t('folk.devices.devicePassword')} value={fertig.password} testId="device-password" />
               <ol className="m-0 list-decimal space-y-1.5 pl-4">
-                {art === 'android' && <><li>DAVx5 installieren (F-Droid oder Play Store).</li><li>„Mit URL und Benutzername anmelden“, die drei Angaben eintragen.</li><li>Unter CardDAV die Adressbücher anhaken.</li></>}
-                {art === 'outlook' && <><li>Das kostenlose Zusatzprogramm „CalDav Synchronizer“ installieren.</li><li>Neues Profil „CardDAV“, die drei Angaben eintragen, je Adressbuch ein Outlook-Kontaktordner.</li></>}
-                {['thunderbird', 'andere'].includes(art) && <><li>Im Programm ein CardDAV-Adressbuch hinzufügen.</li><li>Adresse, Benutzername und Gerätepasswort eintragen. Das Programm findet die Adressbücher selbst.</li></>}
+                {art === 'android' && <><li>{t('folk.devices.android.install')}</li><li>{t('folk.devices.android.login')}</li><li>{t('folk.devices.android.books')}</li></>}
+                {art === 'outlook' && <><li>{t('folk.devices.outlook.install')}</li><li>{t('folk.devices.outlook.profile')}</li></>}
+                {['thunderbird', 'andere'].includes(art) && <><li>{t('folk.devices.other.add')}</li><li>{t('folk.devices.other.enter')}</li></>}
               </ol>
             </>
           )}
-          <p className="m-0 text-xs text-[var(--nexui-text-muted)]">Das Gerätepasswort siehst du nur jetzt. Es gilt nur für die Kontakte, nicht für die Anmeldung in nexfolk. Der QR-Code gilt {fertig.minutes} Minuten.</p>
+          <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.devices.onlyNow', { count: fertig.minutes })}</p>
           <Buttons end>
-            <Button kind="primary" icon="Check" onClick={zu} testId="device-done">Fertig</Button>
+            <Button kind="primary" icon="Check" onClick={zu} testId="device-done">{t('folk.devices.done')}</Button>
           </Buttons>
         </div>
       </KitDialog>
@@ -209,9 +223,9 @@ function GeraetForm({ g, zu }: { g?: Geraet; zu: () => void }) {
       if (g) {
         await geraeteApi.update(Number(g.id), alle ? { all_books: true } : { books: welche })
         zu()
-        notiz('Das Gerät holt die Änderung beim nächsten Abgleich.')
+        notiz(t('folk.devices.changed'))
       } else {
-        setFertig(await geraeteApi.create(name.trim() || GERAET_ART[art], alle ? null : welche, PROGRAMM[art]))
+        setFertig(await geraeteApi.create(name.trim() || artName(art), alle ? null : welche, PROGRAMM[art]))
       }
       await geraeteLaden()
     } catch (fehler) {
@@ -221,23 +235,23 @@ function GeraetForm({ g, zu }: { g?: Geraet; zu: () => void }) {
     }
   }
   return (
-    <KitDialog title={g ? g.name : 'Gerät hinzufügen'} onClose={zu} closeLabel={kit.close} wide testId="device-form">
+    <KitDialog title={g ? g.name : t('folk.devices.add')} onClose={zu} closeLabel={kit.close} wide testId="device-form">
       <div className="flex flex-col gap-3 text-sm">
         {!g && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Name" value={name} placeholder="iPhone von Anna" onChange={(e) => setName(e.target.value)} />
-            <SelectField label="Art" value={art} onChange={(e) => setArt(e.target.value as Geraet['art'])} options={Object.entries(GERAET_ART).map(([value, label]) => ({ value, label }))} />
+            <Field label={t('folk.devices.name')} value={name} placeholder={t('folk.devices.namePlaceholder')} onChange={(e) => setName(e.target.value)} />
+            <SelectField label={t('folk.devices.kindLabel')} value={art} onChange={(e) => setArt(e.target.value as Geraet['art'])} options={ARTEN.map((value) => ({ value, label: artName(value) }))} />
           </div>
         )}
-        <CheckboxRow label="Alle Adressbücher, auch die, die später dazukommen" checked={alle} onChange={setAlle} testId="device-all-books" />
+        <CheckboxRow label={t('folk.devices.allBooksCheck')} checked={alle} onChange={setAlle} testId="device-all-books" />
         {!alle && (
           <>
-            <p className="m-0 pt-1 font-medium">Diese Adressbücher kommen aufs Gerät</p>
+            <p className="m-0 pt-1 font-medium">{t('folk.devices.theseBooks')}</p>
             {meineBuecher().map((b) => (
               <CheckboxRow
                 key={b.id}
                 label={b.name}
-                hint={b.mitlesen ? `kommt direkt von ${quellName(b)}` : b.besitzer !== S.ich ? `von ${vorname(b.besitzer)}` : undefined}
+                hint={b.mitlesen ? t('folk.devices.directFrom', { source: quellName(b) }) : b.besitzer !== S.ich ? t('folk.devices.from', { name: vorname(b.besitzer) }) : undefined}
                 checked={!b.mitlesen && welche.includes(b.id)}
                 disabled={Boolean(b.mitlesen)}
                 onChange={(an) => setWelche(an ? [...welche, b.id] : welche.filter((x) => x !== b.id))}
@@ -246,9 +260,9 @@ function GeraetForm({ g, zu }: { g?: Geraet; zu: () => void }) {
           </>
         )}
         <Buttons end>
-          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button kind="secondary" icon="X" onClick={zu}>{t('folk.devices.cancel')}</Button>
           <Button kind="primary" icon={g ? 'Check' : 'ArrowRight'} busy={laeuft} disabled={!alle && !welche.length} onClick={() => void sichern()} testId="device-submit">
-            {g ? 'Sichern' : 'Weiter'}
+            {g ? t('folk.devices.save') : t('folk.devices.next')}
           </Button>
         </Buttons>
       </div>
@@ -267,7 +281,8 @@ function geraetArt(agent: string = navigator.userAgent, touch: number = navigato
 
 export function SetupLinkPage() {
   const { code = '' } = useParams()
-  useTitle('nexfolk einrichten')
+  const { t } = useTranslation()
+  useTitle(t('folk.devices.page.title'))
   const [seite, setSeite] = useState<{ device: string; books: SetupBook[] } | null>(null)
   const [abgelehnt, setAbgelehnt] = useState<string | null>(null)
   const [daten, setDaten] = useState<Credentials | null>(null)
@@ -281,45 +296,45 @@ export function SetupLinkPage() {
   return (
     <main className="min-h-dvh bg-ink-950 px-4 py-8">
       <div className="mx-auto mb-6 max-w-md"><Logo size={28} withWordmark /></div>
-      {abgelehnt && <div role="alert" className="mx-auto max-w-md rounded-[12px] border border-ink-700 bg-ink-850 p-5 text-sm text-mist-200">{errorText(abgelehnt)} Leg in nexfolk unter Einstellungen › Mein Konto › Auf iPhone und Co ein neues Gerät an.</div>}
+      {abgelehnt && <div role="alert" className="mx-auto max-w-md rounded-[12px] border border-ink-700 bg-ink-850 p-5 text-sm text-mist-200">{errorText(abgelehnt)} {t('folk.devices.page.refused')}</div>}
       {seite && (
         <div className="mx-auto max-w-md space-y-5">
-          <h1 className="text-2xl font-bold text-mist-100">{seite.device} einrichten</h1>
+          <h1 className="text-2xl font-bold text-mist-100">{t('folk.devices.setupTitle', { name: seite.device })}</h1>
           {art === 'apple' && !daten ? (
             <>
-              <p className="text-sm text-mist-400">Das Profil legt je Adressbuch ein Kontaktkonto an. iOS nennt es „nicht überprüft“, das ist bei solchen Profilen üblich.</p>
-              <a className="nn-btn nn-btn-accent flex h-12 w-full items-center justify-center text-base" href={`/api/device-setup/${encodeURIComponent(code)}/profile`}>Profil laden</a>
+              <p className="text-sm text-mist-400">{t('folk.devices.page.profileText')}</p>
+              <a className="nn-btn nn-btn-accent flex h-12 w-full items-center justify-center text-base" href={`/api/device-setup/${encodeURIComponent(code)}/profile`}>{t('folk.devices.page.loadProfile')}</a>
               <div className="space-y-2 rounded-[12px] border border-ink-700 bg-ink-850 p-4">
-                <h2 className="text-xs font-semibold tracking-wider text-mist-500 uppercase">Danach</h2>
+                <h2 className="text-xs font-semibold tracking-wider text-mist-500 uppercase">{t('folk.devices.page.after')}</h2>
                 <ol className="list-decimal space-y-1 pl-5 text-sm text-mist-200">
-                  <li>„Zulassen“, dann Einstellungen › „Profil geladen“ › Installieren.</li>
-                  <li>Einstellungen › Apps › Kontakte › Standardaccount: wohin neue Kontakte gehen.</li>
-                  <li>In der Kontakte-App unter „Listen“ stehen die Adressbücher einzeln.</li>
+                  <li>{t('folk.devices.page.allow')}</li>
+                  <li>{t('folk.devices.page.default')}</li>
+                  <li>{t('folk.devices.page.lists')}</li>
                 </ol>
               </div>
-              <button type="button" className="nn-btn-quiet text-sm" onClick={() => geraeteApi.credentials(code).then(setDaten).catch((e) => setAbgelehnt(e instanceof ApiError ? e.code : 'network'))}>Lieber von Hand eintragen</button>
+              <button type="button" className="nn-btn-quiet text-sm" onClick={() => geraeteApi.credentials(code).then(setDaten).catch((e) => setAbgelehnt(e instanceof ApiError ? e.code : 'network'))}>{t('folk.devices.page.byHand')}</button>
             </>
           ) : daten ? (
             <div className="space-y-2 rounded-[12px] border border-ink-700 p-3">
-              <Kopieren label="Adresse" wert={daten.address} />
-              <Kopieren label="Benutzername" wert={daten.user} />
-              <Kopieren label="Passwort" wert={daten.password} />
-              <p className="text-xs text-warn-500">Das Passwort zeigt nexfolk nur jetzt.</p>
+              <Kopieren label={t('folk.devices.address')} wert={daten.address} />
+              <Kopieren label={t('folk.devices.user')} wert={daten.user} />
+              <Kopieren label={t('folk.devices.password')} wert={daten.password} />
+              <p className="text-xs text-warn-500">{t('folk.devices.page.passwordOnce')}</p>
             </div>
           ) : (
             <>
-              <p className="text-sm text-mist-400">{art === 'android' ? 'In DAVx5: „Mit URL und Benutzername anmelden“ und diese drei Angaben eintragen.' : 'Im Programm ein CardDAV-Adressbuch hinzufügen und diese drei Angaben eintragen.'}</p>
-              <button type="button" className="nn-btn nn-btn-accent h-12 w-full text-base" onClick={() => geraeteApi.credentials(code).then(setDaten).catch((e) => setAbgelehnt(e instanceof ApiError ? e.code : 'network'))}>Angaben zeigen</button>
+              <p className="text-sm text-mist-400">{art === 'android' ? t('folk.devices.page.android') : t('folk.devices.page.other')}</p>
+              <button type="button" className="nn-btn nn-btn-accent h-12 w-full text-base" onClick={() => geraeteApi.credentials(code).then(setDaten).catch((e) => setAbgelehnt(e instanceof ApiError ? e.code : 'network'))}>{t('folk.devices.page.show')}</button>
             </>
           )}
           <div className="space-y-2">
-            <h2 className="text-xs font-semibold tracking-wider text-mist-500 uppercase">Diese Adressbücher kommen mit</h2>
+            <h2 className="text-xs font-semibold tracking-wider text-mist-500 uppercase">{t('folk.devices.page.books')}</h2>
             <ul className="space-y-1.5">
               {seite.books.map((b) => (
                 <li key={b.id} className="flex items-center gap-2.5 text-sm">
                   <span className="h-3 w-3 rounded-[4px]" style={{ background: b.color }} />
                   <span className="min-w-0 flex-1 truncate text-mist-100">{b.name}</span>
-                  <span className="text-xs text-mist-500">{b.right === 'read' ? 'nur lesen' : 'ändern'}</span>
+                  <span className="text-xs text-mist-500">{b.right === 'read' ? t('folk.devices.page.read') : t('folk.devices.page.write')}</span>
                 </li>
               ))}
             </ul>

@@ -1,0 +1,91 @@
+{
+  "kind": {
+    "mobile": "Handy",
+    "home": "privat",
+    "work": "Arbeit",
+    "homeFax": "Fax privat",
+    "workFax": "Fax Arbeit",
+    "pager": "Pager"
+  },
+  "soon": {
+    "today": "heute",
+    "tomorrow": "morgen",
+    "inDays_one": "in {{count}} Tag",
+    "inDays_other": "in {{count}} Tagen"
+  },
+  "noName": "Ohne Namen",
+  "unknown": "Unbekannt",
+  "sharedWith": "geteilt mit {{names}}",
+  "from": "von {{name}}",
+  "favourite": {
+    "add": "Zu Favoriten",
+    "remove": "Kein Favorit mehr",
+    "title": "Favorit · nur für dich"
+  },
+  "edit": "Bearbeiten",
+  "more": "Mehr",
+  "menu": {
+    "labels": "Etiketten …",
+    "move": "In anderes Adressbuch verschieben …",
+    "copy": "In anderes Adressbuch kopieren",
+    "copied": "Kopie in „{{book}}“. Auf Geräten mit beiden Adressbüchern steht der Kontakt jetzt zweimal.",
+    "vcard": "Als vCard laden",
+    "delete": "Löschen …",
+    "deleteTitle": "{{name}} löschen?",
+    "deleteText": "Der Kontakt verschwindet aus „{{book}}“ und von allen Geräten. Im Papierkorb bleibt er 30 Tage.",
+    "deleteTextShared": "Der Kontakt verschwindet aus „{{book}}“ für alle, mit denen es geteilt ist, und von allen Geräten. Im Papierkorb bleibt er 30 Tage.",
+    "deleteYes": "Löschen",
+    "readAlong": "Aus {{source}} mitgelesen, nur lesen.",
+    "readOnly": "Nur lesen: Ändern darf {{name}}."
+  },
+  "banner": {
+    "source": "„{{book}}“ wird aus {{source}} nur gelesen. Ändern geht in {{source}}.",
+    "owner": "„{{book}}“ gehört {{name}}. Du darfst lesen.",
+    "yours": "Favorit, Etiketten und Geschenkideen gehören dir und lassen sich trotzdem setzen."
+  },
+  "onPhone": {
+    "title": "Auf dem Handy",
+    "fromSource": "Kommt direkt von {{source}} aufs Handy, nicht über nexfolk.",
+    "fromBook": "Kommt auf jedes Gerät, das „{{book}}“ hat.",
+    "empty": "Keine Felder fürs Handy.",
+    "nickname": "Spitzname",
+    "note": "Notiz"
+  },
+  "birthday": {
+    "title": "Geburtstag",
+    "turns": "wird {{age}}",
+    "inNextime": "steht in nextime im Kalender „Geburtstage“",
+    "yearUnknown": "Jahr unbekannt",
+    "noYear": "Ohne Jahr bleibt der Geburtstag in nexfolk. Aufs Handy kommt er nicht, weil jedes Gerät ihn anders schreibt."
+  },
+  "onlyHere": {
+    "title": "Nur in nexfolk",
+    "add": "Ergänzen",
+    "empty": "Noch keine Beziehungen und Jahrestage.",
+    "nth_one": "{{count}}.",
+    "nth_other": "{{count}}.",
+    "accountStart": "Ist das Konto von",
+    "accountEnd": "in nexfolk.",
+    "accountHint": "Nur ein Hinweis, wer wer ist. Erwähnungen und Mitteilungen laufen in jeder App über ihre eigenen Konten."
+  },
+  "gifts": {
+    "title": "Geschenkideen",
+    "onlyYou": "nur für dich",
+    "empty": "Noch keine Ideen.",
+    "reopen": "Wieder offen",
+    "given": "Verschenkt",
+    "placeholder": "Idee notieren",
+    "new": "Neue Geschenkidee",
+    "add": "Hinzufügen"
+  },
+  "labels": {
+    "title": "Etiketten",
+    "change": "Ändern",
+    "none": "Keine. Etiketten gehören nur dir und kommen auf kein Handy."
+  },
+  "apps": {
+    "title": "In den anderen Apps",
+    "mockOpen": "Attrappe: würde {{app}} an dieser Stelle öffnen."
+  },
+  "changedBy": "zuletzt geändert von {{name}} am {{day}}"
+}

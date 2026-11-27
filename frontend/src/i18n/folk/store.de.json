@@ -1,0 +1,27 @@
+{
+  "unknown": "Unbekannt",
+  "noName": "Ohne Namen",
+  "filter": {
+    "all": "Alle Kontakte",
+    "book": "Adressbuch",
+    "favourites": "Favoriten",
+    "label": "Etikett",
+    "newFromPhone": "Neu vom Handy"
+  },
+  "today": "heute",
+  "tomorrow": "morgen",
+  "inDays_one": "in {{count}} Tag",
+  "inDays_other": "in {{count}} Tagen",
+  "never": "noch nie",
+  "source": {
+    "movedAt": "am {{when}}",
+    "pulled": "zuletzt Neues geholt {{when}}",
+    "returned": "zurückgeschickt {{when}}",
+    "synced": "Stand {{when}}"
+  },
+  "reason": {
+    "sameNumber": "Gleiche Nummer {{value}}",
+    "sameMail": "Gleiche Mailadresse {{value}}",
+    "sameName": "Gleicher Name"
+  }
+}

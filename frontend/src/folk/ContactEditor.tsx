@@ -5,6 +5,7 @@
  */
 import { Lock, Smartphone, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { Check } from '../components/Check'
@@ -12,12 +13,14 @@ import { Dialog } from '../components/Dialog'
 import { Logo } from '../components/Logo'
 import { KONTEN, type Adr, type Kontakt, type KontoId, type Mail, type PaArt, type Persoenlich, type Tel, type TelArt, type Web } from './data'
 import { notiz, oeffnen } from './host'
-import { anzeigeName, buch, datumLesen, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
+import { anzeigeName, buch, datumLesen, hatPerson, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
 import { KontaktBild } from './ui'
 
-const TEL_ART: [TelArt, string][] = [['handy', 'Handy'], ['privat', 'privat'], ['arbeit', 'Arbeit'], ['fax-privat', 'Fax privat'], ['fax-arbeit', 'Fax Arbeit'], ['pager', 'Pager']]
-const PA_ART: [PaArt, string][] = [['privat', 'privat'], ['arbeit', 'Arbeit']]
-const BEZ = ['Ehefrau', 'Ehemann', 'Partnerin', 'Partner', 'Mutter', 'Vater', 'Tochter', 'Sohn', 'Schwester', 'Bruder', 'Oma', 'Opa', 'Enkelin', 'Enkel', 'Tante', 'Onkel', 'Patentante', 'Patenonkel', 'Freundin', 'Freund']
+// The stored kinds stay as they are; only their labels (`folk.editor.kind.…`) are spoken in the set language.
+const TEL_ART: [TelArt, string][] = [['handy', 'mobile'], ['privat', 'home'], ['arbeit', 'work'], ['fax-privat', 'homeFax'], ['fax-arbeit', 'workFax'], ['pager', 'pager']]
+const PA_ART: [PaArt, string][] = [['privat', 'home'], ['arbeit', 'work']]
+/** Suggestions for a relation (`folk.editor.suggest.…`); what someone types is kept as typed. */
+const BEZ = ['wife', 'husband', 'partnerF', 'partnerM', 'mother', 'father', 'daughter', 'son', 'sister', 'brother', 'grandma', 'grandpa', 'granddaughter', 'grandson', 'aunt', 'uncle', 'godmother', 'godfather', 'friendF', 'friendM']
 
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
@@ -62,6 +65,8 @@ function Mehr({ onClick, aus, children }: { onClick: () => void; aus?: boolean; 
 
 export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id?: string; vorgabeBuch?: string; vorgabeEtikett?: string; zurueck: string }) {
   const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
+  const name = (k: Kontakt, voll = false) => (hatPerson(k) || k.firma ? anzeigeName(k, voll) : t('folk.editor.noName'))
   const orig = id ? kontakt(id) : undefined
   const [e, setE] = useState<Kontakt>(() => {
     if (orig) return copy(orig)
@@ -103,13 +108,13 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   const abbrechen = () => navigate(zurueck)
   const [laeuft, setLaeuft] = useState(false)
   const sichern = async (trotz = false) => {
-    if (!e.vor.trim() && !e.nach.trim() && !e.firma.trim()) return setFehler('Gib einen Namen oder eine Firma ein.')
+    if (!e.vor.trim() && !e.nach.trim() && !e.firma.trim()) return setFehler(t('folk.editor.error.noName'))
     const kaputt = e.mail.find((m) => m.adr.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.adr.trim()))
-    if (kaputt) return setFehler(`„${kaputt.adr}“ ist keine Mailadresse.`)
-    if (!e.buch) return setFehler('Wähle ein Adressbuch.')
+    if (kaputt) return setFehler(t('folk.editor.error.badMail', { address: kaputt.adr }))
+    if (!e.buch) return setFehler(t('folk.editor.error.noBook'))
     const fertig: Kontakt = {
       ...e,
-      tel: e.tel.filter((t) => t.nr.trim()),
+      tel: e.tel.filter((x) => x.nr.trim()),
       mail: e.mail.filter((m) => m.adr.trim()),
       adr: e.adr.filter((a) => a.str.trim() || a.ort.trim()),
       web: e.web.filter((w) => w.url.trim()),
@@ -129,29 +134,29 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
     setLaeuft(false)
     // A refused photo of a contact that exists already: stay, its reason shows; a new contact exists now anyway.
     if (!fotoGut && orig) return
-    if (fotoGut) notiz(orig ? 'Gesichert. Geräte holen die Änderung beim nächsten Abgleich.' : `${anzeigeName(gesichert)} angelegt in „${buch(gesichert.buch)?.name}“.`)
+    if (fotoGut) notiz(orig ? t('folk.editor.saved') : t('folk.editor.created', { name: name(gesichert), book: buch(gesichert.buch)?.name }))
     const pfad = zurueck.split('?')[0]
     navigate(`${pfad}?k=${encodeURIComponent(gesichert.id)}`)
   }
   const konflikt = () =>
     oeffnen((zu) => {
       const jetzt = kontakt(orig!.id)
-      const wer = jetzt?.geaendert ? (KONTEN[jetzt.geaendert.von]?.name ?? 'Jemand') : 'Jemand'
+      const wer = (jetzt?.geaendert && KONTEN[jetzt.geaendert.von]?.name) || t('folk.editor.conflict.someone')
       return (
-        <Dialog title="Inzwischen geändert" onClose={zu}>
+        <Dialog title={t('folk.editor.conflict.title')} onClose={zu}>
           <div className="space-y-3 text-sm">
-            <p className="text-mist-300">{wer} hat {anzeigeName(orig!)} geändert, während du bearbeitet hast.</p>
-            <p className="text-xs text-mist-500">„Ihre Fassung nehmen“ verwirft deine Änderungen. „Meine Fassung sichern“ schreibt deine über ihre.</p>
+            <p className="text-mist-300">{t('folk.editor.conflict.text', { who: wer, name: name(orig!) })}</p>
+            <p className="text-xs text-mist-500">{t('folk.editor.conflict.hint')}</p>
           </div>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <button type="button" className="nn-btn nn-btn-ghost" onClick={() => { zu(); navigate(zurueck); notiz('Die andere Fassung gilt.') }}>Ihre Fassung nehmen</button>
-            <button type="button" className="nn-btn nn-btn-accent" onClick={() => { zu(); void sichern(true) }}>Meine Fassung sichern</button>
+            <button type="button" className="nn-btn nn-btn-ghost" onClick={() => { zu(); navigate(zurueck); notiz(t('folk.editor.conflict.theirsApplies')) }}>{t('folk.editor.conflict.takeTheirs')}</button>
+            <button type="button" className="nn-btn nn-btn-accent" onClick={() => { zu(); void sichern(true) }}>{t('folk.editor.conflict.saveMine')}</button>
           </div>
         </Dialog>
       )
     })
 
-  const personen = kontakteSichtbar().filter((x) => x.id !== e.id && (x.vor || x.nach)).sort((a, c) => sortName(a).localeCompare(sortName(c), 'de'))
+  const personen = kontakteSichtbar().filter((x) => x.id !== e.id && (x.vor || x.nach)).sort((a, c) => sortName(a).localeCompare(sortName(c), i18n.language))
 
   return (
     <form
@@ -170,12 +175,12 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       <div className="flex flex-wrap items-start gap-4">
         <KontaktBild k={e} size={64} bild={foto === undefined ? undefined : (vorschau ?? null)} />
         <div className="min-w-[220px] flex-1">
-          <h1 className="text-2xl font-bold tracking-tight text-mist-100">{orig ? anzeigeName(orig, true) : 'Neuer Kontakt'}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-mist-100">{orig ? name(orig, true) : t('folk.editor.newContact')}</h1>
           <label className="mt-2 inline-flex items-center gap-2 text-sm text-mist-400">
-            Adressbuch
+            {t('folk.editor.book')}
             {!orig || (std && b?.besitzer === S.ich) ? (
               <select className="nn-field h-9 w-auto" value={e.buch} onChange={(x) => set({ buch: x.target.value })}>
-                {schreibbareBuecher().map((x) => <option key={x.id} value={x.id}>{x.name}{x.freigaben.length ? ` · geteilt mit ${x.freigaben.map((f) => vorname(f.konto)).join(', ')}` : ''}</option>)}
+                {schreibbareBuecher().map((x) => <option key={x.id} value={x.id}>{x.name}{x.freigaben.length ? ' · ' + t('folk.editor.sharedWith', { names: x.freigaben.map((f) => vorname(f.konto)).join(', ') }) : ''}</option>)}
               </select>
             ) : (
               <span className="font-semibold text-mist-100">{b?.name}</span>
@@ -183,157 +188,157 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
           </label>
         </div>
         <div className="flex gap-2">
-          <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>Abbrechen</button>
-          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty && foto === undefined)}>Sichern</button>
+          <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>{t('folk.editor.cancel')}</button>
+          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty && foto === undefined)}>{t('folk.editor.save')}</button>
         </div>
       </div>
       {fehler && <p className="rounded-[9px] border border-bad-500/40 px-3 py-2 text-sm text-bad-500">{fehler}</p>}
       {!std && (
         <p className="flex items-start gap-2 rounded-[12px] bg-[var(--color-accent-wash)] px-4 py-2.5 text-sm text-mist-200">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          {b?.mitlesen ? `Aus ${quellName(b)} nur gelesen: die Felder fürs Handy änderst du in ${quellName(b)}.` : `Nur lesen: die gemeinsamen Felder darf ${b ? (KONTEN[b.besitzer]?.name ?? 'Unbekannt') : ''} ändern.`} {gem ? 'Beziehungen und Jahrestage kannst du ergänzen.' : 'Favorit, Etiketten und Geschenkideen gehören dir.'}
+          {b?.mitlesen ? t('folk.editor.locked.source', { source: quellName(b) }) : t('folk.editor.locked.owner', { name: b ? (KONTEN[b.besitzer]?.name ?? t('folk.editor.locked.unknown')) : '' })} {gem ? t('folk.editor.locked.canAdd') : t('folk.editor.locked.yours')}
         </p>
       )}
 
       <div className="grid gap-4 @min-[820px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] @min-[820px]:items-start">
-        <Teil icon={<Smartphone className="h-3.5 w-3.5" aria-hidden />} titel="Auf dem Handy" hinweis="kommt auf jedes Gerät">
+        <Teil icon={<Smartphone className="h-3.5 w-3.5" aria-hidden />} titel={t('folk.editor.onPhone.title')} hinweis={t('folk.editor.onPhone.hint')}>
           <div className="grid gap-3 sm:grid-cols-[90px_minmax(0,1fr)_minmax(0,1fr)]">
-            <Eingabe label="Titel" wert={e.titel} setzen={(v) => set({ titel: v })} aus={!std} platz="Dr." />
-            <Eingabe label="Vorname" wert={e.vor} setzen={(v) => set({ vor: v })} aus={!std} />
-            <Eingabe label="Weitere Vornamen" wert={e.zweit} setzen={(v) => set({ zweit: v })} aus={!std} />
+            <Eingabe label={t('folk.editor.field.title')} wert={e.titel} setzen={(v) => set({ titel: v })} aus={!std} platz={t('folk.editor.field.titleExample')} />
+            <Eingabe label={t('folk.editor.field.given')} wert={e.vor} setzen={(v) => set({ vor: v })} aus={!std} />
+            <Eingabe label={t('folk.editor.field.middle')} wert={e.zweit} setzen={(v) => set({ zweit: v })} aus={!std} />
             <span className="hidden sm:block" />
-            <Eingabe label="Nachname" wert={e.nach} setzen={(v) => set({ nach: v })} aus={!std} />
-            <Eingabe label="Namenszusatz" wert={e.zusatz} setzen={(v) => set({ zusatz: v })} aus={!std} platz="jun." />
+            <Eingabe label={t('folk.editor.field.family')} wert={e.nach} setzen={(v) => set({ nach: v })} aus={!std} />
+            <Eingabe label={t('folk.editor.field.suffix')} wert={e.zusatz} setzen={(v) => set({ zusatz: v })} aus={!std} platz={t('folk.editor.field.suffixExample')} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Eingabe label="Spitzname" wert={e.spitz} setzen={(v) => set({ spitz: v })} aus={!std} />
-            <Eingabe label="Firma" wert={e.firma} setzen={(v) => set({ firma: v })} aus={!std} />
-            <Eingabe label="Abteilung" wert={e.abteilung} setzen={(v) => set({ abteilung: v })} aus={!std} />
-            <Eingabe label="Position" wert={e.position} setzen={(v) => set({ position: v })} aus={!std} />
+            <Eingabe label={t('folk.editor.field.nickname')} wert={e.spitz} setzen={(v) => set({ spitz: v })} aus={!std} />
+            <Eingabe label={t('folk.editor.field.company')} wert={e.firma} setzen={(v) => set({ firma: v })} aus={!std} />
+            <Eingabe label={t('folk.editor.field.department')} wert={e.abteilung} setzen={(v) => set({ abteilung: v })} aus={!std} />
+            <Eingabe label={t('folk.editor.field.position')} wert={e.position} setzen={(v) => set({ position: v })} aus={!std} />
           </div>
-          <Unter>Telefon</Unter>
-          {e.tel.map((t, i) => (
+          <Unter>{t('folk.editor.phone.title')}</Unter>
+          {e.tel.map((nr, i) => (
             <div key={i} className="flex flex-wrap gap-2">
-              <select className="nn-field w-32" value={t.art} disabled={!std} onChange={(x) => liste<Tel>('tel', i, { art: x.target.value as TelArt })} aria-label="Art">{TEL_ART.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              <input className="nn-field min-w-0 flex-1" type="tel" value={t.nr} disabled={!std} placeholder="0170 1234567" aria-label="Nummer" onChange={(x) => liste<Tel>('tel', i, { nr: x.target.value })} />
-              <Weg onClick={() => weg('tel', i)} aus={!std} label="Nummer entfernen" />
+              <select className="nn-field w-32" value={nr.art} disabled={!std} onChange={(x) => liste<Tel>('tel', i, { art: x.target.value as TelArt })} aria-label={t('folk.editor.kind.label')}>{TEL_ART.map(([v, l]) => <option key={v} value={v}>{t(`folk.editor.kind.${l}`)}</option>)}</select>
+              <input className="nn-field min-w-0 flex-1" type="tel" value={nr.nr} disabled={!std} placeholder="0170 1234567" aria-label={t('folk.editor.phone.number')} onChange={(x) => liste<Tel>('tel', i, { nr: x.target.value })} />
+              <Weg onClick={() => weg('tel', i)} aus={!std} label={t('folk.editor.phone.remove')} />
             </div>
           ))}
-          <Mehr aus={!std} onClick={() => set({ tel: [...e.tel, { art: 'handy', nr: '' }] })}>Nummer</Mehr>
-          <Unter>Mail</Unter>
+          <Mehr aus={!std} onClick={() => set({ tel: [...e.tel, { art: 'handy', nr: '' }] })}>{t('folk.editor.phone.number')}</Mehr>
+          <Unter>{t('folk.editor.mail.title')}</Unter>
           {e.mail.map((m, i) => (
             <div key={i} className="flex flex-wrap gap-2">
-              <select className="nn-field w-32" value={m.art} disabled={!std} onChange={(x) => liste<Mail>('mail', i, { art: x.target.value as PaArt })} aria-label="Art">{PA_ART.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              <input className="nn-field min-w-0 flex-1" type="email" value={m.adr} disabled={!std} aria-label="Mailadresse" onChange={(x) => liste<Mail>('mail', i, { adr: x.target.value })} />
-              <Weg onClick={() => weg('mail', i)} aus={!std} label="Mailadresse entfernen" />
+              <select className="nn-field w-32" value={m.art} disabled={!std} onChange={(x) => liste<Mail>('mail', i, { art: x.target.value as PaArt })} aria-label={t('folk.editor.kind.label')}>{PA_ART.map(([v, l]) => <option key={v} value={v}>{t(`folk.editor.kind.${l}`)}</option>)}</select>
+              <input className="nn-field min-w-0 flex-1" type="email" value={m.adr} disabled={!std} aria-label={t('folk.editor.mail.address')} onChange={(x) => liste<Mail>('mail', i, { adr: x.target.value })} />
+              <Weg onClick={() => weg('mail', i)} aus={!std} label={t('folk.editor.mail.remove')} />
             </div>
           ))}
-          <Mehr aus={!std} onClick={() => set({ mail: [...e.mail, { art: 'privat', adr: '' }] })}>Mailadresse</Mehr>
-          <Unter>Postadresse</Unter>
+          <Mehr aus={!std} onClick={() => set({ mail: [...e.mail, { art: 'privat', adr: '' }] })}>{t('folk.editor.mail.address')}</Mehr>
+          <Unter>{t('folk.editor.address.title')}</Unter>
           {e.adr.map((a, i) => (
             <div key={i} className="flex flex-wrap items-start gap-2">
-              <select className="nn-field w-32" value={a.art} disabled={!std} onChange={(x) => liste<Adr>('adr', i, { art: x.target.value as PaArt })} aria-label="Art">{PA_ART.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <select className="nn-field w-32" value={a.art} disabled={!std} onChange={(x) => liste<Adr>('adr', i, { art: x.target.value as PaArt })} aria-label={t('folk.editor.kind.label')}>{PA_ART.map(([v, l]) => <option key={v} value={v}>{t(`folk.editor.kind.${l}`)}</option>)}</select>
               <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_90px_minmax(0,1fr)]">
-                <input className="nn-field sm:col-span-3" value={a.str} disabled={!std} placeholder="Straße" aria-label="Straße" onChange={(x) => liste<Adr>('adr', i, { str: x.target.value })} />
-                <input className="nn-field" value={a.plz} disabled={!std} placeholder="PLZ" aria-label="PLZ" onChange={(x) => liste<Adr>('adr', i, { plz: x.target.value })} />
-                <input className="nn-field sm:col-span-2" value={a.ort} disabled={!std} placeholder="Ort" aria-label="Ort" onChange={(x) => liste<Adr>('adr', i, { ort: x.target.value })} />
-                <input className="nn-field" value={a.region} disabled={!std} placeholder="Region" aria-label="Region" onChange={(x) => liste<Adr>('adr', i, { region: x.target.value })} />
-                <input className="nn-field sm:col-span-2" value={a.land} disabled={!std} placeholder="Land" aria-label="Land" onChange={(x) => liste<Adr>('adr', i, { land: x.target.value })} />
+                <input className="nn-field sm:col-span-3" value={a.str} disabled={!std} placeholder={t('folk.editor.address.street')} aria-label={t('folk.editor.address.street')} onChange={(x) => liste<Adr>('adr', i, { str: x.target.value })} />
+                <input className="nn-field" value={a.plz} disabled={!std} placeholder={t('folk.editor.address.zip')} aria-label={t('folk.editor.address.zip')} onChange={(x) => liste<Adr>('adr', i, { plz: x.target.value })} />
+                <input className="nn-field sm:col-span-2" value={a.ort} disabled={!std} placeholder={t('folk.editor.address.city')} aria-label={t('folk.editor.address.city')} onChange={(x) => liste<Adr>('adr', i, { ort: x.target.value })} />
+                <input className="nn-field" value={a.region} disabled={!std} placeholder={t('folk.editor.address.region')} aria-label={t('folk.editor.address.region')} onChange={(x) => liste<Adr>('adr', i, { region: x.target.value })} />
+                <input className="nn-field sm:col-span-2" value={a.land} disabled={!std} placeholder={t('folk.editor.address.country')} aria-label={t('folk.editor.address.country')} onChange={(x) => liste<Adr>('adr', i, { land: x.target.value })} />
               </div>
-              <Weg onClick={() => weg('adr', i)} aus={!std} label="Adresse entfernen" />
+              <Weg onClick={() => weg('adr', i)} aus={!std} label={t('folk.editor.address.remove')} />
             </div>
           ))}
-          <Mehr aus={!std} onClick={() => set({ adr: [...e.adr, { art: 'privat', str: '', plz: '', ort: '', region: '', land: 'Deutschland' }] })}>Adresse</Mehr>
-          <Unter>Webadresse</Unter>
+          <Mehr aus={!std} onClick={() => set({ adr: [...e.adr, { art: 'privat', str: '', plz: '', ort: '', region: '', land: 'Deutschland' }] })}>{t('folk.editor.address.add')}</Mehr>
+          <Unter>{t('folk.editor.web.title')}</Unter>
           {e.web.map((w, i) => (
             <div key={i} className="flex flex-wrap gap-2">
-              <select className="nn-field w-32" value={w.art} disabled={!std} onChange={(x) => liste<Web>('web', i, { art: x.target.value as PaArt })} aria-label="Art">{PA_ART.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              <input className="nn-field min-w-0 flex-1" type="url" value={w.url} disabled={!std} placeholder="https://" aria-label="Webadresse" onChange={(x) => liste<Web>('web', i, { url: x.target.value })} />
-              <Weg onClick={() => weg('web', i)} aus={!std} label="Webadresse entfernen" />
+              <select className="nn-field w-32" value={w.art} disabled={!std} onChange={(x) => liste<Web>('web', i, { art: x.target.value as PaArt })} aria-label={t('folk.editor.kind.label')}>{PA_ART.map(([v, l]) => <option key={v} value={v}>{t(`folk.editor.kind.${l}`)}</option>)}</select>
+              <input className="nn-field min-w-0 flex-1" type="url" value={w.url} disabled={!std} placeholder="https://" aria-label={t('folk.editor.web.title')} onChange={(x) => liste<Web>('web', i, { url: x.target.value })} />
+              <Weg onClick={() => weg('web', i)} aus={!std} label={t('folk.editor.web.remove')} />
             </div>
           ))}
-          <Mehr aus={!std} onClick={() => set({ web: [...e.web, { art: 'privat', url: '' }] })}>Webadresse</Mehr>
-          <p className="text-xs text-mist-500">Auch für Profile in sozialen Netzen. Als Webadresse kommen sie auf jedes Gerät.</p>
-          <Unter>Geburtstag</Unter>
+          <Mehr aus={!std} onClick={() => set({ web: [...e.web, { art: 'privat', url: '' }] })}>{t('folk.editor.web.title')}</Mehr>
+          <p className="text-xs text-mist-500">{t('folk.editor.web.hint')}</p>
+          <Unter>{t('folk.editor.birthday.title')}</Unter>
           <div className="flex flex-wrap items-center gap-3">
             <input
               className="nn-field w-48"
               type="date"
               disabled={!std}
-              aria-label="Geburtstag"
+              aria-label={t('folk.editor.birthday.title')}
               value={g ? `${g.jahr ?? 2000}-${String(g.monat + 1).padStart(2, '0')}-${String(g.tag).padStart(2, '0')}` : ''}
               onChange={(x) => set({ geb: x.target.value ? (g && !g.jahr ? '--' + x.target.value.slice(5) : x.target.value) : '' })}
             />
             <label className="flex items-center gap-2 text-sm text-mist-300">
               <Check checked={Boolean(g && !g.jahr)} disabled={!std || !g} onChange={(an) => g && set({ geb: an ? `--${String(g.monat + 1).padStart(2, '0')}-${String(g.tag).padStart(2, '0')}` : `2000-${String(g.monat + 1).padStart(2, '0')}-${String(g.tag).padStart(2, '0')}` })} />
-              Jahr unbekannt
+              {t('folk.editor.birthday.yearUnknown')}
             </label>
           </div>
-          {g && !g.jahr && <p className="text-xs text-warn-500">Ohne Jahr bleibt der Geburtstag in nexfolk und kommt nicht aufs Handy.</p>}
-          <Unter>Notiz</Unter>
-          <textarea className="nn-field h-auto min-h-20 py-2" rows={3} disabled={!std} value={e.notiz} placeholder="Sehen alle, die dieses Adressbuch sehen, auch auf dem Handy." onChange={(x) => set({ notiz: x.target.value })} aria-label="Notiz" />
-          <Unter>Foto</Unter>
+          {g && !g.jahr && <p className="text-xs text-warn-500">{t('folk.editor.birthday.noYear')}</p>}
+          <Unter>{t('folk.editor.note.title')}</Unter>
+          <textarea className="nn-field h-auto min-h-20 py-2" rows={3} disabled={!std} value={e.notiz} placeholder={t('folk.editor.note.placeholder')} onChange={(x) => set({ notiz: x.target.value })} aria-label={t('folk.editor.note.title')} />
+          <Unter>{t('folk.editor.photo.title')}</Unter>
           <div className="flex flex-wrap items-center gap-3">
             <span className="min-w-40 flex-1 text-xs text-mist-500">
-              {foto ? 'Neues Bild, übernommen beim Sichern.' : foto === null ? 'Das Bild geht beim Sichern weg, auch auf den Handys.' : 'Ein Bild kommt quadratisch und verkleinert aufs Handy.'}
+              {foto ? t('folk.editor.photo.new') : foto === null ? t('folk.editor.photo.gone') : t('folk.editor.photo.hint')}
             </span>
             <input
               ref={dateiwahl}
               type="file"
               accept="image/*"
               className="hidden"
-              aria-label="Bild für den Kontakt"
+              aria-label={t('folk.editor.photo.input')}
               onChange={(x) => {
                 const datei = x.target.files?.[0]
                 x.target.value = ''
                 if (!datei) return
-                if (datei.size > 20 * 1024 * 1024) return setFehler('Das Bild ist zu groß (höchstens 20 MB).')
+                if (datei.size > 20 * 1024 * 1024) return setFehler(t('folk.editor.error.photoTooBig'))
                 setFehler('')
                 setFoto(datei)
               }}
             />
-            {hatFoto && <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => setFoto(null)}>Bild entfernen</button>}
-            <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => dateiwahl.current?.click()}>{hatFoto ? 'Anderes Bild' : 'Bild wählen'}</button>
+            {hatFoto && <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => setFoto(null)}>{t('folk.editor.photo.remove')}</button>}
+            <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => dateiwahl.current?.click()}>{hatFoto ? t('folk.editor.photo.other') : t('folk.editor.photo.choose')}</button>
           </div>
         </Teil>
 
         <div className="space-y-4">
-          <Teil icon={<Logo size={14} />} titel="Nur in nexfolk" hinweis="kommt auf kein Handy">
-            <Unter>Beziehungen</Unter>
+          <Teil icon={<Logo size={14} />} titel={t('folk.editor.onlyHere.title')} hinweis={t('folk.editor.onlyHere.hint')}>
+            <Unter>{t('folk.editor.relation.title')}</Unter>
             {e.bez.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2">
-                <input className="nn-field w-32" list="folk-bez" value={x.art} disabled={!gem} placeholder="Mutter" aria-label="Beziehung" onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, art: v.target.value } : y)) })} />
-                <select className="nn-field min-w-0 flex-1" value={x.kontakt} disabled={!gem} aria-label="Person" onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, kontakt: v.target.value } : y)) })}>
-                  <option value="">Person wählen</option>
-                  {personen.map((k) => <option key={k.id} value={k.id}>{anzeigeName(k)}</option>)}
+                <input className="nn-field w-32" list="folk-bez" value={x.art} disabled={!gem} placeholder={t('folk.editor.suggest.mother')} aria-label={t('folk.editor.relation.one')} onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, art: v.target.value } : y)) })} />
+                <select className="nn-field min-w-0 flex-1" value={x.kontakt} disabled={!gem} aria-label={t('folk.editor.relation.person')} onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, kontakt: v.target.value } : y)) })}>
+                  <option value="">{t('folk.editor.relation.choosePerson')}</option>
+                  {personen.map((k) => <option key={k.id} value={k.id}>{name(k)}</option>)}
                 </select>
-                <Weg onClick={() => weg('bez', i)} aus={!gem} label="Beziehung entfernen" />
+                <Weg onClick={() => weg('bez', i)} aus={!gem} label={t('folk.editor.relation.remove')} />
               </div>
             ))}
-            <datalist id="folk-bez">{BEZ.map((x) => <option key={x} value={x} />)}</datalist>
-            <Mehr aus={!gem} onClick={() => set({ bez: [...e.bez, { art: '', kontakt: '' }] })}>Beziehung</Mehr>
-            <Unter>Jahrestage</Unter>
+            <datalist id="folk-bez">{[...new Set(BEZ.map((x) => t(`folk.editor.suggest.${x}`)))].map((x) => <option key={x} value={x} />)}</datalist>
+            <Mehr aus={!gem} onClick={() => set({ bez: [...e.bez, { art: '', kontakt: '' }] })}>{t('folk.editor.relation.one')}</Mehr>
+            <Unter>{t('folk.editor.anniversary.title')}</Unter>
             {e.tage.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2">
-                <input className="nn-field w-40" value={x.art} disabled={!gem} placeholder="Hochzeitstag" aria-label="Art" onChange={(v) => set({ tage: e.tage.map((y, j) => (j === i ? { ...y, art: v.target.value } : y)) })} />
-                <input className="nn-field min-w-0 flex-1" type="date" value={x.datum} disabled={!gem} aria-label="Datum" onChange={(v) => set({ tage: e.tage.map((y, j) => (j === i ? { ...y, datum: v.target.value } : y)) })} />
-                <Weg onClick={() => weg('tage', i)} aus={!gem} label="Jahrestag entfernen" />
+                <input className="nn-field w-40" value={x.art} disabled={!gem} placeholder={t('folk.editor.anniversary.example')} aria-label={t('folk.editor.kind.label')} onChange={(v) => set({ tage: e.tage.map((y, j) => (j === i ? { ...y, art: v.target.value } : y)) })} />
+                <input className="nn-field min-w-0 flex-1" type="date" value={x.datum} disabled={!gem} aria-label={t('folk.editor.anniversary.date')} onChange={(v) => set({ tage: e.tage.map((y, j) => (j === i ? { ...y, datum: v.target.value } : y)) })} />
+                <Weg onClick={() => weg('tage', i)} aus={!gem} label={t('folk.editor.anniversary.remove')} />
               </div>
             ))}
-            <Mehr aus={!gem} onClick={() => set({ tage: [...e.tage, { art: '', datum: '' }] })}>Jahrestag</Mehr>
-            <Unter>Konto in nexfolk</Unter>
-            <select className="nn-field" value={e.konto ?? ''} disabled={!gem} onChange={(v) => set({ konto: v.target.value ? (Number(v.target.value) as KontoId) : null })} aria-label="Konto in nexfolk">
-              <option value="">Kein Konto</option>
+            <Mehr aus={!gem} onClick={() => set({ tage: [...e.tage, { art: '', datum: '' }] })}>{t('folk.editor.anniversary.one')}</Mehr>
+            <Unter>{t('folk.editor.account.title')}</Unter>
+            <select className="nn-field" value={e.konto ?? ''} disabled={!gem} onChange={(v) => set({ konto: v.target.value ? (Number(v.target.value) as KontoId) : null })} aria-label={t('folk.editor.account.title')}>
+              <option value="">{t('folk.editor.account.none')}</option>
               {Object.values(KONTEN).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
             </select>
-            <p className="text-xs text-mist-500">Nur ein Hinweis, wer wer ist. Keine App leitet daraus Rechte ab.</p>
+            <p className="text-xs text-mist-500">{t('folk.editor.account.hint')}</p>
           </Teil>
-          <Teil icon={<Star className="h-3.5 w-3.5" aria-hidden />} titel="Nur für dich" hinweis="sieht niemand sonst">
+          <Teil icon={<Star className="h-3.5 w-3.5" aria-hidden />} titel={t('folk.editor.forYou.title')} hinweis={t('folk.editor.forYou.hint')}>
             <label className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-2.5 text-sm">
-              <span className="font-medium text-mist-100">Favorit</span>
-              <Check checked={p.favorit} onChange={(an) => setPers({ favorit: an })} aria-label="Favorit" />
+              <span className="font-medium text-mist-100">{t('folk.editor.forYou.favourite')}</span>
+              <Check checked={p.favorit} onChange={(an) => setPers({ favorit: an })} aria-label={t('folk.editor.forYou.favourite')} />
             </label>
-            <Unter>Etiketten</Unter>
+            <Unter>{t('folk.editor.forYou.labels')}</Unter>
             <div className="flex flex-wrap gap-1.5">
               {etiketten().map((x) => {
                 const an = p.etiketten.includes(x.id)
@@ -343,22 +348,22 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
                   </button>
                 )
               })}
-              {etiketten().length === 0 && <span className="text-xs text-mist-500">Noch keine Etiketten.</span>}
+              {etiketten().length === 0 && <span className="text-xs text-mist-500">{t('folk.editor.forYou.noLabels')}</span>}
             </div>
-            <Unter>Geschenkideen</Unter>
+            <Unter>{t('folk.editor.forYou.gifts')}</Unter>
             {p.ideen.map((x, i) => (
               <div key={i} className="flex gap-2">
-                <input className="nn-field min-w-0 flex-1" value={x.text} aria-label="Idee" onChange={(v) => setPers({ ideen: p.ideen.map((y, j) => (j === i ? { ...y, text: v.target.value } : y)) })} />
-                <Weg onClick={() => setPers({ ideen: p.ideen.filter((_, j) => j !== i) })} label="Idee entfernen" />
+                <input className="nn-field min-w-0 flex-1" value={x.text} aria-label={t('folk.editor.forYou.idea')} onChange={(v) => setPers({ ideen: p.ideen.map((y, j) => (j === i ? { ...y, text: v.target.value } : y)) })} />
+                <Weg onClick={() => setPers({ ideen: p.ideen.filter((_, j) => j !== i) })} label={t('folk.editor.forYou.removeIdea')} />
               </div>
             ))}
-            <Mehr onClick={() => setPers({ ideen: [...p.ideen, { text: '', erledigt: false }] })}>Idee</Mehr>
+            <Mehr onClick={() => setPers({ ideen: [...p.ideen, { text: '', erledigt: false }] })}>{t('folk.editor.forYou.idea')}</Mehr>
           </Teil>
         </div>
       </div>
       <div className="flex justify-end gap-2">
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>Abbrechen</button>
-        <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty)}>Sichern</button>
+        <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>{t('folk.editor.cancel')}</button>
+        <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty)}>{t('folk.editor.save')}</button>
       </div>
     </form>
   )

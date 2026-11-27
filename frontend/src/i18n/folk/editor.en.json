@@ -1,0 +1,157 @@
+{
+  "kind": {
+    "label": "Type",
+    "mobile": "mobile",
+    "home": "home",
+    "work": "work",
+    "homeFax": "home fax",
+    "workFax": "work fax",
+    "pager": "pager"
+  },
+  "suggest": {
+    "wife": "Wife",
+    "husband": "Husband",
+    "partnerF": "Partner",
+    "partnerM": "Partner",
+    "mother": "Mother",
+    "father": "Father",
+    "daughter": "Daughter",
+    "son": "Son",
+    "sister": "Sister",
+    "brother": "Brother",
+    "grandma": "Grandma",
+    "grandpa": "Grandpa",
+    "granddaughter": "Granddaughter",
+    "grandson": "Grandson",
+    "aunt": "Aunt",
+    "uncle": "Uncle",
+    "godmother": "Godmother",
+    "godfather": "Godfather",
+    "friendF": "Friend",
+    "friendM": "Friend"
+  },
+  "error": {
+    "noName": "Enter a name or a company.",
+    "badMail": "“{{address}}” is not a mail address.",
+    "noBook": "Choose an address book.",
+    "photoTooBig": "The picture is too large (20 MB at most)."
+  },
+  "saved": "Saved. Devices fetch the change at their next sync.",
+  "created": "{{name}} created in “{{book}}”.",
+  "noName": "No name",
+  "conflict": {
+    "title": "Changed in the meantime",
+    "someone": "Someone",
+    "text": "{{who}} changed {{name}} while you were editing.",
+    "hint": "“Take theirs” discards your changes. “Save mine” writes yours over theirs.",
+    "takeTheirs": "Take theirs",
+    "saveMine": "Save mine",
+    "theirsApplies": "The other version applies."
+  },
+  "newContact": "New contact",
+  "book": "Address book",
+  "sharedWith": "shared with {{names}}",
+  "cancel": "Cancel",
+  "save": "Save",
+  "locked": {
+    "source": "Read from {{source}} only: you change the fields for the phone in {{source}}.",
+    "owner": "Read only: {{name}} may change the shared fields.",
+    "unknown": "Unknown",
+    "canAdd": "You can add relations and anniversaries.",
+    "yours": "Favourite, labels and gift ideas are yours."
+  },
+  "onPhone": {
+    "title": "On the phone",
+    "hint": "reaches every device"
+  },
+  "field": {
+    "title": "Title",
+    "titleExample": "Dr.",
+    "given": "First name",
+    "middle": "Middle names",
+    "family": "Last name",
+    "suffix": "Suffix",
+    "suffixExample": "Jr.",
+    "nickname": "Nickname",
+    "company": "Company",
+    "department": "Department",
+    "position": "Job title"
+  },
+  "phone": {
+    "title": "Phone",
+    "number": "Number",
+    "remove": "Remove number"
+  },
+  "mail": {
+    "title": "Mail",
+    "address": "Mail address",
+    "remove": "Remove mail address"
+  },
+  "address": {
+    "title": "Postal address",
+    "street": "Street",
+    "zip": "Postcode",
+    "city": "City",
+    "region": "Region",
+    "country": "Country",
+    "remove": "Remove address",
+    "add": "Address"
+  },
+  "web": {
+    "title": "Web address",
+    "remove": "Remove web address",
+    "hint": "Also for profiles on social networks. As web addresses they reach every device."
+  },
+  "birthday": {
+    "title": "Birthday",
+    "yearUnknown": "Year unknown",
+    "noYear": "Without a year the birthday stays in nexfolk and does not reach the phone."
+  },
+  "note": {
+    "title": "Note",
+    "placeholder": "Seen by everyone who sees this address book, on the phone too."
+  },
+  "photo": {
+    "title": "Photo",
+    "new": "New picture, used when you save.",
+    "gone": "The picture goes when you save, on the phones too.",
+    "hint": "A picture reaches the phone square and scaled down.",
+    "input": "Picture for the contact",
+    "remove": "Remove picture",
+    "other": "Other picture",
+    "choose": "Choose picture"
+  },
+  "onlyHere": {
+    "title": "Only in nexfolk",
+    "hint": "reaches no phone"
+  },
+  "relation": {
+    "title": "Relations",
+    "one": "Relation",
+    "person": "Person",
+    "choosePerson": "Choose a person",
+    "remove": "Remove relation"
+  },
+  "anniversary": {
+    "title": "Anniversaries",
+    "one": "Anniversary",
+    "example": "Wedding anniversary",
+    "date": "Date",
+    "remove": "Remove anniversary"
+  },
+  "account": {
+    "title": "Account in nexfolk",
+    "none": "No account",
+    "hint": "Only a hint of who is who. No app derives rights from it."
+  },
+  "forYou": {
+    "title": "Only for you",
+    "hint": "nobody else sees it",
+    "favourite": "Favourite",
+    "labels": "Labels",
+    "noLabels": "No labels yet.",
+    "gifts": "Gift ideas",
+    "idea": "Idea",
+    "removeIdea": "Remove idea"
+  }
+}

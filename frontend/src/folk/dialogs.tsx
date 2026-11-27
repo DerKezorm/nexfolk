@@ -2,7 +2,9 @@
  * fetching what is new) are built from the ui kit (`fenster.tsx`), also when the sidebar opens them; the others still
  * use nexfolk's own `Dialog`. */
 import { BookUser, Cloud, FileUp, Link2, Plus, Search, Server } from 'lucide-react'
+import i18n from 'i18next'
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { api } from '../api/client'
 import { Check } from '../components/Check'
@@ -33,15 +35,16 @@ function Feld({ label, children, hint }: { label: string; children: ReactNode; h
   )
 }
 function Farben({ wert, onChange }: { wert: string; onChange: (f: string) => void }) {
+  const { t } = useTranslation()
   return (
-    <div role="radiogroup" aria-label="Farbe" className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={t('folk.dialogs.color')} className="flex flex-wrap gap-2">
       {FARBEN.map((f) => (
         <button
           key={f}
           type="button"
           role="radio"
           aria-checked={f === wert}
-          aria-label={`Farbe ${f}`}
+          aria-label={t('folk.dialogs.colorOf', { color: f })}
           onClick={() => onChange(f)}
           className={'h-7 w-7 rounded-full ' + (f === wert ? 'ring-2 ring-mist-100 ring-offset-2 ring-offset-ink-850' : '')}
           style={{ background: f }}
@@ -58,7 +61,7 @@ export function bestaetigen({ titel, text, ja, gefahr = false, beiJa }: { titel:
     <Dialog title={titel} onClose={zu}>
       <p className="text-sm text-mist-300">{text}</p>
       <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
+        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{i18n.t('common.cancel')}</button>
         <button type="button" className={'nn-btn ' + (gefahr ? 'nn-btn-danger' : 'nn-btn-accent')} onClick={() => { zu(); void beiJa() }}>{ja}</button>
       </Knoepfe>
     </Dialog>
@@ -68,40 +71,41 @@ export function bestaetigen({ titel, text, ja, gefahr = false, beiJa }: { titel:
 // ---- Address book: new, name and color -------------------------------------------------------------------------------
 
 function BuchForm({ b, zu }: { b?: Buch; zu: () => void }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(b?.name ?? '')
   const [farbe, setFarbe] = useState(b?.farbe ?? FARBEN[3])
   const [fehler, setFehler] = useState('')
   return (
     <Fenster
-      titel={b ? 'Name und Farbe' : 'Neues Adressbuch'}
+      titel={t(b ? 'folk.dialogs.book.editTitle' : 'folk.dialogs.book.newTitle')}
       zu={zu}
       testId="book-form"
       knoepfe={
         <>
-          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button kind="secondary" icon="X" onClick={zu}>{t('common.cancel')}</Button>
           <Button
             kind="primary"
             icon="Check"
             testId="book-save"
             onClick={async () => {
-              if (!name.trim()) return setFehler('Gib dem Adressbuch einen Namen.')
+              if (!name.trim()) return setFehler(t('folk.dialogs.book.nameMissing'))
               if (b) {
                 if ((await buchAendern(b.id, name.trim(), farbe)) === undefined) return
               } else if ((await buchAnlegen(name.trim(), farbe)) === undefined) return
               zu()
-              if (!b) notiz(`„${name.trim()}“ angelegt. Unter Einstellungen › Mein Konto › Auf iPhone und Co wählst du, auf welche Geräte es kommt.`)
+              if (!b) notiz(t('folk.dialogs.book.created', { name: name.trim() }))
             }}
           >
-            {b ? 'Sichern' : 'Anlegen'}
+            {t(b ? 'folk.dialogs.save' : 'folk.dialogs.create')}
           </Button>
         </>
       }
     >
-      <Field label="Name" value={name} placeholder="zum Beispiel Verein" onChange={(e) => setName(e.target.value)} />
+      <Field label={t('folk.dialogs.name')} value={name} placeholder={t('folk.dialogs.namePlaceholder')} onChange={(e) => setName(e.target.value)} />
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Farbe</span>
+        <span className="text-sm font-medium">{t('folk.dialogs.color')}</span>
         <Farben wert={farbe} onChange={setFarbe} />
-        <Leise>Die Farbe gibt es nur in nexfolk. Aufs Handy kommt der Name.</Leise>
+        <Leise>{t('folk.dialogs.book.colorHint')}</Leise>
       </div>
       <Fehler text={fehler} />
     </Fenster>
@@ -112,49 +116,53 @@ export const buchDialog = (b?: Buch) => oeffnen((zu) => <BuchForm b={b} zu={zu} 
 // ---- Add an address book: new, iCloud, Google, CardDAV, vCard ----------------------------------------------------------
 
 type Weg = 'neu' | 'icloud' | 'google' | 'carddav' | 'vcard'
-const WEGE: { weg: Weg; titel: string; text: string; icon: typeof Cloud }[] = [
-  { weg: 'neu', titel: 'Neues Adressbuch', text: 'Leer, liegt nur in nexfolk.', icon: Plus },
-  { weg: 'icloud', titel: 'Aus iCloud', text: 'Mit Apple-ID und app-spezifischem Passwort.', icon: Cloud },
-  { weg: 'google', titel: 'Aus Google', text: 'Privat oder Google Workspace der Firma.', icon: Cloud },
-  { weg: 'carddav', titel: 'Anderer CardDAV-Server', text: 'Nextcloud, Fastmail, Synology und andere.', icon: Server },
-  { weg: 'vcard', titel: 'vCard-Datei laden', text: 'Eine .vcf-Datei aus einem anderen Programm.', icon: FileUp },
+// The texts of each way are `folk.dialogs.add.ways.<weg>.title` and `.text`.
+const WEGE: { weg: Weg; icon: typeof Cloud }[] = [
+  { weg: 'neu', icon: Plus },
+  { weg: 'icloud', icon: Cloud },
+  { weg: 'google', icon: Cloud },
+  { weg: 'carddav', icon: Server },
+  { weg: 'vcard', icon: FileUp },
 ]
 
 function Hinzufuegen({ zu }: { zu: () => void }) {
+  const { t } = useTranslation()
   const [weg, setWeg] = useState<Weg | null>(null)
   if (weg === 'neu') return <BuchForm zu={zu} />
 
   return (
-    <Fenster titel="Adressbuch hinzufügen" zu={zu} breit testId="book-add-dialog">
-      <Rows label="Adressbuch hinzufügen">
-        {WEGE.map(({ weg: w, titel, text, icon }) => (
+    <Fenster titel={t('folk.dialogs.add.title')} zu={zu} breit testId="book-add-dialog">
+      <Rows label={t('folk.dialogs.add.title')}>
+        {WEGE.map(({ weg: w, icon }) => (
           <Row
             key={w}
             icon={icon}
-            name={titel}
-            sub={text}
+            name={t(`folk.dialogs.add.ways.${w}.title`)}
+            sub={t(`folk.dialogs.add.ways.${w}.text`)}
             testId={`book-add-${w}`}
             action={
               <Button kind="secondary" icon="ArrowRight" size="sm" onClick={() => (w === 'neu' ? setWeg(w) : w === 'vcard' ? VcardNeu() : QuelleNeu(w))}>
-                Wählen
+                {t('folk.dialogs.add.choose')}
               </Button>
             }
           />
         ))}
       </Rows>
-      <Leise>Aus iCloud und anderen CardDAV-Servern zieht nexfolk die Kontakte einmal um. Dauerhaft mitlesen kommt später.</Leise>
+      <Leise>{t('folk.dialogs.add.hint')}</Leise>
     </Fenster>
   )
 }
 export const buchHinzu = () => oeffnen((zu) => <Hinzufuegen zu={zu} />)
 
 export { quelleDialog, vcardDialog } from './quellen'
-const QN: Record<string, string> = { icloud: 'iCloud', google: 'Google', carddav: 'CardDAV-Server' }
+/** The name of a source in a sentence: iCloud, Google or a CardDAV server. */
+const quellName = (art: string) => i18n.t(`folk.dialogs.sourceName.${art}`)
 import { quelleDialog as QuelleNeu, vcardDialog as VcardNeu } from './quellen'
 
 // ---- Share an address book (as nexfolk' share dialog: invite, right, owner) ---------------------------------------------
 
 function Teilen({ b: start, zu }: { b: Buch; zu: () => void }) {
+  const { t } = useTranslation()
   useFolk()
   // The book as the server has it now: every change loads it anew.
   const b = buch(start.id) ?? start
@@ -162,43 +170,43 @@ function Teilen({ b: start, zu }: { b: Buch; zu: () => void }) {
   const [wahl, setWer] = useState<KontoId | ''>('')
   const wer: KontoId | '' = wahl !== '' && andere.some((k) => k.id === wahl) ? wahl : (andere[0]?.id ?? '')
   const [rechtNeu, setRechtNeu] = useState<Recht>('aendern')
-  const RECHTE = [{ value: 'aendern', label: 'Darf ändern' }, { value: 'lesen', label: 'Darf lesen' }]
+  const RECHTE = [{ value: 'aendern', label: t('folk.dialogs.share.mayChange') }, { value: 'lesen', label: t('folk.dialogs.share.mayRead') }]
   return (
-    <Fenster titel={`„${b.name}“ teilen`} zu={zu} breit testId="share-dialog" knoepfe={<Button kind="primary" icon="Check" onClick={zu}>Fertig</Button>}>
+    <Fenster titel={t('folk.dialogs.share.title', { name: b.name })} zu={zu} breit testId="share-dialog" knoepfe={<Button kind="primary" icon="Check" onClick={zu}>{t('common.done')}</Button>}>
       <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]">
         <SelectField
-          label="Person"
+          label={t('folk.dialogs.share.person')}
           value={String(wer)}
           onChange={(e) => setWer(Number(e.target.value))}
-          options={andere.length ? andere.map((k) => ({ value: String(k.id), label: k.name })) : [{ value: '', label: 'Alle Konten haben schon Zugriff' }]}
+          options={andere.length ? andere.map((k) => ({ value: String(k.id), label: k.name })) : [{ value: '', label: t('folk.dialogs.share.everyoneHas') }]}
         />
-        <SelectField label="Recht" value={rechtNeu} onChange={(e) => setRechtNeu(e.target.value as Recht)} options={RECHTE} />
+        <SelectField label={t('folk.dialogs.share.right')} value={rechtNeu} onChange={(e) => setRechtNeu(e.target.value as Recht)} options={RECHTE} />
         <Button kind="secondary" icon="Plus" disabled={typeof wer !== 'number'} onClick={() => { if (typeof wer === 'number') void freigabeSetzen(b, wer, rechtNeu) }} testId="share-add">
-          Hinzufügen
+          {t('folk.dialogs.share.add')}
         </Button>
       </div>
-      <Leise>Fehlt jemand? Unter Einstellungen › Server › Konten lädt der Betreiber neue Personen ein.</Leise>
-      <Rows label="Wer es sieht" testId="share-rows">
-        <Row name={KONTEN[b.besitzer]?.name ?? 'Unbekannt'} badge={<Badge tone="off">Eigentümer</Badge>} />
+      <Leise>{t('folk.dialogs.share.missing')}</Leise>
+      <Rows label={t('folk.dialogs.share.who')} testId="share-rows">
+        <Row name={KONTEN[b.besitzer]?.name ?? t('folk.dialogs.unknown')} badge={<Badge tone="off">{t('folk.dialogs.share.owner')}</Badge>} />
         {b.freigaben.map((f) => (
           <Row
             key={f.konto}
-            name={KONTEN[f.konto]?.name ?? 'Unbekannt'}
+            name={KONTEN[f.konto]?.name ?? t('folk.dialogs.unknown')}
             testId="share-row"
             sub={
-              <select className="mt-1 h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={f.recht} onChange={(e) => void freigabeSetzen(b, f.konto, e.target.value as Recht)} aria-label={`Recht für ${KONTEN[f.konto]?.name ?? ''}`}>
+              <select className="mt-1 h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={f.recht} onChange={(e) => void freigabeSetzen(b, f.konto, e.target.value as Recht)} aria-label={t('folk.dialogs.share.rightFor', { name: KONTEN[f.konto]?.name ?? '' })}>
                 {RECHTE.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
             }
             action={
               <Button kind="danger" icon="Trash2" size="sm" onClick={() => void freigabeWeg(b, f.konto)} testId="share-remove">
-                Entfernen
+                {t('folk.dialogs.share.remove')}
               </Button>
             }
           />
         ))}
       </Rows>
-      <Leise>Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.</Leise>
+      <Leise>{t('folk.dialogs.share.hint')}</Leise>
     </Fenster>
   )
 }
@@ -207,19 +215,20 @@ export const teilenDialog = (b: Buch) => oeffnen((zu) => <Teilen b={b} zu={zu} /
 // ---- Labels ----------------------------------------------------------------------------------------------------------
 
 function EtikettForm({ e, zu }: { e?: Etikett; zu: () => void }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(e?.name ?? '')
   const [farbe, setFarbe] = useState(e?.farbe ?? FARBEN[2])
   return (
-    <Dialog title={e ? 'Etikett umbenennen' : 'Neues Etikett'} onClose={zu}>
+    <Dialog title={t(e ? 'folk.dialogs.label.renameTitle' : 'folk.dialogs.label.newTitle')} onClose={zu}>
       <div className="space-y-4">
-        <Feld label="Name" hint="Etiketten gehören nur dir und können Kontakte aus allen Adressbüchern enthalten. Aufs Handy kommen sie nicht.">
-          <input className="nn-field" value={name} onChange={(x) => setName(x.target.value)} placeholder="zum Beispiel Verein" autoFocus />
+        <Feld label={t('folk.dialogs.name')} hint={t('folk.dialogs.label.nameHint')}>
+          <input className="nn-field" value={name} onChange={(x) => setName(x.target.value)} placeholder={t('folk.dialogs.namePlaceholder')} autoFocus />
         </Feld>
         <Farben wert={farbe} onChange={setFarbe} />
       </div>
       <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
-        <button type="button" className="nn-btn nn-btn-accent" disabled={!name.trim()} onClick={async () => { const ok = e ? await etikettAendern(e.id, name.trim(), farbe) : await etikettAnlegen(name.trim(), farbe); if (ok !== undefined) zu() }}>{e ? 'Sichern' : 'Anlegen'}</button>
+        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.cancel')}</button>
+        <button type="button" className="nn-btn nn-btn-accent" disabled={!name.trim()} onClick={async () => { const ok = e ? await etikettAendern(e.id, name.trim(), farbe) : await etikettAnlegen(name.trim(), farbe); if (ok !== undefined) zu() }}>{t(e ? 'folk.dialogs.save' : 'folk.dialogs.create')}</button>
       </Knoepfe>
     </Dialog>
   )
@@ -227,13 +236,14 @@ function EtikettForm({ e, zu }: { e?: Etikett; zu: () => void }) {
 export const etikettDialog = (e?: Etikett) => oeffnen((zu) => <EtikettForm e={e} zu={zu} />)
 
 const BOEGEN = [
-  { id: '3422', name: 'Zweckform 3422 · 70 × 37 mm · 24 je Blatt', je: 24, sp: 3 },
-  { id: 'L7163', name: 'Avery L7163 · 99,1 × 38,1 mm · 14 je Blatt', je: 14, sp: 2 },
+  { id: '3422', name: 'folk.dialogs.print.sheetZweckform', je: 24, sp: 3 },
+  { id: 'L7163', name: 'folk.dialogs.print.sheetAvery', je: 14, sp: 2 },
 ]
 function Druck({ start, zu }: { start: Filter; zu: () => void }) {
+  const { t } = useTranslation()
   const quellen: { wert: string; name: string; f: Filter }[] = [
-    ...meineBuecher().map((b) => ({ wert: 'b:' + b.id, name: 'Adressbuch ' + b.name, f: { art: 'buch', id: b.id } as Filter })),
-    ...etiketten().map((e) => ({ wert: 'e:' + e.id, name: 'Etikett ' + e.name, f: { art: 'etikett', id: e.id } as Filter })),
+    ...meineBuecher().map((b) => ({ wert: 'b:' + b.id, name: t('folk.dialogs.print.bookOption', { name: b.name }), f: { art: 'buch', id: b.id } as Filter })),
+    ...etiketten().map((e) => ({ wert: 'e:' + e.id, name: t('folk.dialogs.print.labelOption', { name: e.name }), f: { art: 'etikett', id: e.id } as Filter })),
   ]
   const startWert = start.art === 'buch' ? 'b:' + start.id : start.art === 'etikett' ? 'e:' + start.id : quellen[0]?.wert
   const [wert, setWert] = useState(startWert)
@@ -256,21 +266,25 @@ function Druck({ start, zu }: { start: Filter; zu: () => void }) {
   const name = (e: (typeof eintraege)[number]) => {
     if (e.ks.length === 1) return hatPerson(e.ks[0]) ? anzeigeName(e.ks[0], true) : e.ks[0].firma
     const nach = [...new Set(e.ks.map((k) => k.nach))]
-    return nach.length === 1 ? `${e.ks.map((k) => k.vor).join(' und ')} ${nach[0]}` : e.ks.map((k) => anzeigeName(k)).join(' und ')
+    const und = ` ${t('folk.dialogs.print.and')} `
+    return nach.length === 1 ? `${e.ks.map((k) => k.vor).join(und)} ${nach[0]}` : e.ks.map((k) => anzeigeName(k)).join(und)
   }
   const bg = BOEGEN.find((b) => b.id === bogen)!
   return (
-    <Dialog title="Adressetiketten drucken" onClose={zu} wide>
+    <Dialog title={t('folk.dialogs.print.title')} onClose={zu} wide>
       <div className="space-y-4 text-sm">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Feld label="Für"><select className="nn-field" value={wert} onChange={(e) => setWert(e.target.value)}>{quellen.map((q) => <option key={q.wert} value={q.wert}>{q.name}</option>)}</select></Feld>
-          <Feld label="Bogen"><select className="nn-field" value={bogen} onChange={(e) => setBogen(e.target.value)}>{BOEGEN.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Feld>
+          <Feld label={t('folk.dialogs.print.for')}><select className="nn-field" value={wert} onChange={(e) => setWert(e.target.value)}>{quellen.map((q) => <option key={q.wert} value={q.wert}>{q.name}</option>)}</select></Feld>
+          <Feld label={t('folk.dialogs.print.sheet')}><select className="nn-field" value={bogen} onChange={(e) => setBogen(e.target.value)}>{BOEGEN.map((b) => <option key={b.id} value={b.id}>{t(b.name)}</option>)}</select></Feld>
         </div>
         <label className="flex items-center justify-between gap-4 rounded-[12px] border border-ink-700 bg-ink-900 px-4 py-3">
-          <span><span className="font-medium text-mist-100">Je Haushalt ein Etikett</span><span className="block text-xs text-mist-500">Gleiche Anschrift wird zu „Ruth und Herbert Hollis“.</span></span>
-          <Check checked={haushalt} onChange={setHaushalt} aria-label="Je Haushalt ein Etikett" />
+          <span><span className="font-medium text-mist-100">{t('folk.dialogs.print.household')}</span><span className="block text-xs text-mist-500">{t('folk.dialogs.print.householdHint')}</span></span>
+          <Check checked={haushalt} onChange={setHaushalt} aria-label={t('folk.dialogs.print.household')} />
         </label>
-        <p className="text-xs text-mist-500">{eintraege.length} Etiketten auf {Math.max(1, Math.ceil(eintraege.length / bg.je))} Blatt{ks.length - mit.length ? ` · ${ks.length - mit.length} ohne Adresse ausgelassen` : ''}</p>
+        <p className="text-xs text-mist-500">
+          {t('folk.dialogs.print.labels', { count: eintraege.length })} {t('folk.dialogs.print.onSheets', { count: Math.max(1, Math.ceil(eintraege.length / bg.je)) })}
+          {ks.length - mit.length ? ` · ${t('folk.dialogs.print.withoutAddress', { count: ks.length - mit.length })}` : ''}
+        </p>
         <div className="grid max-h-80 gap-1 overflow-y-auto rounded-[9px] border border-ink-700 bg-white p-2.5" style={{ gridTemplateColumns: `repeat(${bg.sp}, minmax(0, 1fr))` }}>
           {eintraege.slice(0, bg.je).map((e, i) => (
             <div key={i} className="min-h-14 rounded border border-dashed border-[#d6ccd3] px-2 py-1.5 text-[11px] leading-snug text-[#1a1418]">
@@ -280,8 +294,8 @@ function Druck({ start, zu }: { start: Filter; zu: () => void }) {
         </div>
       </div>
       <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Schließen</button>
-        <button type="button" className="nn-btn nn-btn-accent" onClick={() => notiz('Attrappe: Etiketten.pdf würde jetzt geladen.')}>PDF laden</button>
+        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.close')}</button>
+        <button type="button" className="nn-btn nn-btn-accent" onClick={() => notiz(t('folk.dialogs.print.mock'))}>{t('folk.dialogs.print.pdf')}</button>
       </Knoepfe>
     </Dialog>
   )
@@ -291,25 +305,26 @@ export const etikettenDruck = (f: Filter) => oeffnen((zu) => <Druck start={f} zu
 // ---- Several contacts at once (Befund 5) -------------------------------------------------------------------------------
 
 function Verschieben({ ids, zu, fertig }: { ids: string[]; zu: () => void; fertig: () => void }) {
+  const { t } = useTranslation()
   const ziele = schreibbareBuecher()
   const [ziel, setZiel] = useState(ziele.find((b) => b.freigaben.length)?.id ?? ziele[0]?.id ?? '')
   const zuLesen = ids.filter((id) => { const k = kontakt(id); return k && !schreibbareBuecher().some((b) => b.id === k.buch) }).length
   return (
-    <Dialog title={`${ids.length} ${ids.length === 1 ? 'Kontakt' : 'Kontakte'} verschieben`} onClose={zu}>
+    <Dialog title={t('folk.dialogs.move.title', { count: ids.length })} onClose={zu}>
       <div className="space-y-2 text-sm">
         {ziele.map((b) => (
           <label key={b.id} className={'flex items-center gap-3 rounded-[12px] border px-4 py-2.5 ' + (ziel === b.id ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
             <input type="radio" name="ziel" checked={ziel === b.id} onChange={() => setZiel(b.id)} className="accent-[var(--color-accent-500)]" />
             <BuchMark b={b} />
             <span className="flex-1 text-mist-100">{b.name}</span>
-            {b.freigaben.length > 0 && <span className="text-xs text-mist-500">geteilt mit {b.freigaben.map((f) => vorname(f.konto)).join(', ')}</span>}
+            {b.freigaben.length > 0 && <span className="text-xs text-mist-500">{t('folk.dialogs.move.sharedWith', { names: b.freigaben.map((f) => vorname(f.konto)).join(', ') })}</span>}
           </label>
         ))}
-        {zuLesen > 0 && <p className="text-xs text-mist-500">{zuLesen} davon liegen in einem Adressbuch, das du nur lesen darfst. Die bleiben, wo sie sind.</p>}
-        <p className="text-xs text-mist-500">Geräte, die das neue Adressbuch haben, holen die Kontakte beim nächsten Abgleich. Wer es mit dir teilt, sieht sie dann auch.</p>
+        {zuLesen > 0 && <p className="text-xs text-mist-500">{t('folk.dialogs.move.readOnly', { count: zuLesen })}</p>}
+        <p className="text-xs text-mist-500">{t('folk.dialogs.move.devicesHint')}</p>
       </div>
       <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>Abbrechen</button>
+        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.cancel')}</button>
         <button
           type="button"
           className="nn-btn nn-btn-accent"
@@ -318,10 +333,10 @@ function Verschieben({ ids, zu, fertig }: { ids: string[]; zu: () => void; ferti
             if (!darf.length || (await verschieben(darf, ziel)) === undefined) return
             zu()
             fertig()
-            notiz(`Verschoben nach „${buch(ziel)?.name}“.`)
+            notiz(t('folk.dialogs.move.done', { name: buch(ziel)?.name ?? '' }))
           }}
         >
-          Verschieben
+          {t('folk.dialogs.move.go')}
         </button>
       </Knoepfe>
     </Dialog>
@@ -330,10 +345,11 @@ function Verschieben({ ids, zu, fertig }: { ids: string[]; zu: () => void; ferti
 export const verschiebenDialog = (ids: string[], fertig: () => void) => oeffnen((zu) => <Verschieben ids={ids} zu={zu} fertig={fertig} />)
 
 function EtikettWahl({ ids, zu }: { ids: string[]; zu: () => void }) {
+  const { t } = useTranslation()
   useFolk()
   return (
-    <Dialog title="Etiketten" onClose={zu}>
-      <p className="mb-3 text-sm text-mist-400">Für {ids.length === 1 ? anzeigeName(kontakt(ids[0])!) : `${ids.length} Kontakte`}. Etiketten gehören nur dir und kommen auf kein Handy.</p>
+    <Dialog title={t('folk.dialogs.pick.title')} onClose={zu}>
+      <p className="mb-3 text-sm text-mist-400">{ids.length === 1 ? t('folk.dialogs.pick.forName', { name: anzeigeName(kontakt(ids[0])!) }) : t('folk.dialogs.pick.forCount', { count: ids.length })}</p>
       <div className="space-y-1.5">
         {etiketten().map((e) => {
           const alle = ids.every((id) => kontakt(id)?.pers[S.ich]?.etiketten.includes(e.id))
@@ -349,9 +365,9 @@ function EtikettWahl({ ids, zu }: { ids: string[]; zu: () => void }) {
           )
         })}
       </div>
-      <button type="button" className="nn-btn-quiet mt-3 text-sm" onClick={() => etikettDialog()}>Neues Etikett …</button>
+      <button type="button" className="nn-btn-quiet mt-3 text-sm" onClick={() => etikettDialog()}>{t('folk.dialogs.pick.newLabel')}</button>
       <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-accent" onClick={zu}>Fertig</button>
+        <button type="button" className="nn-btn nn-btn-accent" onClick={zu}>{t('common.done')}</button>
       </Knoepfe>
     </Dialog>
   )
@@ -367,34 +383,33 @@ const umzugApi = {
   pull: (book: string, body: object) => api<{ created: number; supplemented: number; skipped: number }>(`/api/sources/${book}/pull`, { method: 'POST', body }),
   back: (body: object) => api<{ sent: number; there: number; lists: string[] }>('/api/sources/back', { method: 'POST', body }),
 }
-const WAS: Record<string, string> = {
-  phones: 'Telefonnummer', emails: 'Mailadresse', addresses: 'Adresse', urls: 'Webadresse', prefix: 'Titel', middle: 'weitere Vornamen',
-  suffix: 'Namenszusatz', nickname: 'Spitzname', org: 'Firma', department: 'Abteilung', title: 'Position', birthday: 'Geburtstag', note: 'Notiz',
-}
-const NEUE_LISTE = new Set(['phones', 'emails', 'addresses', 'urls'])
-const wasNeu = (adds: string[]) => adds.map((a) => (NEUE_LISTE.has(a) ? `neue ${WAS[a]}` : WAS[a] ?? a)).join(', ')
+/** What a contact of the source adds, as `folk.dialogs.what.<field>` ("new phone number" for a list, "nickname" for one
+ * value); a field the texts don't know shows its name. */
+const wasNeu = (adds: string[]) => adds.map((a) => i18n.t(`folk.dialogs.what.${a}`, { defaultValue: a })).join(', ')
 
 /** The password of the source, asked each time and never kept: an app-specific one for iCloud. */
 function Passwort({ art, wert, setzen }: { art: 'icloud' | 'carddav'; wert: string; setzen: (v: string) => void }) {
+  const { t } = useTranslation()
   return (
     <Field
-      label={art === 'icloud' ? 'App-spezifisches Passwort' : 'Passwort'}
+      label={t(art === 'icloud' ? 'folk.dialogs.password.appSpecific' : 'folk.dialogs.password.plain')}
       mono={art === 'icloud'}
       type="password"
       autoComplete="off"
       value={wert}
       onChange={(e) => setzen(e.target.value)}
-      hints={['nexfolk merkt es sich nicht und fragt jedes Mal neu.']}
+      hints={[t('folk.dialogs.password.notKept')]}
     />
   )
 }
 
 function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
+  const { t } = useTranslation()
   useFolk()
   const q = S.quellen.find((x) => x.id === quelleId)
   const u = buch(quelleId)?.umzug
   const art = u?.art ?? 'icloud'
-  const name = QN[art]
+  const name = quellName(art)
   const meine = eigeneBuecher().filter((b) => b.besitzer === S.ich && !b.mitlesen)
   const [welche, setWelche] = useState<string[]>(meine.map((b) => b.id))
   const [pw, setPw] = useState('')
@@ -411,7 +426,7 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
       if (probe) return setZahl(antwort)
       await laden()
       zu()
-      notiz(`${antwort.sent} Kontakte nach ${name} geschrieben${antwort.there ? `, ${antwort.there} waren schon dort` : ''}.`)
+      notiz(t('folk.dialogs.back.written', { count: antwort.sent, source: name }) + (antwort.there ? ', ' + t('folk.dialogs.back.wereThere', { count: antwort.there }) : '') + '.')
     } catch (err) {
       setFehler(problemText(err))
     } finally {
@@ -424,44 +439,46 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
   }
   return (
     <Fenster
-      titel={`Zurück nach ${name}`}
+      titel={t('folk.dialogs.back.title', { source: name })}
       zu={zu}
       breit
       testId="back-to-source"
       knoepfe={
         <>
-          <Button kind="secondary" icon="X" onClick={zu}>Abbrechen</Button>
+          <Button kind="secondary" icon="X" onClick={zu}>{t('common.cancel')}</Button>
           {zahl ? (
-            <Button kind="primary" icon="Undo2" busy={laeuft} disabled={!welche.length || !zahl.sent} onClick={() => void tun(false)}>Nach {name} schreiben</Button>
+            <Button kind="primary" icon="Undo2" busy={laeuft} disabled={!welche.length || !zahl.sent} onClick={() => void tun(false)}>{t('folk.dialogs.back.write', { source: name })}</Button>
           ) : (
-            <Button kind="primary" icon={Search} busy={laeuft} disabled={!welche.length || !pw} onClick={() => void tun(true)}>Nachsehen</Button>
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={!welche.length || !pw} onClick={() => void tun(true)}>{t('folk.dialogs.check')}</Button>
           )}
         </>
       }
     >
-      <p className="m-0">nexfolk schreibt die Kontakte dieser Adressbücher in dein {name} ({u.konto}). {art === 'icloud' ? 'iCloud hat nur ein Adressbuch; aus jedem nexfolk-Adressbuch wird dort eine Liste.' : 'Jeder Kontakt bekommt dort den Namen seines Adressbuchs als Kategorie.'}</p>
+      <p className="m-0">{t('folk.dialogs.back.intro', { source: name, account: u.konto })} {t(art === 'icloud' ? 'folk.dialogs.back.introIcloud' : 'folk.dialogs.back.introOther')}</p>
       {meine.map((b) => (
-        <CheckboxRow key={b.id} label={b.name} hint={`${zaehle({ art: 'buch', id: b.id })} Kontakte`} checked={welche.includes(b.id)} onChange={(an) => waehlen(b.id, an)} />
+        <CheckboxRow key={b.id} label={b.name} hint={t('folk.dialogs.contacts', { count: zaehle({ art: 'buch', id: b.id }) })} checked={welche.includes(b.id)} onChange={(an) => waehlen(b.id, an)} />
       ))}
       <Passwort art={art} wert={pw} setzen={(v) => { setPw(v); setZahl(null) }} />
       {zahl && (
         <Notice tone="ok">
-          {zahl.sent} Kontakte gehen nach {name}.{zahl.there ? ` ${zahl.there} sind dort schon und werden nicht doppelt angelegt.` : ''} Etiketten, Geschenkideen und Beziehungen bleiben in nexfolk.
+          {t('folk.dialogs.back.goes', { count: zahl.sent, source: name })}
+          {zahl.there ? ' ' + t('folk.dialogs.back.there', { count: zahl.there }) : ''} {t('folk.dialogs.back.stays')}
         </Notice>
       )}
       <Fehler text={fehler} />
-      <Leise>Danach auf dem Handy: {name}-Kontakte wieder einschalten und nexfolk entfernen. nexfolk selbst löscht nichts, weder hier noch in {name}.</Leise>
+      <Leise>{t('folk.dialogs.back.after', { source: name })}</Leise>
     </Fenster>
   )
 }
 export const zurueckDialog = (quelleId: string) => oeffnen((zu) => <Zurueck quelleId={quelleId} zu={zu} />)
 
 function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
+  const { t } = useTranslation()
   useFolk()
   const q = S.quellen.find((x) => x.id === quelleId)
   const u = buch(quelleId)?.umzug
   const art = u?.art ?? 'icloud'
-  const name = QN[art]
+  const name = quellName(art)
   const ziele = schreibbareBuecher()
   const [pw, setPw] = useState('')
   const [funde, setFunde] = useState<{ new: Neu[]; supplement: Ergaenzung[] } | null>(null)
@@ -491,52 +508,52 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
     const antwort = await umzugApi.pull(quelleId, { password: pw, take: wahl, supplement: ergaenzen })
     await laden()
     zu()
-    const teile = [`${antwort.created} neu geholt`]
-    if (antwort.supplemented) teile.push(`${antwort.supplemented} ergänzt`)
-    if (antwort.skipped) teile.push(`${antwort.skipped} nicht geholt (kommen nicht wieder)`)
+    const teile = [t('folk.dialogs.fetch.doneNew', { count: antwort.created })]
+    if (antwort.supplemented) teile.push(t('folk.dialogs.fetch.doneSupplemented', { count: antwort.supplemented }))
+    if (antwort.skipped) teile.push(t('folk.dialogs.fetch.doneSkipped', { count: antwort.skipped }))
     notiz(teile.join(', ') + '.')
   })
   const nichts = funde && !funde.new.length && !funde.supplement.length
   return (
     <Fenster
-      titel={`Neues aus ${name} holen`}
+      titel={t('folk.dialogs.fetch.title', { source: name })}
       zu={zu}
       breit
       testId="fetch-new"
       knoepfe={
         <>
-          <Button kind="secondary" icon="X" onClick={zu}>{nichts ? 'Schließen' : 'Abbrechen'}</Button>
+          <Button kind="secondary" icon="X" onClick={zu}>{t(nichts ? 'common.close' : 'common.cancel')}</Button>
           {!funde ? (
-            <Button kind="primary" icon={Search} busy={laeuft} disabled={!pw} onClick={() => void nachsehen()}>Nachsehen</Button>
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={!pw} onClick={() => void nachsehen()}>{t('folk.dialogs.check')}</Button>
           ) : nichts ? null : (
-            <Button kind="primary" icon="Download" busy={laeuft} onClick={() => void holen()}>Holen</Button>
+            <Button kind="primary" icon="Download" busy={laeuft} onClick={() => void holen()}>{t('folk.dialogs.fetch.go')}</Button>
           )}
         </>
       }
     >
       {!funde ? (
         <>
-          <p className="m-0">nexfolk sieht in {name} ({u.konto}) nach, was seit dem Umzug dazugekommen ist. Was nexfolk schon hat, holt es nicht doppelt, und was du hier geändert hast, bleibt.</p>
+          <p className="m-0">{t('folk.dialogs.fetch.intro', { source: name, account: u.konto })}</p>
           <Passwort art={art} wert={pw} setzen={setPw} />
         </>
       ) : nichts ? (
-        <p className="m-0">In {name} ist nichts dazugekommen, was nexfolk noch nicht hat.</p>
+        <p className="m-0">{t('folk.dialogs.fetch.nothing', { source: name })}</p>
       ) : (
         <>
           <p className="m-0">
-            Seit dem Umzug {funde.new.length === 1 ? 'ist in ' + name + ' ein Kontakt' : `sind in ${name} ${funde.new.length} Kontakte`} dazugekommen
-            {funde.supplement.length ? ` und ${funde.supplement.length === 1 ? 'einer hat' : funde.supplement.length + ' haben'} etwas, das nexfolk noch fehlt` : ''}. Was nexfolk schon hat, holt es nicht doppelt.
+            {t('folk.dialogs.fetch.found', { count: funde.new.length, source: name })}
+            {funde.supplement.length ? ' ' + t('folk.dialogs.fetch.missing', { count: funde.supplement.length }) : ''}. {t('folk.dialogs.fetch.noTwice')}
           </p>
-          <Rows label={`Neues aus ${name}`}>
+          <Rows label={t('folk.dialogs.fetch.rows', { source: name })}>
             {funde.new.map((n) => (
               <Row
                 key={n.uid}
                 name={n.name}
-                sub={`neu${n.phone || n.email ? ' · ' + (n.phone || n.email) : ''}`}
+                sub={t('folk.dialogs.fetch.new') + (n.phone || n.email ? ' · ' + (n.phone || n.email) : '')}
                 action={
-                  <select className="h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={wahl[n.uid] ?? ''} onChange={(e) => setWahl({ ...wahl, [n.uid]: e.target.value })} aria-label={`${n.name} kommt nach`}>
+                  <select className="h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={wahl[n.uid] ?? ''} onChange={(e) => setWahl({ ...wahl, [n.uid]: e.target.value })} aria-label={t('folk.dialogs.fetch.goesTo', { name: n.name })}>
                     {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                    <option value="">nicht holen</option>
+                    <option value="">{t('folk.dialogs.fetch.skip')}</option>
                   </select>
                 }
               />
@@ -545,14 +562,14 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
               <Row
                 key={s.uid}
                 name={s.name}
-                sub={`ergänzt · ${wasNeu(s.adds)}`}
+                sub={t('folk.dialogs.fetch.supplemented', { what: wasNeu(s.adds) })}
                 action={
-                  <Check checked={ergaenzen.includes(s.uid)} aria-label={`${s.name} ergänzen in „${buch(s.book)?.name ?? ''}“`} onChange={(an) => setErgaenzen(an ? [...ergaenzen, s.uid] : ergaenzen.filter((x) => x !== s.uid))} />
+                  <Check checked={ergaenzen.includes(s.uid)} aria-label={t('folk.dialogs.fetch.supplementIn', { name: s.name, book: buch(s.book)?.name ?? '' })} onChange={(an) => setErgaenzen(an ? [...ergaenzen, s.uid] : ergaenzen.filter((x) => x !== s.uid))} />
                 }
               />
             ))}
           </Rows>
-          <Leise>„Nicht holen“ merkt sich nexfolk: Der Kontakt erscheint hier nicht wieder. Ergänzt wird nur, was in nexfolk fehlt; nichts wird überschrieben.</Leise>
+          <Leise>{t('folk.dialogs.fetch.footer')}</Leise>
         </>
       )}
       <Fehler text={fehler} />

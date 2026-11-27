@@ -1,0 +1,106 @@
+{
+  "unknown": "Unbekannt",
+  "from": "von {{name}}",
+  "mayRead": "du darfst lesen",
+  "mayWrite": "du darfst ändern",
+  "books": {
+    "title": "Adressbücher",
+    "subtitle": "Wo ein Kontakt liegt. Das Adressbuch bestimmt, wer ihn sieht und auf welche Geräte er kommt.",
+    "countContacts_one": "{{count}} Kontakt",
+    "countContacts_other": "{{count}} Kontakte",
+    "readAlongFrom": "mitgelesen aus {{source}} ({{account}})",
+    "asOf": "Stand {{when}}",
+    "changesGoBack": "Änderungen gehen zurück",
+    "readOnly": "nur lesen",
+    "sharedWith": "geteilt mit {{names}}",
+    "onlyYou": "nur du",
+    "add": "Adressbuch hinzufügen"
+  },
+  "newContacts": {
+    "title": "Neue Kontakte",
+    "subtitle": "Wohin ein neuer Kontakt geht, wenn gerade kein Adressbuch offen ist. Auf dem Handy entscheidet das Handy selbst (iPhone: Einstellungen › Apps › Kontakte › Standardaccount).",
+    "default": "Standard-Adressbuch",
+    "hint": "Was am Handy im falschen Adressbuch landet, sortierst du unter „Neu vom Handy“ mit einem Klick um."
+  },
+  "sources": {
+    "title": "Konten, aus denen nexfolk Kontakte holt",
+    "subtitle": "Umziehen: einmal holen, danach ist nexfolk die Quelle. Mitlesen: die Quelle bleibt, dein Handy holt diese Kontakte weiter von dort, nexfolk gibt sie nicht noch einmal weiter.",
+    "none": "Noch keine Konten verbunden.",
+    "rows": "Konten",
+    "moved": "Umgezogen nach „{{book}}“ · {{text}}",
+    "readAlong": "Mitgelesen in „{{book}}“ · {{text}}",
+    "fetchNew": "Neue holen",
+    "back": "Zurück nach {{source}}",
+    "writeBack": "Änderungen zurückschreiben",
+    "icloud": "iCloud verbinden",
+    "google": "Google verbinden",
+    "carddav": "CardDAV-Server"
+  },
+  "shares": {
+    "mine": "Was du teilst",
+    "mineSubtitle": "Wer ein Adressbuch sieht, wählt selbst, ob es auf seine Geräte kommt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.",
+    "read": "{{name}} (lesen)",
+    "write": "{{name}} (ändern)",
+    "readAlong": "Mitgelesen, lässt sich nicht teilen",
+    "onlyYou": "Nur du",
+    "share": "Teilen",
+    "others": "Was andere mit dir teilen",
+    "othersSubtitle": "Wird ein Konto gelöscht, geht ein geteiltes Adressbuch an eine Person, die es ändern darf, statt zu verschwinden.",
+    "none": "Niemand teilt ein Adressbuch mit dir."
+  },
+  "feed": {
+    "on": "Geburtstage als Kalender-Abo",
+    "onHint": "Eine geheime Adresse, die nextime oder jede andere Kalender-App abonniert.",
+    "age": "Alter im Titel",
+    "ageHint": "„Ruth Hollis (80)“",
+    "url": "Adresse des Kalenders",
+    "renew": "Neue Adresse",
+    "text": "In nextime: Kalender hinzufügen › Abo-Link, diese Adresse eintragen. Wer die Adresse kennt, sieht die Geburtstage; „Neue Adresse“ macht die alte ungültig. Es kommen alle Adressbücher, die du siehst, mit Jahrestagen.",
+    "nextime": "Geburtstage und Jahrestage als eigener Kalender. So stehen sie auch im Kalender auf dem Handy."
+  },
+  "nexmail": {
+    "text": "nexmail holt Kontakte über CardDAV, wie aus iCloud. Dafür ist hier nichts zu bauen: in nexmail unter Kontakte › Adressbuch verbinden › Andere CardDAV-Adresse, mit einem Gerätepasswort aus Mein Konto › Auf iPhone und Co.",
+    "device": "Gerätepasswort für nexmail anlegen"
+  },
+  "later": "Kontakte an Aufgaben hängen und Absender von Dokumenten verbinden: kommt mit einer eigenen Runde, wenn die nex-Apps weiter verbunden werden.",
+  "birthdays": {
+    "noMail": "Noch keine Mailadresse",
+    "title": "Geburtstage",
+    "subtitle": "Aus allen Adressbüchern, die du siehst.",
+    "day": "Am Tag selbst",
+    "dayHint": "ab {{hour}}",
+    "week": "Eine Woche vorher",
+    "weekHint": "Zeit für ein Geschenk",
+    "round": "Runde Geburtstage zwei Wochen vorher",
+    "roundHint": "30, 40, 50 und so weiter, dazu der 18.",
+    "anniversaries": "Jahrestage genauso",
+    "hour": "Uhrzeit",
+    "mail": "Per Mail",
+    "mailHint": "An die Adresse deines Kontos, einmal am Tag",
+    "mailMissing": "Dein Konto hat noch keine Mailadresse (Profil).",
+    "text": "Ist der Geburtstagskalender abonniert (Mein Konto › Verbindungen › nextime), erinnert auch dein Kalender. Dann reicht eines von beiden. Mitteilungen im Browser kommen in einer späteren Runde."
+  },
+  "move": {
+    "save": "Sichern",
+    "saveSubtitle": "Als vCard-Datei, die jedes Adressbuch-Programm lesen kann. Was nur in nexfolk lebt, geht nicht mit in die Datei.",
+    "all": "Alle in einer Datei",
+    "load": "Laden",
+    "loadSubtitle": "Eine .vcf-Datei in ein Adressbuch laden. Gruppen aus der Datei werden Etiketten.",
+    "loadFile": "vCard-Datei laden",
+    "title": "Umziehen und zurück",
+    "subtitle": "Einmal aus iCloud oder Google holen, später Neues nachholen oder alles zurückschicken. In iCloud und Google wird nie etwas gelöscht.",
+    "icloud": "Aus iCloud umziehen",
+    "carddav": "Von einem CardDAV-Server umziehen",
+    "google": "Aus Google umziehen",
+    "firstSteps": "Erste Schritte ansehen"
+  },
+  "google": {
+    "title": "Google Kontakte",
+    "subtitle": "Für „Aus Google“ braucht der Server ein eigenes Projekt in der Google Cloud. Ohne das bleibt der Weg über eine vCard-Datei.",
+    "clientId": "Client-ID",
+    "secret": "Client-Geheimnis",
+    "redirect": "Weiterleitungsadresse für Google:",
+    "save": "Sichern",
+    "saved": "Attrappe: gesichert."
+  }
+}

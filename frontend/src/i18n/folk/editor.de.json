@@ -1,0 +1,157 @@
+{
+  "kind": {
+    "label": "Art",
+    "mobile": "Handy",
+    "home": "privat",
+    "work": "Arbeit",
+    "homeFax": "Fax privat",
+    "workFax": "Fax Arbeit",
+    "pager": "Pager"
+  },
+  "suggest": {
+    "wife": "Ehefrau",
+    "husband": "Ehemann",
+    "partnerF": "Partnerin",
+    "partnerM": "Partner",
+    "mother": "Mutter",
+    "father": "Vater",
+    "daughter": "Tochter",
+    "son": "Sohn",
+    "sister": "Schwester",
+    "brother": "Bruder",
+    "grandma": "Oma",
+    "grandpa": "Opa",
+    "granddaughter": "Enkelin",
+    "grandson": "Enkel",
+    "aunt": "Tante",
+    "uncle": "Onkel",
+    "godmother": "Patentante",
+    "godfather": "Patenonkel",
+    "friendF": "Freundin",
+    "friendM": "Freund"
+  },
+  "error": {
+    "noName": "Gib einen Namen oder eine Firma ein.",
+    "badMail": "„{{address}}“ ist keine Mailadresse.",
+    "noBook": "Wähle ein Adressbuch.",
+    "photoTooBig": "Das Bild ist zu groß (höchstens 20 MB)."
+  },
+  "saved": "Gesichert. Geräte holen die Änderung beim nächsten Abgleich.",
+  "created": "{{name}} angelegt in „{{book}}“.",
+  "noName": "Ohne Namen",
+  "conflict": {
+    "title": "Inzwischen geändert",
+    "someone": "Jemand",
+    "text": "{{who}} hat {{name}} geändert, während du bearbeitet hast.",
+    "hint": "„Ihre Version nehmen“ verwirft deine Änderungen. „Meine Version sichern“ schreibt deine über ihre.",
+    "takeTheirs": "Ihre Version nehmen",
+    "saveMine": "Meine Version sichern",
+    "theirsApplies": "Die andere Version gilt."
+  },
+  "newContact": "Neuer Kontakt",
+  "book": "Adressbuch",
+  "sharedWith": "geteilt mit {{names}}",
+  "cancel": "Abbrechen",
+  "save": "Sichern",
+  "locked": {
+    "source": "Aus {{source}} nur gelesen: die Felder fürs Handy änderst du in {{source}}.",
+    "owner": "Nur lesen: die gemeinsamen Felder darf {{name}} ändern.",
+    "unknown": "Unbekannt",
+    "canAdd": "Beziehungen und Jahrestage kannst du ergänzen.",
+    "yours": "Favorit, Etiketten und Geschenkideen gehören dir."
+  },
+  "onPhone": {
+    "title": "Auf dem Handy",
+    "hint": "kommt auf jedes Gerät"
+  },
+  "field": {
+    "title": "Titel",
+    "titleExample": "Dr.",
+    "given": "Vorname",
+    "middle": "Weitere Vornamen",
+    "family": "Nachname",
+    "suffix": "Namenszusatz",
+    "suffixExample": "jun.",
+    "nickname": "Spitzname",
+    "company": "Firma",
+    "department": "Abteilung",
+    "position": "Position"
+  },
+  "phone": {
+    "title": "Telefon",
+    "number": "Nummer",
+    "remove": "Nummer entfernen"
+  },
+  "mail": {
+    "title": "Mail",
+    "address": "Mailadresse",
+    "remove": "Mailadresse entfernen"
+  },
+  "address": {
+    "title": "Postadresse",
+    "street": "Straße",
+    "zip": "PLZ",
+    "city": "Ort",
+    "region": "Region",
+    "country": "Land",
+    "remove": "Adresse entfernen",
+    "add": "Adresse"
+  },
+  "web": {
+    "title": "Webadresse",
+    "remove": "Webadresse entfernen",
+    "hint": "Auch für Profile in sozialen Netzen. Als Webadresse kommen sie auf jedes Gerät."
+  },
+  "birthday": {
+    "title": "Geburtstag",
+    "yearUnknown": "Jahr unbekannt",
+    "noYear": "Ohne Jahr bleibt der Geburtstag in nexfolk und kommt nicht aufs Handy."
+  },
+  "note": {
+    "title": "Notiz",
+    "placeholder": "Sehen alle, die dieses Adressbuch sehen, auch auf dem Handy."
+  },
+  "photo": {
+    "title": "Foto",
+    "new": "Neues Bild, übernommen beim Sichern.",
+    "gone": "Das Bild geht beim Sichern weg, auch auf den Handys.",
+    "hint": "Ein Bild kommt quadratisch und verkleinert aufs Handy.",
+    "input": "Bild für den Kontakt",
+    "remove": "Bild entfernen",
+    "other": "Anderes Bild",
+    "choose": "Bild wählen"
+  },
+  "onlyHere": {
+    "title": "Nur in nexfolk",
+    "hint": "kommt auf kein Handy"
+  },
+  "relation": {
+    "title": "Beziehungen",
+    "one": "Beziehung",
+    "person": "Person",
+    "choosePerson": "Person wählen",
+    "remove": "Beziehung entfernen"
+  },
+  "anniversary": {
+    "title": "Jahrestage",
+    "one": "Jahrestag",
+    "example": "Hochzeitstag",
+    "date": "Datum",
+    "remove": "Jahrestag entfernen"
+  },
+  "account": {
+    "title": "Konto in nexfolk",
+    "none": "Kein Konto",
+    "hint": "Nur ein Hinweis, wer wer ist. Keine App leitet daraus Rechte ab."
+  },
+  "forYou": {
+    "title": "Nur für dich",
+    "hint": "sieht niemand sonst",
+    "favourite": "Favorit",
+    "labels": "Etiketten",
+    "noLabels": "Noch keine Etiketten.",
+    "gifts": "Geschenkideen",
+    "idea": "Idee",
+    "removeIdea": "Idee entfernen"
+  }
+}

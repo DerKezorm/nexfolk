@@ -2,9 +2,11 @@
  * The state of the contact pages: what the server sent last (`laden`), held in memory for the pages. Components read
  * with `useFolk()`; every change goes to the server through the actions below, which load anew afterwards.
  */
+import i18n from 'i18next'
 import { useSyncExternalStore } from 'react'
 
 import { problemText } from '../lib/errors'
+import { formatDay } from '../vendor/nexui'
 import { buchVon, etikettVon, felderVon, folkApi, gemeinsamVon, kontaktVon, kontoVon, persVon, RECHT_OUT } from './api'
 import {
   KONTEN,
@@ -55,7 +57,7 @@ export function useFolk() {
 
 // ---- Accounts and rights ---------------------------------------------------------------------------------------------
 
-export const konto = (id: KontoId) => KONTEN[id] ?? { id, name: 'Unbekannt', kurz: '?', farbe: 0, mail: '', rolle: 'member' as const }
+export const konto = (id: KontoId) => KONTEN[id] ?? { id, name: i18n.t('folk.store.unknown'), kurz: '?', farbe: 0, mail: '', rolle: 'member' as const }
 export const vorname = (id: KontoId) => konto(id).name.split(' ')[0]
 export const buch = (id: string) => S.buecher.find((b) => b.id === id)
 export const sichtbar = (b: Buch) => b.besitzer === S.ich || b.freigaben.some((f) => f.konto === S.ich)
@@ -87,7 +89,7 @@ export const quellName = (b: Buch | undefined) => (b ? QUELL_NAME[b.quelle] ?? '
 
 export const hatPerson = (k: Kontakt) => Boolean(k.vor || k.nach)
 export function anzeigeName(k: Kontakt, voll = false): string {
-  if (!hatPerson(k)) return k.firma || 'Ohne Namen'
+  if (!hatPerson(k)) return k.firma || i18n.t('folk.store.noName')
   return [voll ? k.titel : '', k.vor, voll ? k.zweit : '', k.nach, voll ? k.zusatz : ''].filter(Boolean).join(' ')
 }
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss')
@@ -105,7 +107,7 @@ export function farbIdx(id: string): number {
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997
   return h % 6
 }
-export const sortiert = (ks: Kontakt[]) => [...ks].sort((a, b) => sortName(a).localeCompare(sortName(b), 'de'))
+export const sortiert = (ks: Kontakt[]) => [...ks].sort((a, b) => sortName(a).localeCompare(sortName(b), i18n.language))
 export function suche(q: string): Kontakt[] {
   const w = norm(q).split(/\s+/).filter(Boolean)
   if (!w.length) return []
@@ -122,8 +124,23 @@ export function suche(q: string): Kontakt[] {
 // ---- Days -----------------------------------------------------------------------------------------------------------
 
 export const JETZT = new Date()
-export const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
-export const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+
+/** The page's language as the browser formats dates; English as the ui kit has it (day before month). */
+function ort(): string {
+  const language = i18n.language || 'en'
+  return language === 'en' ? 'en-GB' : language
+}
+function datumIn(d: Date, form: Intl.DateTimeFormatOptions): string {
+  try {
+    return d.toLocaleDateString(ort(), form)
+  } catch {
+    return d.toLocaleDateString('en-GB', form)
+  }
+}
+/** The name of a month (0 to 11) in the page's language: "März", "March". */
+export const monatName = (monat: number) => datumIn(new Date(2000, monat, 1), { month: 'long' })
+/** A short weekday (0 is Sunday) in the page's language, without a closing dot: "So", "Sun". */
+export const wochentag = (tag: number) => datumIn(new Date(2000, 0, 2 + tag), { weekday: 'short' }).replace(/\.$/, '')
 export type Datum = { jahr: number | null; monat: number; tag: number }
 export function datumLesen(g: string): Datum | null {
   const m = /^(\d{4}|-)-(\d{2})-(\d{2})$/.exec(g.replace(/^--/, '--'))
@@ -138,8 +155,12 @@ export function naechster(d: Datum): Date {
   return x
 }
 export const tageBis = (d: Date) => Math.round((tagAnfang(d).getTime() - tagAnfang(JETZT).getTime()) / 86400000)
-export const datumText = (d: Datum, mitJahr = true) => `${d.tag}. ${MON[d.monat]}${mitJahr && d.jahr ? ' ' + d.jahr : ''}`
-export const abstand = (n: number) => (n === 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`)
+/** "24. November 2026" or "24 November 2026"; without the year when there is none (a leap year holds the 29th). */
+export const datumText = (d: Datum, mitJahr = true) =>
+  mitJahr && d.jahr
+    ? datumIn(new Date(d.jahr, d.monat, d.tag), { day: 'numeric', month: 'long', year: 'numeric' })
+    : datumIn(new Date(2000, d.monat, d.tag), { day: 'numeric', month: 'long' })
+export const abstand = (n: number) => (n === 0 ? i18n.t('folk.store.today') : n === 1 ? i18n.t('folk.store.tomorrow') : i18n.t('folk.store.inDays', { count: n }))
 export function alterAm(d: Datum): number | null {
   return d.jahr ? naechster(d).getFullYear() - d.jahr : null
 }
@@ -169,11 +190,11 @@ export function passt(k: Kontakt, f: Filter): boolean {
   return true
 }
 export function filterName(f: Filter): string {
-  if (f.art === 'buch') return buch(f.id)?.name ?? 'Adressbuch'
-  if (f.art === 'etikett') return etikett(f.id)?.name ?? 'Etikett'
-  if (f.art === 'fav') return 'Favoriten'
-  if (f.art === 'neu') return 'Neu vom Handy'
-  return 'Alle Kontakte'
+  if (f.art === 'buch') return buch(f.id)?.name ?? i18n.t('folk.store.filter.book')
+  if (f.art === 'etikett') return etikett(f.id)?.name ?? i18n.t('folk.store.filter.label')
+  if (f.art === 'fav') return i18n.t('folk.store.filter.favourites')
+  if (f.art === 'neu') return i18n.t('folk.store.filter.newFromPhone')
+  return i18n.t('folk.store.filter.all')
 }
 export const zaehle = (f: Filter) => kontakteSichtbar().filter((k) => passt(k, f)).length
 export const doppelteSichtbar = () => {
@@ -185,6 +206,8 @@ export const neuVomHandy = () => kontakteSichtbar().filter((k) => passt(k, { art
 // ---- Loading ----------------------------------------------------------------------------------------------------------
 
 let laufend: Promise<void> | null = null
+/** The trash was asked for once: a change of the language asks again. */
+let papierkorbGeladen = false
 
 /** Everything anew from the server; one load at a time, a second call waits for the running one. */
 export function laden(): Promise<void> {
@@ -199,7 +222,7 @@ export function laden(): Promise<void> {
       S.etiketten = { [st.me]: st.labels.map(etikettVon) }
       S.kontakte = st.contacts.map((c) => kontaktVon(c, st.me))
       S.standardBuch = { [st.me]: st.default_book }
-      S.doppelte = st.duplicates.map((d) => ({ a: d.a, b: d.b, grund: d.reason }))
+      S.doppelte = st.duplicates.map((d) => ({ a: d.a, b: d.b, grund: grundText(d) }))
       S.probe.leer = S.kontakte.length === 0
       S.einrichtung.schritte.geteilt = S.buecher.some((b) => b.besitzer === st.me && b.freigaben.length > 0)
       S.geladen = true
@@ -211,8 +234,29 @@ export function laden(): Promise<void> {
   return laufend
 }
 
+/** Why two contacts look alike, in the page's language: the server names the kind ("number", "mail", "name") and what
+ * they share; a server of before sent only its German sentence, shown as it is. */
+export function grundText(d: { reason: string; kind?: string; value?: string }): string {
+  if (d.kind === 'number') return i18n.t('folk.store.reason.sameNumber', { value: d.value ?? '' })
+  if (d.kind === 'mail') return i18n.t('folk.store.reason.sameMail', { value: d.value ?? '' })
+  if (d.kind === 'name') return i18n.t('folk.store.reason.sameName')
+  return d.reason
+}
+
+// The texts laid into the state while loading (moments, "never", the reasons of duplicates) follow a change of the
+// language: what was loaded is loaded anew, after a load that is running.
+i18n.on('languageChanged', () => {
+  const nochmal = () => void laden().catch(() => undefined)
+  if (S.geladen) {
+    if (laufend) void laufend.then(nochmal, nochmal)
+    else nochmal()
+  } else changed()
+  if (papierkorbGeladen) void papierkorbLaden()
+})
+
 /** Signed out: nothing of the account stays in memory for the next one. */
 export function vergessen() {
+  papierkorbGeladen = false
   Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {} })
   for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
   changed()
@@ -223,11 +267,15 @@ export function vergessen() {
 export function quellenVon(buecher: Buch[]): QuelleKonto[] {
   return buecher.flatMap((b): QuelleKonto[] => {
     if (b.umzug) {
-      const text = [`am ${b.umzug.am}`, b.umzug.geholt && `zuletzt Neues geholt ${b.umzug.geholt}`, b.umzug.zurueck && `zurückgeschickt ${b.umzug.zurueck}`].filter(Boolean).join(' · ')
+      const text = [
+        i18n.t('folk.store.source.movedAt', { when: b.umzug.am }),
+        b.umzug.geholt && i18n.t('folk.store.source.pulled', { when: b.umzug.geholt }),
+        b.umzug.zurueck && i18n.t('folk.store.source.returned', { when: b.umzug.zurueck }),
+      ].filter(Boolean).join(' · ')
       return [{ id: b.id, art: b.umzug.art, konto: b.umzug.konto, modus: 'umgezogen', buch: b.id, text, besitzer: b.besitzer }]
     }
     if (b.mitlesen && (b.quelle === 'icloud' || b.quelle === 'carddav'))
-      return [{ id: b.id, art: b.quelle, konto: b.mitlesen.konto, modus: 'mitlesen', buch: b.id, text: `Stand ${b.mitlesen.stand}`, besitzer: b.besitzer }]
+      return [{ id: b.id, art: b.quelle, konto: b.mitlesen.konto, modus: 'mitlesen', buch: b.id, text: i18n.t('folk.store.source.synced', { when: b.mitlesen.stand }), besitzer: b.besitzer }]
     return []
   })
 }
@@ -321,10 +369,10 @@ export async function papierkorbLaden() {
     const t = await folkApi.trash()
     S.papierkorb = t.contacts.map((c) => {
       const tage = c.purge_at ? Math.max(0, Math.ceil((new Date(c.purge_at).getTime() - Date.now()) / 86400000)) : t.days
-      const am = c.deleted_at ? new Date(c.deleted_at) : new Date()
-      const geloescht = `${String(am.getDate()).padStart(2, '0')}.${String(am.getMonth() + 1).padStart(2, '0')}.${am.getFullYear()}`
+      const geloescht = formatDay(c.deleted_at ? new Date(c.deleted_at) : new Date(), i18n.language)
       return { ...kontaktVon(c, S.ich), geloescht, von: c.deleted_by ?? S.ich, bleibt: tage }
     })
+    papierkorbGeladen = true
   } catch (fehler) {
     notiz(problemText(fehler))
   }
