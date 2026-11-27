@@ -441,3 +441,41 @@ def test_browsers_end_with_sign_out_block_and_delete(operator: Account, service:
 def _fresh_browsers() -> Iterator[None]:
     Browser.count = 0
     yield
+
+
+def test_a_waiting_request_of_a_program_comes_to_the_browsers(
+    client: TestClient, operator: Account, service: PushService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As in nexnotes: "Ein Programm wartet auf dein Ja" comes as a notification too, a tap opens the request; never
+    the arguments. A blocked account gets nothing."""
+    import threading
+    import types
+
+    from app.services import mcp
+
+    browser = allow(client)
+    language(operator, "en")
+    assert mcp.push_waiting_now(42, operator.id, "Notebook", "Add the contact “Zelda”") == 1
+    told = browser.read(service.requests[-1].content)
+    assert told == {
+        "title": "A program is waiting for your yes",
+        "body": "Notebook would like to do in nexfolk: Add the contact “Zelda”.",
+        "url": "/mcp/requests/42",
+        "tag": "mcp-request-42",
+    }
+    # The module's hook starts it off the request's thread, with the tool's line and the key's name.
+    heard: list[tuple] = []
+    done = threading.Event()
+    monkeypatch.setattr(mcp, "PUSH_WAITING", lambda *args: (heard.append(args), done.set()))
+    request = types.SimpleNamespace(id=7, account_id=str(operator.id), tool="create_contact", key_name="Notebook",
+                                    summary="Add the contact “Ada”")
+    mcp.notify("waiting", request)  # type: ignore[arg-type]
+    assert done.wait(5) and heard == [(7, operator.id, "Notebook", "Add the contact “Ada”")]
+    heard.clear()
+    mcp.notify("allowed", request)  # type: ignore[arg-type]
+    assert heard == []
+    with SessionLocal() as db:
+        db.get(Account, operator.id).blocked_at = datetime.now(UTC)
+        db.commit()
+    before = len(service.requests)
+    assert mcp.push_waiting_now(43, operator.id, "Notebook", "x") == 0 and len(service.requests) == before

@@ -701,11 +701,79 @@ WAITING_WORDS = {
 }
 
 
+def push_waiting_now(request_id: Any, account_id: int, key_name: str, what: str) -> int:
+    """The notification of a waiting request to the account's browsers: the mail's subject as the title, its first
+    sentence as the text, a tap opens the request. A browser its push service calls gone is removed; one out of reach
+    is left (the request waits 24 hours, the mail and the settings still show it). Answers how many took it."""
+    import json
+    import logging
+
+    from ..db import SessionLocal
+    from . import mailer, webpush
+
+    log = logging.getLogger("nexfolk.mcp")
+    reached = 0
+    with SessionLocal() as db:
+        account = db.get(AccountRow, int(account_id))
+        out = account is None or account.blocked_at is not None or account.deleted_at is not None
+        rows = [] if out else webpush.subscriptions(db, int(account_id))
+        if not rows:
+            return 0
+        words = WAITING_WORDS.get(mailer.language_for(db, account), WAITING_WORDS["en"])
+        payload = json.dumps(
+            {
+                "title": words["subject"],
+                "body": words["asks"].format(key=key_name, what=what)[:300],
+                "url": f"/mcp/requests/{request_id}",
+                "tag": f"mcp-request-{request_id}",
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        for row in rows:
+            try:
+                webpush.deliver(db, row, payload, topic=f"mcp-{request_id}")
+                reached += 1
+            except webpush.Gone:
+                db.delete(row)
+                log.info("A browser's push subscription is gone; removing it account_id=%s", account_id)
+            except webpush.Failed as exc:
+                log.warning("Request notification not delivered request_id=%s reason=%s", request_id, exc.code)
+        db.commit()
+    log.info("Request notification sent request_id=%s browsers=%d", request_id, reached)
+    return reached
+
+
+def _push_waiting(request: ToolRequest) -> None:
+    """Off the request's own thread: a push service may take seconds, the program asking must not wait for it."""
+    import threading
+
+    tool = next((found for found in TOOLS if found.name == request.tool), None)
+    what = request.summary or (tool.description.split(".")[0] if tool else request.tool)
+    threading.Thread(
+        target=_push_quietly, args=(request.id, int(request.account_id), request.key_name, what), daemon=True
+    ).start()
+
+
+def _push_quietly(*args: Any) -> None:
+    import logging
+
+    try:
+        PUSH_WAITING(*args)
+    except Exception:  # a notification never takes the server down
+        logging.getLogger("nexfolk.mcp").exception("Request notification failed")
+
+
+#: Who sends a waiting request's notification; tests put their own here to run it at once.
+PUSH_WAITING = push_waiting_now
+
+
 def notify(event: str, request: ToolRequest) -> None:
     """The module's hook: a request waits (``waiting``) → one mail to the account, where it has a confirmed address and
-    the server a mail server. The mail names the program and what it asks, never its arguments."""
+    the server a mail server, and a notification to every browser the account has turned notifications on in (as
+    nexnotes does). Both name the program and what it asks, never its arguments."""
     if event != "waiting":
         return
+    _push_waiting(request)
     from ..db import SessionLocal
     from ..vendor import nexpost
     from . import mailer
