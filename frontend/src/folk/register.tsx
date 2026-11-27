@@ -14,6 +14,7 @@ import type { Buch, Etikett } from './data'
 import { bestaetigen, buchDialog, buchHinzu, etikettDialog, etikettenDruck, teilenDialog } from './dialogs'
 import { Host, notiz, oeffnen } from './host'
 import { BirthdaysPage, DuplicatesPage, SearchPage, SetupPage, TrashPage } from './pages'
+import { sichern as vcardSichern } from './quellen'
 import { ConnectionCards } from './settings'
 import {
   abgleichen, buchLoeschen, doppelteSichtbar, laden, vergessen, etikettLoeschen, freigabeWeg, eigeneBuecher, etiketten, filterPfad, kontakteSichtbar, mitgeleseneBuecher, naechster, datumLesen,
@@ -149,7 +150,7 @@ function BuchZeile({ b }: { b: Buch }) {
           <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); navigate('/settings/devices') }}>Auf welche Geräte …</button>
           <div className="my-1 h-px bg-ink-700" />
           <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); etikettenDruck({ art: 'buch', id: b.id }) }}>Adressetiketten drucken …</button>
-          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); notiz(`Attrappe: ${b.name}.vcf würde jetzt geladen.`) }}>Als vCard laden</button>
+          <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { setMenu(null); vcardSichern(b.id) }}>Als vCard laden</button>
           {b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={async () => { setMenu(null); const r = await abgleichen(b); if (r) notiz(r.error ? `Abgleich mit ${quellName(b)} ging nicht: ${r.error}` : `„${b.name}“ ist auf dem Stand von ${quellName(b)}.`) }}>Jetzt abgleichen</button>}
           <div className="my-1 h-px bg-ink-700" />
           {eigen ? (
