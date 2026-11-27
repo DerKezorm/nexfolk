@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.db import SessionLocal, engine
 from app.models import Account
-from app.models_folk import GoogleLogin, MoveOrigin, SourceLink
+from app.models_folk import AddressBook, GoogleLogin, MoveOrigin, SourceLink
 from app.services import google, readalong
 
 from .conftest import make_account, new_client
@@ -324,6 +324,50 @@ def test_disconnecting_forgets_the_token_here_and_at_google(
     # Connected again, the book read along goes on by itself.
     _connect(client)
     assert client.post(f"/api/sources/{along}/sync").json()["error"] == ""
+
+
+@pytest.mark.parametrize("choice", ["keep", "remove"])
+def test_disconnecting_asks_what_becomes_of_the_books_read_along(
+    client: TestClient, operator: Account, fake: FakeGoogle, choice: str
+) -> None:
+    """"Trennen" names the books read along through the Google account; kept, they become nexfolk's own (contacts
+    stay, nothing goes back to Google, phones get them like any other book); removed, they leave nexfolk (at Google
+    they stay). A book moved from it stays either way."""
+    _set_up(client)
+    fake.put("ruth.vcf", card("ruth", "Ruth"))
+    login = _connect(client)
+    url = "https://www.googleapis.com" + GBOOK
+    moved = client.post(f"/api/google/logins/{login}/move", json={"books": [url]}).json()["books"][0]["book"]
+    along = client.post(f"/api/google/logins/{login}/read-along", json={"books": [url]}).json()["books"][0]["book"]
+    # A book read along through another Google account of the same person is not this one's to decide.
+    second = client.post("/api/books", json={"name": "Firma", "color": "#4a6491"}).json()["id"]
+    with SessionLocal() as db:
+        db.get(AddressBook, second).source_kind = "google"
+        db.add(SourceLink(book_id=second, account_id=operator.id, kind="google", url=url, user="work@example.com",
+                          password_enc=""))
+        db.commit()
+    listed = client.get("/api/google").json()["logins"][0]["read_along"]
+    assert [entry["id"] for entry in listed] == [along]
+
+    assert client.delete(f"/api/google/logins/{login}", params={"books": choice}).status_code == 204
+    books = {book["id"]: book for book in client.get("/api/folk").json()["books"]}
+    assert moved in books
+    before = len(fake.cards)
+    if choice == "keep":
+        assert books[along]["source"] is None and books[along]["origin"].startswith("Aus Google mitgelesen, eigenes")
+        with SessionLocal() as db:
+            assert db.query(SourceLink).filter(SourceLink.book_id == along).count() == 0
+        ruth = next(c for c in client.get("/api/folk").json()["contacts"] if c["book"] == along)
+        changed = client.patch(f"/api/contacts/{ruth['id']}", json={"fields": {**ruth["fields"], "note": "eigen"}})
+        assert changed.status_code == 200, "nexfolk's own now: it may be changed"
+        assert len(fake.cards) == before and "eigen" not in str(fake.cards), "nothing goes back to Google"
+    else:
+        assert along not in books
+        assert len(fake.cards) == before, "at Google nothing is deleted"
+    with SessionLocal() as db:
+        assert db.get(AddressBook, second) is not None and db.get(AddressBook, second).source_kind == "google"
+    assert client.delete("/api/google/logins/999", params={"books": "remove"}).status_code == 404
+    assert client.delete(f"/api/google/logins/{login}", params={"books": "everything"}).status_code in (404, 422)
 
 
 def test_a_google_project_without_the_carddav_api_says_so(

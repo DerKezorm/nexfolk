@@ -132,4 +132,20 @@ describe('"Aus Google" without a project', () => {
     expect(box.querySelector('[data-testid="google-logins"]')!.textContent).toContain('sam@example.com')
     expect(box.querySelector('[data-testid="google-sign-in"]')!.textContent).toBe(i18n.t('folk.google.connect.another'))
   })
+
+  it('asks what becomes of the books read along before disconnecting, and says it to the server', async () => {
+    wer.role = 'member'
+    const login = { id: 4, email: 'sam@example.com', connected_at: '2026-11-27T09:00:00Z', read_along: [{ id: 'b9', name: 'Firma' }] }
+    serve((_url, method) => (method === 'DELETE' ? new Response(null, { status: 204 }) : json({ ready: true, logins: [login] })))
+    render()
+    await settle()
+    const disconnect = [...box.querySelectorAll('button')].find((b) => b.textContent === i18n.t('folk.google.connect.disconnect'))!
+    await act(async () => disconnect.click())
+    expect(box.textContent).toContain(i18n.t('folk.google.disconnectBooks.quoted', { name: 'Firma' }))
+    expect(box.querySelector('[data-testid="google-disconnect"]')).toBeNull()
+    await act(async () => box.querySelector<HTMLButtonElement>('[data-testid="google-disconnect-keep"]')!.click())
+    await settle()
+    const gone = asked.find((a) => a.method === 'DELETE')!
+    expect(gone.url).toBe('/api/google/logins/4?books=keep')
+  })
 })

@@ -28,7 +28,7 @@
     "open": "Show address books",
     "disconnect": "Disconnect",
     "disconnectTitle": "Disconnect {{email}}?",
-    "disconnectText": "nexfolk forgets the sign-in, at Google too. Moved address books stay; “Fetch new ones” and “Back” then ask for a new sign-in. Address books read along stop until you connect the same Google account again.",
+    "disconnectText": "nexfolk forgets the sign-in, at Google too. Moved address books stay; “Fetch new ones” and “Back” then ask for a new sign-in.",
     "disconnected": "Disconnected.",
     "notReadyOperator": "“From Google” needs a project of this server in the Google Cloud. You enter it under Settings › Server › Set up Google.",
     "notReadyMember": "Google is not set up on this server yet. Ask the operator to set it up.",
@@ -43,5 +43,13 @@
     "denied": "Google did not allow access to the contacts. Nothing was connected.",
     "expired": "The sign-in at Google took too long. Try again.",
     "failed": "The sign-in at Google did not work. Try again."
+  },
+  "disconnectBooks": {
+    "ask_one": "You read one address book along through this Google account: {{names}}. What should become of it?",
+    "ask_other": "You read {{count}} address books along through this Google account: {{names}}. What should become of them?",
+    "keep": "Keep as own address books",
+    "remove": "Remove from nexfolk",
+    "hint": "Keep: the contacts stay in nexfolk, belong to nexfolk now and reach your devices like any other address book; nothing goes to Google any more. Remove: they leave nexfolk. Either way everything at Google stays as it is.",
+    "quoted": "“{{name}}”"
   }
 }

@@ -331,7 +331,49 @@ def _remember(login_id: int, token: str, grant: dict[str, Any]) -> None:
 
 def logins(db: Session, account: Account) -> list[dict[str, Any]]:
     rows = db.scalars(select(GoogleLogin).where(GoogleLogin.account_id == account.id).order_by(GoogleLogin.email))
-    return [{"id": row.id, "email": row.email, "connected_at": row.connected_at.isoformat()} for row in rows]
+    return [
+        {
+            "id": row.id,
+            "email": row.email,
+            "connected_at": row.connected_at.isoformat(),
+            # What "Trennen" asks about: the books read along through this Google account.
+            "read_along": [{"id": book.id, "name": book.name} for book in _books_read_along(db, account, row.email)],
+        }
+        for row in rows
+    ]
+
+
+def _books_read_along(db: Session, account: Account, email: str) -> list[AddressBook]:
+    from ..models_folk import SourceLink
+
+    return list(
+        db.scalars(
+            select(AddressBook)
+            .join(SourceLink, SourceLink.book_id == AddressBook.id)
+            .where(
+                AddressBook.owner_id == account.id,
+                SourceLink.kind == "google",
+                SourceLink.user == email,
+            )
+            .order_by(AddressBook.name)
+        )
+    )
+
+
+def _keep_as_own(db: Session, book: AddressBook) -> None:
+    """A book read along becomes nexfolk's own: its contacts stay as they are, nothing goes back to Google any more,
+    and from now on it reaches phones like any other book."""
+    from ..models_folk import Contact, RemoteDelete, SourceLink
+
+    for link in db.scalars(select(SourceLink).where(SourceLink.book_id == book.id)):
+        db.delete(link)
+    for gone in db.scalars(select(RemoteDelete).where(RemoteDelete.book_id == book.id)):
+        db.delete(gone)
+    for contact in db.scalars(select(Contact).where(Contact.book_id == book.id)):
+        contact.remote_href, contact.remote_etag, contact.remote_dirty = "", "", False
+    book.source_kind = ""
+    book.source_write = True
+    book.origin = sources.stamp("Aus Google mitgelesen, eigenes Adressbuch seit")
 
 
 def login_of(db: Session, account: Account, login_id: int) -> GoogleLogin:
@@ -341,10 +383,17 @@ def login_of(db: Session, account: Account, login_id: int) -> GoogleLogin:
     return login
 
 
-def disconnect(db: Session, account: Account, login_id: int) -> None:
-    """"Trennen": the token goes, here and at Google. Books moved from it stay; books read along stand still until the
-    same Google account is connected again."""
+def disconnect(db: Session, account: Account, login_id: int, books: str = "pause") -> None:
+    """"Trennen": the token goes, here and at Google. Books moved from it stay. Books read along through it, by
+    ``books``: ``keep`` makes them nexfolk's own, ``remove`` deletes them from nexfolk (at Google they stay), ``pause``
+    lets them stand still until the same Google account is connected again (what an older page asked for)."""
     login = login_of(db, account, login_id)
+    for book in _books_read_along(db, account, login.email):
+        if books == "keep":
+            _keep_as_own(db, book)
+        elif books == "remove":
+            folk.delete_book(db, account, book.id)
+    db.commit()
     refresh = decrypt_secret(login.token_enc, _place(login))
     with _lock:
         _tokens.pop(login.id, None)
@@ -356,7 +405,7 @@ def disconnect(db: Session, account: Account, login_id: int) -> None:
                 client.post(REVOKE_URL, data={"token": refresh})
         except httpx.HTTPError:
             pass  # Taken back here is what counts; Google forgets an unused token by itself.
-    logger.info("Google disconnected login=%s", login_id)
+    logger.info("Google disconnected login=%s books=%s", login_id, books)
 
 
 # ---- CardDAV with the token ------------------------------------------------------------------------------------------

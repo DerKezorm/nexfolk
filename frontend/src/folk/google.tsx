@@ -16,7 +16,7 @@ import { Button, Buttons, Card, Collapsible, CopyRow, Field, formatDay, Notice, 
 import { Fehler, Leise } from './fenster'
 import { notiz } from './host'
 
-export type GoogleKonto = { id: number; email: string; connected_at: string }
+export type GoogleKonto = { id: number; email: string; connected_at: string; read_along?: { id: string; name: string }[] }
 export type GoogleStand = { ready: boolean; logins: GoogleKonto[] }
 type Projekt = { client_id: string; secret_set: boolean; redirect_uri: string; ready: boolean; members: number; redirect_changed: boolean }
 type Fernbuch = { url: string; name: string }
@@ -25,7 +25,7 @@ type Ergebnis = { book: string; name: string; created: number; updated: number; 
 export const googleApi = {
   stand: () => api<GoogleStand>('/api/google'),
   start: (back: string) => api<{ url: string }>('/api/google/start', { method: 'POST', body: { back } }),
-  trennen: (id: number) => api<void>(`/api/google/logins/${id}`, { method: 'DELETE' }),
+  trennen: (id: number, books: 'keep' | 'remove' | 'pause' = 'pause') => api<void>(`/api/google/logins/${id}`, { method: 'DELETE', query: { books } }),
   buecher: (id: number) => api<{ books: Fernbuch[] }>(`/api/google/logins/${id}/books`, { method: 'POST' }),
   umziehen: (id: number, books: string[]) => api<{ books: Ergebnis[] }>(`/api/google/logins/${id}/move`, { method: 'POST', body: { books } }),
   mitlesen: (id: number, books: string[], write: boolean) =>
@@ -103,10 +103,10 @@ export function GoogleAnmelden({ waehlen, laeuft, vcard }: { waehlen: (konto: Go
         </Buttons>
       </>
     )
-  const trennenJa = async (konto: GoogleKonto) => {
+  const trennenJa = async (konto: GoogleKonto, buecher: 'keep' | 'remove' | 'pause' = 'pause') => {
     setFehler('')
     try {
-      await googleApi.trennen(konto.id)
+      await googleApi.trennen(konto.id, buecher)
       setTrennen(null)
       notiz(t('folk.google.connect.disconnected'))
       await laden()
@@ -138,12 +138,26 @@ export function GoogleAnmelden({ waehlen, laeuft, vcard }: { waehlen: (konto: Go
       {trennen && (
         <Notice tone="warn" title={t('folk.google.connect.disconnectTitle', { email: trennen.email })}>
           <p className="m-0">{t('folk.google.connect.disconnectText')}</p>
-          <div className="mt-2">
-            <Buttons>
-              <Button kind="secondary" icon="X" size="sm" onClick={() => setTrennen(null)}>{t('common.cancel')}</Button>
-              <Button kind="danger" icon="Unplug" size="sm" onClick={() => void trennenJa(trennen)} testId="google-disconnect">{t('folk.google.connect.disconnect')}</Button>
-            </Buttons>
-          </div>
+          {trennen.read_along?.length ? (
+            <>
+              <p className="m-0 mt-2">{t('folk.google.disconnectBooks.ask', { count: trennen.read_along.length, names: trennen.read_along.map((b) => t('folk.google.disconnectBooks.quoted', { name: b.name })).join(', ') })}</p>
+              <div className="mt-2">
+                <Buttons>
+                  <Button kind="secondary" icon="X" size="sm" onClick={() => setTrennen(null)}>{t('common.cancel')}</Button>
+                  <Button kind="danger" icon="Trash2" size="sm" onClick={() => void trennenJa(trennen, 'remove')} testId="google-disconnect-remove">{t('folk.google.disconnectBooks.remove')}</Button>
+                  <Button kind="primary" icon="Check" size="sm" onClick={() => void trennenJa(trennen, 'keep')} testId="google-disconnect-keep">{t('folk.google.disconnectBooks.keep')}</Button>
+                </Buttons>
+              </div>
+              <p className="m-0 mt-2 text-xs">{t('folk.google.disconnectBooks.hint')}</p>
+            </>
+          ) : (
+            <div className="mt-2">
+              <Buttons>
+                <Button kind="secondary" icon="X" size="sm" onClick={() => setTrennen(null)}>{t('common.cancel')}</Button>
+                <Button kind="danger" icon="Unplug" size="sm" onClick={() => void trennenJa(trennen)} testId="google-disconnect">{t('folk.google.connect.disconnect')}</Button>
+              </Buttons>
+            </div>
+          )}
         </Notice>
       )}
       <div>

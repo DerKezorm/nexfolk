@@ -28,7 +28,7 @@
     "open": "Adressbücher ansehen",
     "disconnect": "Trennen",
     "disconnectTitle": "{{email}} trennen?",
-    "disconnectText": "nexfolk vergisst die Anmeldung, auch bei Google. Umgezogene Adressbücher bleiben; „Neue holen“ und „Zurück“ bitten dann um eine neue Anmeldung. Mitgelesene Adressbücher halten an, bis du dasselbe Google-Konto wieder verbindest.",
+    "disconnectText": "nexfolk vergisst die Anmeldung, auch bei Google. Umgezogene Adressbücher bleiben; „Neue holen“ und „Zurück“ bitten dann um eine neue Anmeldung.",
     "disconnected": "Getrennt.",
     "notReadyOperator": "Für „Aus Google“ braucht der Server ein eigenes Projekt in der Google Cloud. Du trägst es unter Einstellungen › Server › Google einrichten ein.",
     "notReadyMember": "Google ist auf diesem Server noch nicht eingerichtet. Frag den Betreiber, ob er es einrichtet.",
@@ -43,5 +43,13 @@
     "denied": "Google hat den Zugriff auf die Kontakte nicht erlaubt. Verbunden wurde nichts.",
     "expired": "Die Anmeldung bei Google hat zu lange gedauert. Versuch es noch einmal.",
     "failed": "Die Anmeldung bei Google hat nicht geklappt. Versuch es noch einmal."
+  },
+  "disconnectBooks": {
+    "ask_one": "Ein Adressbuch liest du über dieses Google-Konto mit: {{names}}. Was soll damit werden?",
+    "ask_other": "{{count}} Adressbücher liest du über dieses Google-Konto mit: {{names}}. Was soll damit werden?",
+    "keep": "Als eigene Adressbücher behalten",
+    "remove": "Aus nexfolk entfernen",
+    "hint": "Behalten: Die Kontakte bleiben in nexfolk, gehören jetzt nexfolk und kommen auf deine Geräte wie jedes andere Adressbuch; zu Google geht nichts mehr. Entfernen: Sie verschwinden aus nexfolk. In Google bleibt beides Mal alles, wie es ist.",
+    "quoted": "„{{name}}“"
   }
 }

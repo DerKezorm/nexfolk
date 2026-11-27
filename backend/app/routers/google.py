@@ -20,7 +20,7 @@ the Google account instead and otherwise do the same. No answer carries a token 
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import RedirectResponse
@@ -111,8 +111,15 @@ def callback(
 
 
 @router.delete("/api/google/logins/{login_id}", status_code=204, summary="Disconnect a Google account")
-def disconnect(login_id: int, account: Account, db: DbSession) -> None:
-    google.disconnect(db, account, login_id)
+def disconnect(
+    login_id: int,
+    account: Account,
+    db: DbSession,
+    books: Literal["pause", "keep", "remove"] = "pause",
+) -> None:
+    """``books``: what becomes of the books read along through it: keep them as nexfolk's own, remove them from
+    nexfolk, or let them stand still until it is connected again."""
+    google.disconnect(db, account, login_id, books)
 
 
 @router.post("/api/google/logins/{login_id}/books", summary="The address books of a connected Google account")
