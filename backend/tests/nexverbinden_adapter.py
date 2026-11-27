@@ -141,6 +141,27 @@ class Adapter(StandardAdapter):
 
             sign_in(self._clients[role], self._accounts[role])
 
+    def lock(self, role: str, locked: bool = True) -> None:
+        """verbinden 0.2.1 (E41): the account locked after failed sign-ins, as ``KontenStore.note_failure`` leaves it."""
+        from datetime import timedelta
+
+        from app.db import SessionLocal
+        from app.models import Account, utcnow
+
+        with SessionLocal() as db:
+            row = db.get(Account, self._accounts[role].id)
+            assert row is not None
+            row.locked_until = utcnow() + timedelta(minutes=15) if locked else None
+            db.commit()
+
+    def require_second_factor(self, role: str, required: bool = True) -> None:
+        """verbinden 0.2.1 (E41): the operator requires a second factor, which the password account has not set up."""
+        from app.db import SessionLocal
+        from app.services import settings_service
+
+        with SessionLocal() as db:
+            settings_service.save(db, {"two_factor_required": bool(required)})
+
     def probe(self, purpose: str) -> str | None:
         return {
             "contacts.read": "/api/v1/contacts",

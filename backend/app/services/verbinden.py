@@ -1,4 +1,4 @@
-"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.2.0).
+"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.2.1).
 
 nexfolk grants ``birthdays.read``, ``people.read``, ``contacts.read`` and ``contacts.write`` (catalog V2/V5) and,
 since verbinden 0.1.13 (V49 to V53), uses one narrow purpose about a person at nextime, nextasks, nexmail and nexpaper
@@ -208,9 +208,18 @@ class VerbindenStore:
             return None
 
     def account_may(self, account_id: Any) -> bool:
-        """False while the account is blocked or deleted: its connections rest (E41)."""
+        """False while the account is blocked or deleted, and (verbinden 0.2.1, E41 as it stands now), as for nexfolk's
+        API and MCP keys (``schluessel_store.keys_wait``), while it is locked after failed sign-ins or still owes the
+        second factor the operator requires: its connections rest until then, none ends."""
         row = self._account(account_id)
-        return row is not None and row.blocked_at is None and row.deleted_at is None
+        if row is None or row.blocked_at is not None or row.deleted_at is not None:
+            return False
+        from .konten_store import KontenStore
+        from .schluessel_store import SchluesselStore
+
+        if KontenStore(self.db).is_locked(row.id):
+            return False
+        return not SchluesselStore(self.db).keys_wait(row.id)
 
     def account_name(self, account_id: Any) -> str:
         row = self._account(account_id)
