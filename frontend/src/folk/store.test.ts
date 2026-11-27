@@ -3,8 +3,8 @@
  * server says about the books (it stayed empty while the list was the mock-up's). Its lines speak the page's language.
  */
 import i18n from '../i18n'
-import { buchVon, type ApiBook } from './api'
-import { abstand, datumText, grundText, quellenVon, wochentag } from './store'
+import { buchVon, felderVon, type ApiBook } from './api'
+import { abstand, beimVergessen, datumText, grundText, leererKontakt, quellenVon, S, vergessen, wochentag } from './store'
 
 const book = (more: Partial<ApiBook>): ApiBook => ({
   id: 'b1', name: 'iCloud', color: '#4a6491', owner: 1, right: 'own', origin: '', count: 2, shares: [], source: null, moved: null, ...more,
@@ -65,5 +65,29 @@ describe('days and reasons in the page language', () => {
     expect(grundText({ reason: 'Gleicher Name', kind: 'name' })).toBe('Same name')
     // A server of before names no kind: its sentence stays as it came.
     expect(grundText({ reason: 'Gleicher Name' })).toBe('Gleicher Name')
+  })
+})
+
+describe('signing out', () => {
+  it('leaves nothing of the account in memory: devices, sources and look-alikes go too', () => {
+    const geraeteWeg = vi.fn()
+    beimVergessen(geraeteWeg)
+    S.ich = 7
+    S.geraete = [{ id: '1', name: 'iPhone von Ruth', art: 'iphone', buecher: [], zuletzt: 'heute', besitzer: 7 }]
+    S.quellen = quellenVon([buchVon(along, 7)])
+    S.doppelte = [{ a: 'c1', b: 'c2', grund: 'Gleicher Name' }]
+    vergessen()
+    expect([S.geraete, S.quellen, S.doppelte]).toEqual([[], [], []])
+    expect(geraeteWeg).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the fields of a card', () => {
+  it('keep an address with any part filled, as the server does', () => {
+    const k = { ...leererKontakt('b1'), adr: [
+      { art: 'privat' as const, str: '', plz: '', ort: '', region: 'Bayern', land: '' },
+      { art: 'privat' as const, str: ' ', plz: '', ort: '', region: '', land: '' },
+    ] }
+    expect(felderVon(k).addresses.map((a) => a.region)).toEqual(['Bayern'])
   })
 })

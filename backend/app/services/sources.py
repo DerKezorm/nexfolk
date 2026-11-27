@@ -8,6 +8,12 @@ What nexmail learnt with CardDAV servers is kept here: Basic or Digest (some ser
 ``/.well-known/carddav`` both tried, the principal and the home asked in one request (Google answers only the second),
 addresses resolved against the one they came from, only collections that are address books. Google asks with a token
 instead of name and password (``Authorization: Bearer``, ``services/google``), renewed once when Google answers 401.
+
+Every request to a source goes through ``_Guarded``, as the requests to a partner app and to a push service do
+(``vendor/nexverbinden/outbound``): the name resolved once and the connection made to exactly the address checked,
+never a link-local address or a cloud machine's metadata service, never the server itself, the own network only when
+the operator allows it (the same switch as for the other nex apps, ``connections_local_network``), each redirect and
+each address an answer names (``href``) checked anew, and an answer read only up to ``MAX_ANSWER_BYTES``.
 """
 
 from __future__ import annotations
@@ -15,6 +21,7 @@ from __future__ import annotations
 import html
 import logging
 import re
+import time
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
@@ -28,7 +35,8 @@ from sqlalchemy.orm import Session
 from ..errors import error
 from ..models import Account, utcnow
 from ..models_folk import AddressBook, Contact, ContactPersonal, Label
-from . import folk, vcard
+from ..vendor.nexverbinden import outbound, reach
+from . import folk, settings_service, vcard
 
 logger = logging.getLogger("nexfolk.sources")
 
@@ -36,6 +44,10 @@ D, CARD, CS = "DAV:", "urn:ietf:params:xml:ns:carddav", "http://calendarserver.o
 ICLOUD = "https://contacts.icloud.com/"
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 MAX_IMPORT_BYTES = 50 * 1024 * 1024
+#: The most one answer of a source may bring (a batch of cards with their photos); more is refused, never read.
+MAX_ANSWER_BYTES = 50 * 1024 * 1024
+#: The time one request to a source has, the answer read included.
+REQUEST_SECONDS = 120.0
 BATCH = 100
 
 _PRINCIPAL = (
@@ -219,6 +231,105 @@ class _Bearer(httpx.Auth):
             yield request
 
 
+class AddressRefused(httpx.TransportError):
+    """A source at an address that is never reached from here (``reason`` "refused"), or in the own network while the
+    operator does not allow it ("local")."""
+
+    def __init__(self, reason: str, request: httpx.Request) -> None:
+        super().__init__(reason, request=request)
+        self.reason = reason
+
+
+class AnswerTooLarge(httpx.TransportError):
+    """A source answered more than ``MAX_ANSWER_BYTES``."""
+
+
+#: How a source's name is looked up, and the transport behind the check; the tests put a fixed address and
+#: ``httpx.MockTransport`` in their place (nothing goes into the network).
+RESOLVE: Callable[[str, int], list[str]] = outbound.resolve
+TRANSPORT: httpx.BaseTransport | None = None
+
+
+def local_allowed() -> bool:
+    """Whether the operator allows addresses in the own network (the switch of the card "Andere nex-Apps")."""
+    from ..db import SessionLocal
+
+    with SessionLocal() as db:
+        return bool(settings_service.get(db, "connections_local_network"))
+
+
+class _Guarded(httpx.BaseTransport):
+    """Every request to a source, a redirect and an address from an answer included: resolved once and checked
+    (``outbound.pin`` with the rule of the module ``verbinden``), sent to exactly the addresses checked, no redirect
+    followed by itself (the client follows, and each target comes here again), the answer read up to a size and a
+    deadline."""
+
+    def __init__(self) -> None:
+        self._session: httpx.Client | None = None
+        #: The operator's switch, read at the first request of this connection (one move or one sync).
+        self._local: bool | None = None
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        if request.url.scheme not in ("http", "https") or not request.url.host:
+            raise AddressRefused("refused", request)
+        try:
+            if self._local is None:
+                self._local = local_allowed()
+            place = outbound.pin(str(request.url), RESOLVE, reach.address_rule(self._local))
+        except outbound.Refused as exc:
+            raise AddressRefused("local" if exc.reason == "local" else "refused", request) from exc
+        except outbound.Unreachable as exc:
+            raise httpx.ConnectError("The server could not be reached.", request=request) from exc
+        except ValueError as exc:  # a port that is no number
+            raise AddressRefused("refused", request) from exc
+        headers = {
+            name: value
+            for name, value in request.headers.items()
+            if name.lower() not in ("host", "content-length", "transfer-encoding", "accept-encoding", "connection")
+        }
+        if self._session is None:
+            self._session = outbound.client(TRANSPORT)
+        try:
+            answer = outbound.send(
+                self._session,
+                request.method,
+                place,
+                headers,
+                deadline=time.monotonic() + REQUEST_SECONDS,
+                ticks=time.monotonic,
+                limit=MAX_ANSWER_BYTES,
+                connect_seconds=10.0,
+                content=request.read(),
+            )
+        except outbound.TooLarge as exc:
+            raise AnswerTooLarge("The answer was too large.", request=request) from exc
+        except outbound.Late as exc:
+            raise httpx.ReadTimeout("The server took too long.", request=request) from exc
+        except outbound.Refused as exc:  # a packing of the answer that is not read
+            raise httpx.DecodingError("The answer could not be read.", request=request) from exc
+        return httpx.Response(answer.status_code, headers=answer.headers, content=answer.content)
+
+    def close(self) -> None:
+        if self._session is not None:
+            self._session.close()
+            self._session = None
+
+
+def failed(exc: httpx.HTTPError) -> SourceError:
+    """Why a request to a source failed, as the interface says it."""
+    if isinstance(exc, AddressRefused):
+        if exc.reason == "local":
+            return SourceError(
+                "source_local_network",
+                "Addresses in the own network are only reached when the operator allows it.",
+                422,
+            )
+        return SourceError("source_address_refused", "This address is not reached from here.", 422)
+    if isinstance(exc, AnswerTooLarge):
+        return SourceError("source_too_large", "The server answered more than nexfolk takes in one go.")
+    return SourceError("source_unreachable", "The server could not be reached.")
+
+
 def _client(
     user: str,
     password: str,
@@ -226,14 +337,16 @@ def _client(
     transport: httpx.BaseTransport | None = None,
 ) -> httpx.Client:
     """A connection to a CardDAV server: Basic (or Digest, see ``_request``) with name and password, or with
-    ``bearer`` a token instead (Google). ``transport`` is the tests' fake server."""
+    ``bearer`` a token instead (Google). Without ``transport`` (the tests' fake server) every request is checked
+    (``_Guarded``)."""
     auth: httpx.Auth = _Bearer(bearer) if bearer is not None else httpx.BasicAuth(user, password)
     client = httpx.Client(
         auth=auth,
         timeout=TIMEOUT,
         follow_redirects=True,
         headers={"User-Agent": "nexfolk"},
-        transport=transport,
+        transport=transport if transport is not None else _Guarded(),
+        trust_env=False,
     )
     client.nexfolk_login = (user, password)  # type: ignore[attr-defined]
     client.nexfolk_google = bearer is not None  # type: ignore[attr-defined]
@@ -259,7 +372,7 @@ def _request(client: httpx.Client, method: str, url: str, body: str, depth: str)
             client.auth = httpx.DigestAuth(*client.nexfolk_login)  # type: ignore[attr-defined]
             answer = client.request(method, url, content=body.encode("utf-8"), headers=headers)
     except httpx.HTTPError as exc:
-        raise SourceError("source_unreachable", "The server could not be reached.") from exc
+        raise failed(exc) from exc
     if answer.status_code == 401:
         raise SourceError("source_refused", "The server refused the name or the password.", 422)
     if answer.status_code == 403 and getattr(client, "nexfolk_google", False) and _api_off(answer.text):

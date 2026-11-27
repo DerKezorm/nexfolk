@@ -193,3 +193,28 @@ def test_a_book_read_along_never_goes_to_phones(client: TestClient, operator: Ac
         link = db.query(SourceLink).one()
         assert link.password_enc and "p" != link.password_enc
         assert readalong.sync(db, link)["pulled"] == 0
+
+
+def test_a_book_read_along_handed_on_becomes_the_heirs_own(client: TestClient, operator: Account, monkeypatch) -> None:
+    """The owner of a book read along and shared for changing goes for good: the heir gets the book as nexfolk's own,
+    on the phones too, and nothing of the old owner's login stays."""
+    from sqlalchemy import select
+
+    from app.models_folk import AddressBook, Contact, SourceLink
+    from app.services import content, folk
+
+    from .conftest import make_account
+
+    _, book = _connect(client, monkeypatch)
+    nora = make_account("nora")
+    assert client.put(f"/api/books/{book}/shares/{nora.id}", json={"right": "write"}).status_code in (200, 204)
+    with SessionLocal() as db:
+        content.account_purged(db, operator.id)
+    with SessionLocal() as db:
+        row = db.get(AddressBook, book)
+        assert row.owner_id == nora.id
+        assert (row.source_kind, row.source_write) == ("", True)
+        assert db.scalar(select(SourceLink).where(SourceLink.book_id == book)) is None
+        assert all(c.remote_href == "" for c in db.scalars(select(Contact).where(Contact.book_id == book)))
+        heir = db.get(Account, nora.id)
+        assert book in [b.id for b, _ in folk.books_for_device(db, heir, None)]

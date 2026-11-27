@@ -16,7 +16,7 @@ import { useTitle } from '../lib/title'
 import { Button, Buttons, Card, CheckboxRow, CopyRow, Dialog as KitDialog, Field, Notice, Row, Rows, SelectField, formatMoment, useNexuiTexts } from '../vendor/nexui'
 import type { Geraet } from './data'
 import { notiz, oeffnen } from './host'
-import { buch, changed, meineBuecher, quellName, S, useFolk, vorname } from './store'
+import { beimVergessen, buch, changed, meineBuecher, quellName, S, useFolk, vorname } from './store'
 
 type ApiDevice = { id: number; name: string; client: string; books: string[] | null; created_at: string; last_used_at: string | null }
 type Overview = { devices: ApiDevice[]; https: boolean; address: string; user: string; minutes: number }
@@ -41,6 +41,7 @@ const artVon = (client: string): Geraet['art'] =>
   (({ iPhone: 'iphone', iPad: 'ipad', Mac: 'mac', DAVx5: 'android', Thunderbird: 'thunderbird', Outlook: 'outlook' }) as Record<string, Geraet['art']>)[client] ?? 'andere'
 
 let ueberblick: Overview | null = null
+beimVergessen(() => (ueberblick = null))
 
 // The one form of a moment (ui 1.1.2, E65), in the language set now.
 function wann(iso: string | null): string {
@@ -98,7 +99,7 @@ export function DevicesArea() {
     void geraeteLaden()
   }, [])
   const bz = meineBuecher()
-  const gs = S.geraete
+  const gs = S.geraete.filter((g) => g.besitzer === S.ich)
   return (
     <>
       <Card id="carddav-devices" icon="Smartphone" title={t('folk.devices.title')} subtitle={t('folk.devices.subtitle')}>

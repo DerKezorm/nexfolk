@@ -65,13 +65,16 @@ export function kontaktVon(c: ApiContact, ich: number): Kontakt {
   }
 }
 
+/** Whether an address says anything: the server's rule (`_clean_fields`), any of its parts filled. */
+export const adrGefuellt = (a: Adr) => [a.str, a.plz, a.ort, a.region, a.land].some((x) => x.trim())
+
 export function felderVon(k: Kontakt): ApiFields {
   return {
     prefix: k.titel, given: k.vor, middle: k.zweit, family: k.nach, suffix: k.zusatz, nickname: k.spitz,
     org: k.firma, department: k.abteilung, title: k.position,
     phones: k.tel.filter((t) => t.nr.trim()).map((t) => ({ kind: TEL_OUT[t.art], value: t.nr.trim() })),
     emails: k.mail.filter((m) => m.adr.trim()).map((m) => ({ kind: PA_OUT(m.art), value: m.adr.trim() })),
-    addresses: k.adr.filter((a) => a.str.trim() || a.ort.trim() || a.plz.trim()).map((a) => ({ kind: PA_OUT(a.art), street: a.str, postcode: a.plz, city: a.ort, region: a.region, country: a.land })),
+    addresses: k.adr.filter(adrGefuellt).map((a) => ({ kind: PA_OUT(a.art), street: a.str, postcode: a.plz, city: a.ort, region: a.region, country: a.land })),
     urls: k.web.filter((w) => w.url.trim()).map((w) => ({ kind: PA_OUT(w.art), value: w.url.trim() })),
     birthday: k.geb, note: k.notiz,
   }

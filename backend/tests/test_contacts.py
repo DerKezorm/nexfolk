@@ -328,3 +328,16 @@ def test_a_photo_is_refused_where_it_does_not_belong(client: TestClient, operato
     with new_client(make_account("otto")) as stranger:
         assert stranger.put(f"/api/contacts/{contact['id']}/photo", content=_picture()).status_code == 404
     assert client.get("/api/folk").json()["contacts"][0]["has_photo"] is False
+
+
+def test_a_note_with_a_carriage_return_keeps_the_contact_one_card(client: TestClient, operator: Account) -> None:
+    """A program that writes ``\\r`` into a note adds no property and no second card: the contact stays changeable."""
+    book = _book(client)
+    made = _contact(client, book, {**RUTH, "note": "x\rEND:VCARD\rBEGIN:VCARD\rTEL;TYPE=CELL:666"})
+    assert [p["value"] for p in made["fields"]["phones"]] == ["0151 2345 6789"]
+    assert made["fields"]["note"] == "x\nEND:VCARD\nBEGIN:VCARD\nTEL;TYPE=CELL:666"
+    changed = client.patch(
+        f"/api/contacts/{made['id']}", json={"fields": {**RUTH, "note": "Windows\r\nZeilen"}}, headers={"If-Match": made["etag"]}
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["fields"]["note"] == "Windows\nZeilen"

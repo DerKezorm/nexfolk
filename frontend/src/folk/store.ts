@@ -254,10 +254,15 @@ i18n.on('languageChanged', () => {
   if (papierkorbGeladen) void papierkorbLaden()
 })
 
+/** What other parts of the page keep of the account (the devices' overview), dropped on signing out. */
+const beimAbmelden: (() => void)[] = []
+export const beimVergessen = (weg: () => void) => void beimAbmelden.push(weg)
+
 /** Signed out: nothing of the account stays in memory for the next one. */
 export function vergessen() {
   papierkorbGeladen = false
-  Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {} })
+  Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {}, geraete: [], quellen: [], doppelte: [] })
+  for (const weg of beimAbmelden) weg()
   for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
   changed()
 }

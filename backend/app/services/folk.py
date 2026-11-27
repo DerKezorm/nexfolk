@@ -20,7 +20,18 @@ from sqlalchemy.orm import Session
 from ..db import sort_key
 from ..errors import error
 from ..models import Account, utcnow
-from ..models_folk import RIGHT_WRITE, RIGHTS, AddressBook, BookShare, CardChange, Contact, ContactPersonal, Label
+from ..models_folk import (
+    RIGHT_WRITE,
+    RIGHTS,
+    AddressBook,
+    BookShare,
+    CardChange,
+    Contact,
+    ContactPersonal,
+    Label,
+    RemoteDelete,
+    SourceLink,
+)
 from . import vcard
 
 logger = logging.getLogger("nexfolk.contacts")
@@ -282,6 +293,8 @@ def _clean_fields(data: dict[str, Any]) -> vcard.Fields:
     out = vcard.Fields()
     for key in ("prefix", "given", "middle", "family", "suffix", "nickname", "org", "department", "title", "note"):
         setattr(out, key, str(data.get(key) or "").strip() if key != "note" else str(data.get(key) or "").rstrip())
+    # One kind of line break, as the card keeps it (``vcard.escape``): "a\r\nb" from a program is "a\nb" in nexfolk too.
+    out.note = out.note.replace("\r\n", "\n").replace("\r", "\n")
     out.phones = [
         {"kind": p["kind"], "value": p["value"].strip()} for p in data.get("phones") or [] if p["value"].strip()
     ]
@@ -749,7 +762,9 @@ def count_owned(db: Session, account_id: int) -> tuple[int, int, int, int]:
 
 def hand_on(db: Session, account_id: int) -> None:
     """An account goes for good: a book it shared for changing goes to the first who may change it, instead of
-    disappearing; every other book of it goes with it."""
+    disappearing; every other book of it goes with it. A book it read along from iCloud, Google or a CardDAV server
+    becomes nexfolk's own on the way (``_keep_as_own``): the login there was the old owner's and goes with the
+    account."""
     for book in db.scalars(select(AddressBook).where(AddressBook.owner_id == account_id)).all():
         heir = db.scalar(
             select(BookShare)
@@ -762,8 +777,26 @@ def hand_on(db: Session, account_id: int) -> None:
             continue
         book.owner_id = heir.account_id
         db.delete(heir)
+        if book.source_kind:
+            _keep_as_own(db, book)
         logger.info("Address book handed on to account id=%s", heir.account_id)
     db.commit()
+
+
+def _keep_as_own(db: Session, book: AddressBook) -> None:
+    """A book read along becomes nexfolk's own: its contacts stay as they are, nothing goes to the source any more,
+    and from now on it reaches phones like any other book (as ``google._keep_as_own`` does on "Trennen")."""
+    from . import sources
+
+    for link in db.scalars(select(SourceLink).where(SourceLink.book_id == book.id)):
+        db.delete(link)
+    for gone in db.scalars(select(RemoteDelete).where(RemoteDelete.book_id == book.id)):
+        db.delete(gone)
+    for contact in db.scalars(select(Contact).where(Contact.book_id == book.id)):
+        contact.remote_href, contact.remote_etag, contact.remote_dirty = "", "", False
+    book.source_kind = ""
+    book.source_write = True
+    book.origin = sources.stamp("Mitgelesen, eigenes Adressbuch seit")
 
 
 def install() -> None:

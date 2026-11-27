@@ -113,3 +113,21 @@ def test_folded_and_quoted_printable_lines() -> None:
     folded = vcard.fold(long)
     assert all(len(part.encode()) <= 75 for part in folded.split("\r\n"))
     assert vcard.unfold(folded)[0] == long
+
+
+def test_a_lone_carriage_return_adds_no_line_to_the_card() -> None:
+    """``\\r`` ends a line for every reader of a card: a value with one stays one value, never a property or a card of
+    its own."""
+    for note in ("line1\rTEL;TYPE=CELL:666", "x\rEND:VCARD\rBEGIN:VCARD\rUID:fremd", "Zeile1\r\nZeile2"):
+        fields = vcard.Fields(given="Ruth", note=note)
+        fields.emails = [{"kind": "home", "value": "ruth@example.org\rTEL:667"}]
+        fields.urls = [{"kind": "home", "value": "https://example.org/\r\nTEL:668"}]
+        card = vcard.write(None, None, fields, "ruth-1")
+        assert len(vcard.cards(card)) == 1
+        lines, back = vcard.parse(card)
+        assert back.phones == []
+        assert [line.value for line in lines if line.name == "UID"] == ["ruth-1"]
+        assert back.note == note.replace("\r\n", "\n").replace("\r", "\n")
+        # The mail address keeps its text, only without the line break.
+        assert len(back.emails) == 1 and back.emails[0]["value"] == fields.emails[0]["value"].replace(chr(13), "")
+        assert back.urls[0]["value"] == "https://example.org/TEL:668"

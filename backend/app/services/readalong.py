@@ -130,7 +130,7 @@ def _write(client: httpx.Client, method: str, url: str, text: str | None, header
             headers={**headers, **({"Content-Type": "text/vcard; charset=utf-8"} if text is not None else {})},
         )
     except httpx.HTTPError as exc:
-        raise sources.SourceError("source_unreachable", "The server could not be reached.") from exc
+        raise sources.failed(exc) from exc
 
 
 # ---- One sync ----

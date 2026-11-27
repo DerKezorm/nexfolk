@@ -252,3 +252,35 @@ def test_the_profile_is_signed_with_the_operators_certificate(
     monkeypatch.setattr(get_settings(), "profile_key_file", str(tmp_path / "missing.pem"))
     plain = client.get(f"/api/device-setup/{_device(client)['code']}/profile").content
     assert plain.startswith(b"<?xml")
+
+
+def test_a_restored_backup_refuses_every_sync_token_of_before(tmp_path, client: TestClient, operator: Account) -> None:
+    """The revisions start again from the backup's: a phone's token of before must not count, or it would miss
+    whatever came after the restore up to its number."""
+    import sqlite3
+    from contextlib import closing
+
+    from app.config import get_settings
+    from app.models_folk import AddressBook
+    from app.routers import dav
+    from app.services import backup_hooks
+
+    book = client.post("/api/books", json={"name": "Familie", "color": "#8a4f7d"}).json()["id"]
+    with SessionLocal() as db:
+        row = db.get(AddressBook, book)
+        before = dav.sync_token(db, row)
+        assert dav.read_token(db, row, before) == 0
+
+    copy = tmp_path / "restored.db"
+    with closing(sqlite3.connect(get_settings().database_path)) as source, closing(sqlite3.connect(copy)) as target:
+        source.backup(target)
+    backup_hooks._end_restored_sessions(copy)
+    with closing(sqlite3.connect(copy)) as restored:
+        assert restored.execute("SELECT value FROM settings WHERE key = 'sync_epoch'").fetchone() is None
+    with closing(sqlite3.connect(get_settings().database_path)) as live:  # the restored database is the live one now
+        live.execute("DELETE FROM settings WHERE key = 'sync_epoch'")
+        live.commit()
+    with SessionLocal() as db:
+        row = db.get(AddressBook, book)
+        assert dav.read_token(db, row, before) is None
+        assert dav.sync_token(db, row) != before

@@ -209,12 +209,18 @@ def _archived_contacts(scratch: Path) -> dict[str, _ContactRow]:
 
 
 def _end_restored_sessions(database: Path) -> None:
-    """Sign-ins stored in the backup would come back to life, even ones ended since: everybody signs in anew. A search
-    index the check let pass although damaged (``SEARCH_INDEX_PROBLEM``) is built anew from the texts."""
+    """Sign-ins stored in the backup would come back to life, even ones ended since: everybody signs in anew. The
+    mark of the sync tokens (``routers/dav.epoch``) goes too: the revisions start again from the backup's, and a phone
+    with a token of the newer ones would be told only about what comes after its number; with a new mark every phone
+    syncs everything anew. A search index the check let pass although damaged (``SEARCH_INDEX_PROBLEM``) is built
+    anew from the texts."""
     connection = sqlite3.connect(database)
     try:
         if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='auth_sessions'").fetchone():
             connection.execute("DELETE FROM auth_sessions")
+            connection.commit()
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'").fetchone():
+            connection.execute("DELETE FROM settings WHERE key = 'sync_epoch'")
             connection.commit()
         for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
             if not re.fullmatch(r"search_index_v\d+", name):

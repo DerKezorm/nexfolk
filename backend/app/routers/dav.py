@@ -221,7 +221,8 @@ def card_path(user: str, book: AddressBook, resource: str) -> str:
 
 
 def epoch(db: Session) -> str:
-    """This database's mark, part of every sync token: another database (a restored backup) has another one."""
+    """This database's mark, part of every sync token: another database has another one, and a restored backup gets a
+    new one (``backup_hooks._end_restored_sessions``), so that every token of before is refused."""
     row = db.get(Setting, SYNC_EPOCH)
     if row is None or not row.value:
         row = Setting(key=SYNC_EPOCH, value=secrets.token_hex(4))

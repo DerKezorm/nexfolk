@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import json
 import logging
+import re
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -141,11 +142,13 @@ def renew_feed(db: Session, account: Account) -> dict[str, Any]:
 
 
 def account_of_feed(db: Session, token: str) -> Account | None:
-    if not token or len(token) < 20:
+    # Only what ``secrets.token_urlsafe`` makes: anything else (a character beyond ASCII, which ``compare_digest``
+    # refuses for strings) is no feed of anybody's.
+    if not token or len(token) < 20 or not re.fullmatch(r"[A-Za-z0-9_-]+", token):
         return None
     for account in reached(db):
         feed = feed_of(account)
-        if feed.get("token") and secrets.compare_digest(str(feed["token"]), token):
+        if feed.get("token") and secrets.compare_digest(str(feed["token"]).encode(), token.encode()):
             return account
     return None
 

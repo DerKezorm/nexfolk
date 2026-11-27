@@ -189,7 +189,15 @@ def split_structured(value: str) -> list[str]:
 
 
 def escape(value: str) -> str:
+    """A value for a line of the card. Every line break, ``\\r`` alone included, becomes ``\\n``: a raw one would end
+    the line, and what follows would be a property of its own (or a second card)."""
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
     return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def _one_line(value: str) -> str:
+    """A value written as it is (a mail address, a web address): no control character, so no line break either."""
+    return "".join(char for char in value if char >= " " and char != "\x7f")
 
 
 def fold(line: str) -> str:
@@ -397,7 +405,7 @@ def _lines_for(group: str, fields: Fields) -> list[str]:
         ]
     if group == "emails":
         return [
-            f"EMAIL;TYPE=INTERNET,{'WORK' if e['kind'] == 'work' else 'HOME'}:{e['value']}"
+            f"EMAIL;TYPE=INTERNET,{'WORK' if e['kind'] == 'work' else 'HOME'}:{_one_line(e['value'])}"
             for e in fields.emails
             if e["value"]
         ]
@@ -408,10 +416,14 @@ def _lines_for(group: str, fields: Fields) -> list[str]:
             for a in fields.addresses
         ]
     if group == "urls":
-        return [f"URL;TYPE={'WORK' if u['kind'] == 'work' else 'HOME'}:{u['value']}" for u in fields.urls if u["value"]]
+        return [
+            f"URL;TYPE={'WORK' if u['kind'] == 'work' else 'HOME'}:{_one_line(u['value'])}"
+            for u in fields.urls
+            if u["value"]
+        ]
     if group == "birthday":
         # A birthday without its year stays in nexfolk: phones write it each their own way.
-        return ["BDAY:" + fields.birthday] if re.match(r"^\d{4}-\d{2}-\d{2}$", fields.birthday) else []
+        return ["BDAY:" + fields.birthday] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", fields.birthday) else []
     if group == "note":
         return ["NOTE:" + escape(fields.note)] if fields.note else []
     if group == "photo":

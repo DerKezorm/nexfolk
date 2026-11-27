@@ -151,3 +151,12 @@ def test_a_mail_the_outbox_of_before_holds_goes_out(smtp: type[FakeSmtp]) -> Non
     assert post_store.run_due() == 1
     (message,) = smtp.sent
     assert message["To"] == "kim@example.com" and message["Subject"] == "Birthdays: Ruth"
+
+
+def test_a_feed_address_beyond_ascii_is_not_found(client: TestClient, operator: Account) -> None:
+    """Without signing in, an address with characters beyond ASCII is one more address that is no feed: 404, no
+    error of the server."""
+    assert client.put("/api/folk/feed", json={"on": True, "age": True}).status_code == 200
+    anonymous = TestClient(client.app, raise_server_exceptions=False)
+    assert anonymous.get("/api/birthdays/" + "ä" * 24 + ".ics").status_code == 404
+    assert anonymous.get("/api/birthdays/" + "a" * 23 + "ä.ics").status_code == 404

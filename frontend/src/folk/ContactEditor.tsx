@@ -13,6 +13,7 @@ import { Dialog } from '../components/Dialog'
 import { Logo } from '../components/Logo'
 import { KONTEN, type Adr, type Kontakt, type KontoId, type Mail, type PaArt, type Persoenlich, type Tel, type TelArt, type Web } from './data'
 import { notiz, oeffnen } from './host'
+import { adrGefuellt } from './api'
 import { anzeigeName, buch, datumLesen, hatPerson, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
 import { KontaktBild } from './ui'
 
@@ -68,6 +69,10 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   const { t, i18n } = useTranslation()
   const name = (k: Kontakt, voll = false) => (hatPerson(k) || k.firma ? anzeigeName(k, voll) : t('folk.editor.noName'))
   const orig = id ? kontakt(id) : undefined
+  // The version the form was filled from: its etag goes along when saving, so that a change somebody made since
+  // (loaded in the meantime, every 30 seconds and on focus) is a conflict, not silently written over. Rights and the
+  // personal part follow the version loaded last.
+  const [geoeffnet] = useState(() => orig?.etag)
   const [e, setE] = useState<Kontakt>(() => {
     if (orig) return copy(orig)
     const neu = leererKontakt(vorgabeBuch ?? '')
@@ -116,7 +121,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       ...e,
       tel: e.tel.filter((x) => x.nr.trim()),
       mail: e.mail.filter((m) => m.adr.trim()),
-      adr: e.adr.filter((a) => a.str.trim() || a.ort.trim()),
+      adr: e.adr.filter(adrGefuellt),
       web: e.web.filter((w) => w.url.trim()),
       bez: e.bez.filter((x) => x.kontakt),
       tage: e.tage.filter((x) => x.datum),
@@ -124,7 +129,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
     }
     setLaeuft(true)
     // Only the photo changed: the card's fields stay as they are (no new version for every phone).
-    const gesichert = orig && !dirty && foto !== undefined ? orig : await kontaktSichern(fertig, orig, trotz)
+    const gesichert = orig && !dirty && foto !== undefined ? orig : await kontaktSichern(fertig, orig && { ...orig, etag: geoeffnet }, trotz)
     if (gesichert === 'konflikt') {
       setLaeuft(false)
       return konflikt()
