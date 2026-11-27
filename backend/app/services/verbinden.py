@@ -1,4 +1,4 @@
-"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.1.15).
+"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.1.16).
 
 nexfolk grants ``birthdays.read``, ``people.read``, ``contacts.read`` and ``contacts.write`` (catalog V2/V5) and,
 since verbinden 0.1.13 (V49 to V53), uses one narrow purpose about a person at nextime, nextasks, nexmail and nexpaper
