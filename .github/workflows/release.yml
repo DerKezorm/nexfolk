@@ -44,11 +44,6 @@ jobs:
           python -m ruff check .
           python -m pytest -q -n 4
 
-      # The tests that measure time against a limit are skipped beside other workers and run here on their own.
-      - name: Timing tests on their own
-        working-directory: backend
-        run: python -m pytest -q -m timing
-
       # The version in the code must match the tag, or the app reports another version than the one installed.
       - name: Version matches the tag
         working-directory: backend

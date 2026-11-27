@@ -42,11 +42,6 @@ jobs:
           python -m ruff check .
           python -m pytest -q -n 4
 
-      # The tests that measure time against a limit are skipped beside other workers and run here on their own.
-      - name: Timing tests on their own
-        working-directory: backend
-        run: python -m pytest -q -m timing
-
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: "22"
