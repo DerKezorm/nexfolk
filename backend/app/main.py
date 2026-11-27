@@ -294,7 +294,9 @@ def _mount_frontend(target: FastAPI, dist: Path) -> None:
         if path and candidate.is_file() and root in candidate.parents and candidate != start_page:
             if path in _ALWAYS_ASKED:
                 return FileResponse(candidate, media_type=_ALWAYS_ASKED[path], headers={"Cache-Control": "no-cache"})
-            return FileResponse(candidate)
+            # Everything else outside assets/ (mark, symbols, theme.js) has no hash in its name: the browser asks again
+            # before it uses it, so a new mark reaches an installed app too.
+            return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
         return FileResponse(index, headers={"Cache-Control": "no-cache", SHELL_HEADER: "1"})
 
 

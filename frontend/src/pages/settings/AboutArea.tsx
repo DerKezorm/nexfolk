@@ -54,7 +54,7 @@ export function AboutArea() {
   return (
     <AboutPage
       app="nexfolk"
-      logo="/logo.svg"
+      logo="/logo.svg?v=2"
       tagline={t('about.subtitle')}
       version={state.about.version}
       licence={{ name: state.about.license, href: 'https://www.gnu.org/licenses/agpl-3.0.html' }}
