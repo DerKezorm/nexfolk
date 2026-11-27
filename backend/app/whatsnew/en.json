@@ -1,0 +1,62 @@
+{
+  "0.1.0": {
+    "lead": "Welcome to nexfolk, the address book for your family and small groups. Your contacts live on your own server, reach every phone through CardDAV and can be shared with others.",
+    "sections": [
+      {
+        "title": "Several address books, shared",
+        "where": "Sidebar › Address books and Settings › My account › Sharing",
+        "body": "Create as many address books as you need, such as Private, Family or Emergency. Share each one with other accounts, to read or to change. New contacts go into your default address book. Favourites, labels and gift ideas are yours alone, also in shared address books."
+      },
+      {
+        "title": "On iPhone, Android and more",
+        "where": "Settings › My account › On iPhone and more",
+        "body": "A QR code sets up the phone. Your address books show up in the Contacts app on iPhone and iPad, on Android with DAVx5, in Thunderbird and in Outlook. For each device you choose which address books it gets. Changes go both ways, also after a while without a network. What you create on the phone appears in nexfolk under “New from a phone”."
+      },
+      {
+        "title": "Move from iCloud or Google, or read along",
+        "where": "Settings › My account › Take along and move",
+        "body": "Bring your contacts over from iCloud, Google or another CardDAV server once; from then on nexfolk is the source. “Fetch new ones” brings contacts added there later, “Back to …” writes missing ones back there. Or just read along: the contacts stay where they are, nexfolk shows them and, if you like, writes changes back. Your phone keeps getting address books read along straight from there. You can load and save vCard files at any time."
+      },
+      {
+        "title": "Birthdays and anniversaries",
+        "where": "Sidebar › Birthdays and Settings › My account › Notifications",
+        "body": "Every birthday from the address books you see on one page, with the age, and anniversaries if you like. Get reminded by mail or as a notification in your browser, on the day itself or a week before, time for a present. As a calendar subscription the birthdays also show in nextime or any other calendar app."
+      },
+      {
+        "title": "Address labels as PDF",
+        "where": "Menu of an address book › Print address labels",
+        "body": "For Christmas cards and invitations: pick an address book, a label or single contacts, and nexfolk sets the addresses on common label sheets. People who live together get one label. If a sheet is already started, tell nexfolk which label is the first free one."
+      },
+      {
+        "title": "In the other apps",
+        "where": "Open a contact › In the other apps",
+        "body": "Once nexfolk is connected with your other nex apps, a contact shows at a glance what they hold about this person: the next events in nextime, open tasks in nextasks, how many mails in nexmail and when the last one came, documents in nexpaper. One click opens the app. What a mail says, nexfolk never learns."
+      },
+      {
+        "title": "Connected with your nex apps",
+        "where": "Settings › My account › Connections",
+        "body": "Connect nextime, nexmail, nexdiary, nextasks and nexpaper with one click and one consent, without typing keys. nextime may then read your birthdays and the people for events, nexmail may read and change your contacts, nexdiary may read the people for your entries. You choose which address books an app sees when you connect, and “Disconnect” works for both sides."
+      },
+      {
+        "title": "Settings as in every nex app",
+        "where": "Settings",
+        "body": "Profile with picture, password, second factor and passkeys, light or dark, German or English: nexfolk looks and works like your other nex apps. Through API keys and AI tools (MCP) other programs can work with your contacts too, but only if you allow it."
+      },
+      {
+        "title": "For running the server",
+        "where": "Settings › Server",
+        "body": "Accounts and invitations, sign-in through providers such as authentik or Pocket ID, the mail server, backups and the log are under Server. For contacts from Google, set Google up once under Server › Set up Google; the page walks you through the steps in the Google Cloud Console. For iPhone and other devices to get their address books, nexfolk needs an address with HTTPS.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "A photo on a contact reaches the phone too.",
+      "Relationships, anniversaries and a birthday without a year stay in nexfolk.",
+      "“Duplicates” finds contacts that are there twice and merges them.",
+      "Search finds names, numbers even without spaces, email addresses, places and labels (Ctrl K).",
+      "Deleted contacts stay in the trash for 30 days.",
+      "nexfolk can go on the home screen as a web app."
+    ]
+  }
+}

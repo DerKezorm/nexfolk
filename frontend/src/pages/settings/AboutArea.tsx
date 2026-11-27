@@ -7,14 +7,16 @@
  * Only an operator sees the card "Aktualisierungen" with the state, the switch and "Jetzt nachsehen" (U2, U15); a
  * member sees the own version and nothing of the check. nexfolk has no bell (U19): the question goes out only when an
  * operator opens this page (once a day at most) or asks now. The sentence on what goes out names GitHub's address and
- * nexfolk's other calls by itself (the sources of address books read along, U11).
+ * nexfolk's other calls by itself (the sources of address books read along, U11). The row "Neu in nexfolk …" opens
+ * the newest "What's new", with "Frühere Versionen" beside it (vendor/nexwasneu, W18).
  */
 import { useTranslation } from 'react-i18next'
 
-import { tabId } from '../../api/client'
+import { clientFetch, tabId } from '../../api/client'
 import { useAuth } from '../../state/auth'
 import { AboutPage, Notice, formatMoment, type BuiltWith } from '../../vendor/nexui'
 import { useUpdates, useUpdatesTexts, whatGoesOut, type Fetcher } from '../../vendor/nexupdates/updates'
+import { useAboutWhatsNew } from '../../vendor/nexwasneu'
 
 const PARTS: BuiltWith[] = [
   { name: 'FastAPI', url: 'https://fastapi.tiangolo.com', licence: 'MIT' },
@@ -49,27 +51,33 @@ export function AboutArea() {
   const operator = me?.role === 'operator'
   const state = useUpdates({ fetcher: aboutFetch, operator, when: (iso) => formatMoment(iso, i18n.language), language: i18n.language })
   const words = useUpdatesTexts(i18n.language)
+  // "Neu in nexfolk …" and "Frühere Versionen" (the shared module wasneu); reading here puts nothing away.
+  const news = useAboutWhatsNew({ app: 'nexfolk', logo: '/logo.svg?v=2', fetcher: clientFetch, language: i18n.language })
 
   if (!state.about) return state.problem ? <Notice tone="danger">{state.problem}</Notice> : null
   return (
-    <AboutPage
-      app="nexfolk"
-      logo="/logo.svg?v=2"
-      tagline={t('about.subtitle')}
-      version={state.about.version}
-      licence={{ name: state.about.license, href: 'https://www.gnu.org/licenses/agpl-3.0.html' }}
-      source={state.about.repo_url}
-      releases={state.about.releases_url}
-      project={state.about.project_url || null}
-      updates={state.updates}
-      showUpdates={state.showUpdates}
-      operator={operator}
-      onDaily={state.onDaily}
-      onCheck={state.onCheck}
-      checking={state.checking}
-      builtWith={PARTS}
-      problem={state.problem}
-      texts={{ updatesWhatGoesOut: whatGoesOut(words, 'nexfolk', undefined, [t('about.updates.otherCalls')]) }}
-    />
+    <>
+      <AboutPage
+        app="nexfolk"
+        logo="/logo.svg?v=2"
+        tagline={t('about.subtitle')}
+        version={state.about.version}
+        licence={{ name: state.about.license, href: 'https://www.gnu.org/licenses/agpl-3.0.html' }}
+        source={state.about.repo_url}
+        releases={state.about.releases_url}
+        project={state.about.project_url || null}
+        updates={state.updates}
+        showUpdates={state.showUpdates}
+        operator={operator}
+        onDaily={state.onDaily}
+        onCheck={state.onCheck}
+        checking={state.checking}
+        builtWith={PARTS}
+        problem={state.problem}
+        texts={{ updatesWhatGoesOut: whatGoesOut(words, 'nexfolk', undefined, [t('about.updates.otherCalls')]) }}
+        {...news.about}
+      />
+      {news.window}
+    </>
   )
 }

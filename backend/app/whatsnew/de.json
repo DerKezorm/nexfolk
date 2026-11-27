@@ -1,0 +1,62 @@
+{
+  "0.1.0": {
+    "lead": "Willkommen bei nexfolk, dem Adressbuch für deine Familie und kleine Gruppen. Deine Kontakte liegen auf deinem eigenen Server, kommen per CardDAV auf jedes Handy und lassen sich mit anderen teilen.",
+    "sections": [
+      {
+        "title": "Mehrere Adressbücher, gemeinsam genutzt",
+        "where": "Seitenleiste › Adressbücher und Einstellungen › Mein Konto › Freigaben",
+        "body": "Leg so viele Adressbücher an, wie du brauchst, etwa Privat, Familie oder Notfall. Jedes teilst du mit anderen Konten, zum Lesen oder zum Ändern. Neue Kontakte landen in deinem Standard-Adressbuch. Favoriten, Etiketten und Geschenkideen gehören nur dir, auch in geteilten Adressbüchern."
+      },
+      {
+        "title": "Auf iPhone, Android und Co",
+        "where": "Einstellungen › Mein Konto › Auf iPhone und Co",
+        "body": "Ein QR-Code richtet das Handy ein. Deine Adressbücher erscheinen in der Kontakte-App von iPhone und iPad, auf Android mit DAVx5, in Thunderbird und in Outlook. Je Gerät wählst du, welche Adressbücher es bekommt. Änderungen gehen in beide Richtungen, auch nach einer Weile ohne Netz. Was du auf dem Handy neu anlegst, steht in nexfolk unter „Neu vom Handy“."
+      },
+      {
+        "title": "Aus iCloud oder Google umziehen oder mitlesen",
+        "where": "Einstellungen › Mein Konto › Mitnehmen und umziehen",
+        "body": "Hol deine Kontakte einmal aus iCloud, Google oder einem anderen CardDAV-Server herüber, danach ist nexfolk die Quelle. „Neue holen“ bringt später dazugekommene Kontakte nach, „Zurück nach …“ schreibt fehlende wieder dorthin. Oder du liest nur mit: Die Kontakte bleiben, wo sie sind, nexfolk zeigt sie und schreibt Änderungen auf Wunsch zurück. Dein Handy holt mitgelesene Adressbücher weiter direkt von dort. vCard-Dateien kannst du jederzeit laden und sichern."
+      },
+      {
+        "title": "Geburtstage und Jahrestage",
+        "where": "Seitenleiste › Geburtstage und Einstellungen › Mein Konto › Benachrichtigungen",
+        "body": "Alle Geburtstage aus den Adressbüchern, die du siehst, auf einer Seite, mit Alter, auf Wunsch mit Jahrestagen. Erinnern lässt du dich per Mail oder als Mitteilung im Browser, am Tag selbst oder eine Woche vorher, Zeit für ein Geschenk. Als Kalender-Abo stehen die Geburtstage auch in nextime oder jeder anderen Kalender-App."
+      },
+      {
+        "title": "Adressetiketten als PDF",
+        "where": "Menü eines Adressbuchs › Adressetiketten drucken",
+        "body": "Für Weihnachtskarten und Einladungen: Wähle ein Adressbuch, ein Etikett oder einzelne Kontakte, und nexfolk setzt die Anschriften auf gängige Etikettenbögen. Wer zusammen wohnt, bekommt ein gemeinsames Etikett. Ist ein Bogen schon angebrochen, sagst du, welches Etikett das erste freie ist."
+      },
+      {
+        "title": "In den anderen Apps",
+        "where": "Kontakt öffnen › In den anderen Apps",
+        "body": "Ist nexfolk mit deinen anderen nex-Apps verbunden, zeigt ein Kontakt auf einen Blick, was es dort zu dieser Person gibt: die nächsten Termine in nextime, offene Aufgaben in nextasks, wie viele Mails in nexmail und wann die letzte kam, Dokumente in nexpaper. Ein Klick öffnet die App. Was in einer Mail steht, erfährt nexfolk nicht."
+      },
+      {
+        "title": "Mit deinen nex-Apps verbunden",
+        "where": "Einstellungen › Mein Konto › Verbindungen",
+        "body": "nextime, nexmail, nexdiary, nextasks und nexpaper verbindest du mit einem Klick und einer Zustimmung, ohne Schlüssel abzutippen. nextime darf dann deine Geburtstage und die Personen für Termine lesen, nexmail deine Kontakte lesen und ändern, nexdiary die Personen für deine Einträge lesen. Welche Adressbücher eine App sieht, wählst du beim Verbinden, und „Trennen“ gilt für beide Seiten."
+      },
+      {
+        "title": "Einstellungen wie in allen nex-Apps",
+        "where": "Einstellungen",
+        "body": "Profil mit Bild, Passwort, zweiter Faktor und Passkeys, hell oder dunkel, Deutsch oder Englisch: nexfolk sieht aus und funktioniert wie deine anderen nex-Apps. Über API-Schlüssel und KI-Werkzeuge (MCP) arbeiten auch andere Programme mit deinen Kontakten, aber nur, wenn du es erlaubst."
+      },
+      {
+        "title": "Für den Betrieb",
+        "where": "Einstellungen › Server",
+        "body": "Konten und Einladungen, Anmeldung über Anbieter wie authentik oder Pocket ID, Mailserver, Sicherungen und Log findest du unter Server. Für Kontakte aus Google richtest du Google einmal unter Server › Google einrichten ein; die Seite führt durch die Schritte in der Google Cloud Console. Damit iPhone und Co ihre Adressbücher bekommen, braucht nexfolk eine Adresse mit HTTPS.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Ein Foto am Kontakt kommt auch aufs Handy.",
+      "Beziehungen, Jahrestage und ein Geburtstag ohne Jahr bleiben in nexfolk.",
+      "„Doppelte“ findet Kontakte, die zweimal da sind, und führt sie zusammen.",
+      "Die Suche findet Namen, Nummern auch ohne Leerzeichen, Mailadressen, Orte und Etiketten (Strg K).",
+      "Gelöschte Kontakte bleiben 30 Tage im Papierkorb.",
+      "nexfolk lässt sich als Web-App auf den Home-Bildschirm legen."
+    ]
+  }
+}

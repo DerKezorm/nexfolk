@@ -46,6 +46,7 @@ from .routers import (
     sources,
     v1,
     verbinden,
+    whats_new,
 )
 from .routers import accounts as accounts_router
 from .routers import address_labels as address_labels_router
@@ -63,16 +64,21 @@ from .services import birthdays as birthdays_service
 from .services import folk as folk_service
 from .services import readalong as readalong_service
 from .services.konten_store import KontenStore
-from .vendor import nexoidc
+from .vendor import nexoidc, nexwasneu
 from .vendor.nexkonten import factor as konten_factor
 from .vendor.nexkonten import setup as konten_setup
 
 logger = logging.getLogger("nexfolk")
 
+# "What's new" (the shared module ``vendor/nexwasneu``): the texts in ``app/whatsnew/``, before the first account is
+# made (a new account starts on the running version) and before the first request.
+nexwasneu.configure(nexwasneu.AppConfig(app_name="nexfolk", version=lambda: __version__,
+                                        folder=Path(__file__).parent / "whatsnew", languages=("de", "en")))
+
 #: The frame's routers. The note features add theirs here (``FEATURE_ROUTERS``), each a module with ``router``.
 ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, passkeys_router, oidc, accounts_router, invites,
-    settings_router, server_signin, server_mail, connections, mcp, v1, verbinden,
+    settings_router, server_signin, server_mail, connections, mcp, v1, verbinden, whats_new,
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.

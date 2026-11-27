@@ -32,7 +32,6 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import __version__
 from ..config import get_settings
 from ..models import (
     MEMBER,
@@ -62,7 +61,7 @@ from ..security import (
     server_key,
     verify_password,
 )
-from ..vendor import nexkonten
+from ..vendor import nexkonten, nexwasneu
 from ..vendor.nexkonten import (
     Access,
     AccountId,
@@ -287,7 +286,7 @@ class KontenStore:
             password_hash=hash_password(new.password) if new.password else "",
             password_changed_at=utcnow() if new.password else None,
             language=new.language or "",
-            whats_new_seen=__version__,
+            whats_new_seen=nexwasneu.seen_for_new_account(),
             # E45: a new account starts with "system"; only accounts of before take the browser's kept value once.
             theme=new.theme,
         )

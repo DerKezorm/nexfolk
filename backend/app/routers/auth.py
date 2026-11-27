@@ -51,7 +51,7 @@ from ..services import accounts, kontenpost, locales, mailer, mounts, settings_s
 from ..services.accounts import AccountError
 from ..services.konten_store import KontenStore
 from ..services.oidc_store import SqlStore, offered_address
-from ..vendor import nexkonten
+from ..vendor import nexkonten, nexwasneu
 from ..vendor.nexkonten import login as konten_login
 from ..vendor.nexkonten import passkeys as konten_passkeys
 from ..vendor.nexkonten import profiles, resets
@@ -59,6 +59,7 @@ from ..vendor.nexkonten import sessions as konten_sessions
 from ..vendor.nexkonten import setup as konten_setup
 from ..vendor.nexkonten.brake import DOOR_FORGOT, door_key
 from ..vendor.nexoidc import providers
+from .whats_new import viewer as whats_new_viewer
 
 logger = logging.getLogger("nexfolk.auth")
 
@@ -731,10 +732,9 @@ def remaining_access_seen(account: Account, db: DbSession) -> dict[str, Any]:
 
 @router.post("/me/whats-new/seen", summary="What's new of the running version is read or put away")
 def whats_new_seen(account: Account, db: DbSession) -> dict[str, Any]:
+    nexwasneu.mark_seen(whats_new_viewer(account, db))
     row = db.get(AccountRow, account.id)
     assert row is not None
-    row.whats_new_seen = __version__
-    db.commit()
     return account_view(row)
 
 
