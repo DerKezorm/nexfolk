@@ -7,7 +7,8 @@ database is the one of the test session (``tests/conftest.py`` empties it before
 when a test asks for a client, so the setup still finds an empty installation.
 
 nexfolk has no bell (U19, ``has_bell = False``): nothing looks in the background and no operator is told; the
-contract checks that, and that the first visit of an operator on "Über nexfolk" asks once.
+contract checks that, and that the first visit of an operator on "Über nexfolk" asks once. Nor does it pair devices
+(``has_devices = False``, updates 0.1.3, U24: no module geraete yet).
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ class Adapter(StandardAdapter):
     prefix = "/api/about"
     also: tuple[str, ...] = ()
     has_bell = False
+    has_devices = False
 
     def start(self) -> None:
         from fastapi.testclient import TestClient

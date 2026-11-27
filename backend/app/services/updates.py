@@ -4,10 +4,11 @@ The module asks the public GitHub API for the newest release, at most once a day
 (``update_check``; nothing stored: on, decision U9). Nothing goes out but the question itself: no names, no contacts,
 no settings, not even the server's version. Off means "not by itself": the operator's button still asks.
 
-nexfolk has no bell (U19): there is no one to tell in the background, so nothing looks by itself; the question goes
-out only when an operator opens "Über nexfolk" (once a day at most) or presses "Jetzt nachsehen". A member sees only
-the own version (U2, U15). While the repository is not public, GitHub answers "not found" and the card says "Noch keine
-Veröffentlichung gefunden." (U20).
+nexfolk has no bell (U19) and pairs no devices (no module geraete yet, so no device of an operator can want new
+versions, U24 since updates 0.1.3): there is no one to tell in the background, so nothing looks by itself; the
+question goes out only when an operator opens "Über nexfolk" (once a day at most) or presses "Jetzt nachsehen". A
+member sees only the own version (U2, U15). While the repository is not public, GitHub answers "not found" and the
+card says "Noch keine Veröffentlichung gefunden." (U20).
 """
 
 from __future__ import annotations
@@ -67,6 +68,9 @@ def configure() -> nexupdates.AppConfig:
         read_switch=read_switch,
         write_switch=write_switch,
         on_newer=None,
+        # No paired devices (no module geraete yet): no device ever wants new versions (U24), U19 stays as it is.
+        devices_want=None,
+        on_devices=None,
     ))
 
 

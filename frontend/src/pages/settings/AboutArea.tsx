@@ -7,7 +7,8 @@
  * Only an operator sees the card "Aktualisierungen" with the state, the switch and "Jetzt nachsehen" (U2, U15); a
  * member sees the own version and nothing of the check. nexfolk has no bell (U19): the question goes out only when an
  * operator opens this page (once a day at most) or asks now. The sentence on what goes out names GitHub's address and
- * nexfolk's other calls by itself (the sources of address books read along, U11). The row "Neu in nexfolk …" opens
+ * nexfolk's other calls by itself (the sources of address books read along, U11); the hint under the daily switch says
+ * when it asks (no bell, no paired devices: only on an operator's visit, updates 0.1.3). The row "Neu in nexfolk …" opens
  * the newest "What's new", with "Frühere Versionen" beside it (vendor/nexwasneu, W18).
  */
 import { useTranslation } from 'react-i18next'
@@ -15,7 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { clientFetch, tabId } from '../../api/client'
 import { useAuth } from '../../state/auth'
 import { AboutPage, Notice, formatMoment, type BuiltWith } from '../../vendor/nexui'
-import { useUpdates, useUpdatesTexts, whatGoesOut, type Fetcher } from '../../vendor/nexupdates/updates'
+import { dailyHint, useUpdates, useUpdatesTexts, whatGoesOut, type Fetcher } from '../../vendor/nexupdates/updates'
 import { useAboutWhatsNew } from '../../vendor/nexwasneu'
 
 const PARTS: BuiltWith[] = [
@@ -74,7 +75,10 @@ export function AboutArea() {
         checking={state.checking}
         builtWith={PARTS}
         problem={state.problem}
-        texts={{ updatesWhatGoesOut: whatGoesOut(words, 'nexfolk', undefined, [t('about.updates.otherCalls')]) }}
+        texts={{
+          updatesWhatGoesOut: whatGoesOut(words, 'nexfolk', undefined, [t('about.updates.otherCalls')]),
+          updatesDailyHint: dailyHint(words, { bell: false, devices: false }),
+        }}
         {...news.about}
       />
       {news.window}
