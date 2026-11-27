@@ -1,5 +1,5 @@
 """API keys (schluessel 1.0.0, plan "Einstellungen" E27): the routes of the shared key module for the cards
-"API-Schlüssel" (Mein Konto › Verbindungen), "Schnittstellen" (Server › Allgemein) and "API-Schlüssel aller Konten"
+"API-Schlüssel" (Mein Konto › Verbindungen), "Schnittstellen" (Server › Verbindungen) and "API-Schlüssel aller Konten"
 (Server › Konten) under ``/api/connections``, browser sessions only; and the first route a key reaches,
 ``GET /api/v1/me``.
 

@@ -98,7 +98,7 @@ async function settle(): Promise<void> {
 
 function Where() {
   const location = useLocation()
-  return <output data-testid="where">{location.pathname + location.search}</output>
+  return <output data-testid="where">{location.pathname + location.search + location.hash}</output>
 }
 
 async function open(at: string): Promise<void> {
@@ -127,7 +127,7 @@ const heading = () => box.querySelector('h1')!.textContent
 const links = () => [...box.querySelectorAll<HTMLAnchorElement>('[data-testid="settings-nav"] a[data-testid^="settings-nav-"]')].map((link) => link.getAttribute('href'))
 
 const ACCOUNT = ['profile', 'security', 'appearance', 'books', 'shares', 'devices', 'move', 'notifications', 'connections']
-const SERVER = ['general', 'sign-in', 'mail', 'storage', 'google', 'accounts', 'log']
+const SERVER = ['general', 'server-connections', 'sign-in', 'mail', 'storage', 'google', 'accounts', 'log']
 
 describe('the addresses of the settings', () => {
   it('the addresses of before lead to their area, "reminders" to Notifications, an unknown one to the start', () => {
@@ -193,7 +193,8 @@ describe('every card in its area', () => {
     ['move', ['save-vcard', 'load-vcard', 'move-sources']],
     ['notifications', ['notify-ways', 'birthdays']],
     ['connections', ['nextime', 'nexmail', 'nexdiary', 'nex-apps-later', 'api-keys', 'ai-tools']],
-    ['general', ['interfaces', 'nex-apps', 'languages']],
+    ['general', ['languages']],
+    ['server-connections', ['nex-apps', 'interfaces']],
     ['security', ['security']],
     ['sign-in', ['sign-in-ready', 'sign-in', 'sign-in-providers', 'sign-in-authentik']],
     ['accounts', ['accounts', 'accounts-what-you-see', 'all-api-keys']],
@@ -231,8 +232,8 @@ describe('every card in its area', () => {
     expect(card.textContent).not.toContain('only call')
   })
 
-  it('Server › Allgemein › Schnittstellen has the switch MCP-Zugang and the operator\'s settings of the AI tools below it', async () => {
-    await open('/settings/general')
+  it('Server › Verbindungen › Schnittstellen has the switch MCP-Zugang and the operator\'s settings of the AI tools below it', async () => {
+    await open('/settings/server-connections')
     const card = box.querySelector('[data-card="interfaces"]')!
     expect(card.querySelector('[data-testid="mcp-operator"]')).not.toBeNull()
     expect(card.textContent).toContain('MCP')
@@ -247,8 +248,29 @@ describe('every card in its area', () => {
   it('the line of Server › Allgemein names only nexfolk\'s cards there, in their order (ui 1.1.3, U-3)', async () => {
     await open('/settings/general')
     const line = $('settings-area-general')!.querySelector('h1 + p')!.textContent
-    expect(line).toBe('Interfaces, other nex apps and added languages.')
-    expect(cards()).toEqual(['interfaces', 'nex-apps', 'languages'])
+    expect(line).toBe('Added languages.')
+    expect(cards()).toEqual(['languages'])
+  })
+
+  it('E67: "Other nex apps" and "Interfaces" stand under Server › Connections, and the addresses of before lead there', async () => {
+    expect(resolveArea('general', 'operator', '', '#nex-apps')).toEqual({ redirect: '/settings/server-connections#nex-apps' })
+    expect(resolveArea('general', 'operator', '', '#interfaces')).toEqual({ redirect: '/settings/server-connections#interfaces' })
+    expect(resolveArea('general', 'member', '', '#nex-apps')).toEqual({ redirect: '/settings' })
+    expect(resolveArea('general', 'operator', '', '#languages')).toEqual({ area: 'general' })
+    await open('/settings/general#nex-apps')
+    expect(where()).toBe('/settings/server-connections#nex-apps')
+    expect(heading()).toBe(areaText(KIT, 'server-connections', { app: 'nexfolk' })!.title)
+    expect(heading()).toBe('Connections')
+    expect(current()).toEqual(['settings-nav-server-connections'])
+    expect(cards()).toEqual(['nex-apps', 'interfaces'])
+    expect($('settings-area-server-connections')!.textContent).toContain(areaText(KIT, 'server-connections', { app: 'nexfolk' })!.text)
+    // Every switch of both cards is there: the other nex apps, the local network, the API and MCP.
+    const area = $('settings-area-server-connections')!
+    for (const name of ['Connections with other nex apps', 'Connections into the local network', 'Programming interface (API) for members', 'MCP access']) {
+      expect(area.textContent).toContain(name)
+    }
+    expect(area.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThanOrEqual(4)
+    expect(area.querySelector('[data-testid="mcp-operator"]')).not.toBeNull()
   })
 
   it('an own area keeps nexfolk\'s heading and line', async () => {
@@ -348,7 +370,7 @@ describe('every place in the settings is written as the plan writes it (E46)', (
 describe('"Beschreibung der Schnittstelle" as nexnotes has it (E39)', () => {
   it.each([
     ['connections', 'api-keys'],
-    ['general', 'interfaces'],
+    ['server-connections', 'interfaces'],
   ])('%s: the card %s links the description of the interface, small, secondary, BookOpen', async (slug, card) => {
     await open(`/settings/${slug}`)
     const link = [...box.querySelectorAll<HTMLElement>(`[data-card="${card}"] [data-icon="BookOpen"]`)].find((entry) => entry.textContent?.includes('Beschreibung der Schnittstelle') || entry.textContent?.includes('Interface description') || entry.getAttribute('href') === '/api/v1/docs')

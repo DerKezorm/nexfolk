@@ -1,7 +1,7 @@
 /**
  * The cards of the shared key module (`vendor/nexschluessel`, schluessel 1.1.0) in nexfolk's places (plan
  * "Einstellungen", E27): "API-Schlüssel" and "KI-Werkzeuge (MCP)" under Mein Konto › Verbindungen, "Schnittstellen"
- * under Server › Allgemein, "API-Schlüssel aller Konten" under Server › Konten. nexfolk's API keys read only and reach
+ * under Server › Verbindungen (E67), "API-Schlüssel aller Konten" under Server › Konten. nexfolk's API keys read only and reach
  * every contact the account sees. With the module mcp (1.1.0, MCP plan decision 1) the card "KI-Werkzeuge (MCP)" lists
  * the programs connected by OAuth and the MCP keys made by hand (limited to address books where the account chooses),
  * each with "Rechte je Werkzeug" (`ToolRights`), and the requests waiting for the account's yes (`PendingRequests`);

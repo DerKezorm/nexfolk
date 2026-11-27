@@ -39,11 +39,13 @@ export function AreaContent({ area }: { area: AreaSlug }) {
     case 'connections':
       return <ConnectionsTab />
     case 'general':
+      return <LanguagesCard />
+    case 'server-connections':
+      // E67: the operator's mirror of My account › Connections: the other nex apps, then the interfaces.
       return (
         <>
-          <InterfacesCard />
           <ConnectionsOperatorCard />
-          <LanguagesCard />
+          <InterfacesCard />
         </>
       )
     case 'sign-in':

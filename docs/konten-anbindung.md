@@ -136,6 +136,18 @@ Wege kamen dazu.
   (`3e9fcd1`): die Helfer in den Modulen, Vorlagen neu. Modulfehler 13 damit gelöst; der Test der Zustimmungsseite
   prüft „All address books, including later ones“ jetzt genau.
 
+#### Nachzug E67 (27.11.2026, Server › Verbindungen)
+
+- **ui 1.2.1** (`741e4c7`, mit 1.1.4 und 1.2.0): eigener Bereich Server › Verbindungen (`server-connections`,
+  `/settings/server-connections`, Symbol `Plug`) direkt nach Allgemein, Karten „Andere nex-Apps“ (`nex-apps`), dann
+  „Schnittstellen“ (`interfaces`, samt MCP-Einstellungen). Allgemein hat nur noch „Sprachen“ (`GENERAL_PARTS` =
+  `['languages']`, Untertitel „Eigene Sprachen.“). `/settings/general#nex-apps` und `#interfaces` leiten zum neuen
+  Bereich (`resolveArea` mit Hash). Rahmen in `AppShell.tsx` jetzt `relative` (ui 1.1.4, B7). Test „E67“ in
+  `settingsNav.test.tsx`, rot gegen den Stand davor.
+- **verbinden 0.1.18**, **schluessel 1.1.3**, **mcp 1.1.5** (`5d266fe`): Ortsangaben „Server › Verbindungen › …“,
+  `OPERATOR_PAGE` am neuen Ort, Link in die Partner-App über die alte Adresse; Vorlagen neu. **konten 1.1.4**:
+  Abmelde-Satz ohne Kalender-Programme (1.1.3: Beispieladressen der Tests).
+
 #### Nachzug 84d152a (27.11.2026, letzte Runde vor „fest“)
 
 - **ui 1.1.3** (`93f86f4`): Server › Allgemein gibt `parts` = `GENERAL_PARTS` (`interfaces`, `nexApps`, `languages`,

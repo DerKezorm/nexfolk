@@ -3,7 +3,7 @@
  * nex apps under Mein Konto › Verbindungen (Platz 3, in the catalog's order, with the partners' marks from the module:
  * nextime, nexmail and nexdiary read birthdays and contacts here, nexmail also changes contacts; nexfolk asks nextime,
  * nextasks, nexmail and nexpaper about the contact looked at, "In den anderen Apps"; the operator alone sets a partner
- * up and connects by hand, verbinden 0.1.8), the operator's card "Andere nex-Apps" under Server › Allgemein (switch, own network, addresses), and the pages
+ * up and connects by hand, verbinden 0.1.8), the operator's card "Andere nex-Apps" under Server › Verbindungen (switch, own network, addresses), and the pages
  * `/connect/app` (consent) and `/connect/return`. nexfolk's older ways (the birthday calendar's address for nextime,
  * the device password for nexmail) stand open inside the card of the same partner in every state (V23).
  */

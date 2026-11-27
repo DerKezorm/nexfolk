@@ -1,5 +1,6 @@
 """nexfolk's side of the shared key module ``vendor/nexschluessel`` (schluessel 1.1.0): API keys and MCP keys of an
-account under Mein Konto › Verbindungen, the operator's switches under Server › Allgemein › "Schnittstellen" and the
+account under Mein Konto › Verbindungen, the operator's switches under Server › Verbindungen › "Schnittstellen" and
+the
 list of every key under Server › Konten.
 
 nexfolk's API keys are new with the settings pass (plan "Einstellungen", E27): **read only**, for every contact the

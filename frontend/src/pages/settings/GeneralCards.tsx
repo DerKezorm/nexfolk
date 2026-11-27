@@ -1,6 +1,5 @@
 /**
- * Server › General (plan "Einstellungen", "Allgemein"), the cards nexfolk has, in their order: "Schnittstellen" (the
- * shared key module: the interface for members, `keyCards.tsx`) and "Sprachen" (the shared module sprachen: built in,
+ * Server › General (plan "Einstellungen", "Allgemein"), the card nexfolk has: "Sprachen" (the shared module sprachen: built in,
  * the operator's own as chips, the template, upload by code). nexfolk has no limits and no switches for every account
  * of its own (the frame's attachments, history, trash, link previews and share links do nothing in nexfolk), and no
  * browser notifications: so no "Grenzen", no "Funktionen für alle Konten", no "Web Push". Built only from the ui kit.
