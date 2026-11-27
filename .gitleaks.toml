@@ -22,4 +22,6 @@ paths = [
 regexes = [
   # The reserved documentation domain, recommended by the own scanner's message.
   '''example\.(com|org|net)''',
+  # The made-up password of the moving tests (backend/tests/test_moving.py), checked never to be stored.
+  '''geheim-Passwort-4711''',
 ]
