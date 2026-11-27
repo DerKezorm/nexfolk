@@ -38,6 +38,8 @@ class Adapter(StandardAdapter):
     lock_after: int | None = 10
     #: What nexfolk has (since 0.3.2 the contract passes over the rest instead of skipping it).
     blocking: bool = True
+    #: konten 1.1.5: no paired devices yet (they come with the iPhone app and the module geraete).
+    paired_devices: bool = False
     required_second_factor: bool = False
     reusable_invites: bool = False
 
