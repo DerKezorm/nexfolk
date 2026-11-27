@@ -1,8 +1,10 @@
-"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.1.1).
+"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.1.14).
 
-nexfolk is a host only (catalog V2/V5): it grants ``birthdays.read``, ``contacts.read`` and ``contacts.write`` and uses
-nothing at its partners. Its partners are nextime (birthdays and contacts, "Teilnehmer aus Kontakten"), nexmail
-(contacts, read and change) and nexdiary (contacts, "Personen im Eintrag"). The areas a partner may reach are
+nexfolk grants ``birthdays.read``, ``people.read``, ``contacts.read`` and ``contacts.write`` (catalog V2/V5) and,
+since verbinden 0.1.13 (V49 to V53), uses one narrow purpose about a person at nextime, nextasks, nexmail and nexpaper
+for the card "In den anderen Apps" (``services/elsewhere.py``). Its partners read here: nextime (birthdays and
+contacts, "Teilnehmer aus Kontakten"), nexmail (contacts, read and change) and nexdiary (contacts, "Personen im
+Eintrag"). The areas a partner may reach are
 address books (V16: chosen on the consent page, or in nexfolk's card before the click). What a connection opens are
 nexfolk's routes under ``/api/v1`` (``routers/v1.py``); each asks ``nexverbinden.require`` for its purpose.
 
@@ -17,6 +19,7 @@ from __future__ import annotations
 import hashlib
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import quote
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -43,8 +46,9 @@ CONFIG = nexverbinden.AppConfig(
     refresh_prefix="nfvr_",
     code_prefix="nfvo_",
     # V20: every partner of nexfolk has a use here (CardDAV and contacts for nexmail, the birthday calendar and
-    # participants for nextime, people for nexdiary).
-    in_use=("nextime", "nexmail", "nexdiary"),
+    # participants for nextime, people for nexdiary; since 0.1.13 "In den anderen Apps" asks nextime, nextasks,
+    # nexmail and nexpaper about the contact looked at).
+    in_use=("nextime", "nexmail", "nexdiary", "nextasks", "nexpaper"),
 )
 
 #: The module's settings under nexfolk's names: the switch "Verbindungen mit anderen nex-Apps" (``None``: on, V1 7a)
@@ -210,6 +214,17 @@ class VerbindenStore:
         row = self._account(account_id)
         return row.name if row is not None else "?"
 
+    def account_card(self, account_id: Any) -> dict[str, Any] | None:
+        """Who is signed in on the consent page (verbinden 0.1.8, B1, V43): the shown name, the user name and the own
+        profile picture at the address nexfolk's pages use (``lib/avatar.ts``, the time it was set as its version).
+        nexfolk has no colour of a person."""
+        row = self._account(account_id)
+        if row is None:
+            return None
+        picture = (f"/api/avatars/{row.id}?v={quote(row.avatar_at.isoformat(), safe='')}"
+                   if row.avatar_at is not None else None)
+        return {"name": row.display_name or "", "username": row.name, "picture": picture, "color": None}
+
     def areas(self, account_id: Any) -> list[dict[str, Any]]:
         row = self._account(account_id)
         if row is None:
@@ -260,10 +275,12 @@ class VerbindenStore:
 def disconnected(store: VerbindenStore, account_id: Any, partner: str) -> None:
     """A connection ended here (verbinden 0.1.4, V39): by "Trennen" in nexfolk or because the partner ended it.
 
-    nexfolk is a host only and keeps no rows of its own for a connection: CardDAV and the birthday feed through a
+    nexfolk keeps no rows of its own for a connection: CardDAV and the birthday feed through a
     connection read the module's token on each call, and the device passwords and the secret feed address are not tied
-    to it. So nothing is left to drop; the hook is wired so that a later own row has its place (and the contract hears
-    it)."""
+    to it. What "In den anderen Apps" kept of the partner's answers goes (``elsewhere.forget``)."""
+    from . import elsewhere
+
+    elsewhere.forget(account_id, partner)
 
 
 def end_all_of(db: Session, account_id: int) -> None:

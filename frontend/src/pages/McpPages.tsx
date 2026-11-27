@@ -43,22 +43,18 @@ export function McpConsentPage() {
   )
 }
 
+// Since verbinden 0.1.8 (V48) the module's pages bring their own frame (the card in the middle of the window, as in
+// every app); nexfolk adds only the title of the tab.
 export function ConnectConsentPage() {
   const { t, i18n } = useTranslation()
-  return (
-    <Frame title={t('mcp.connectTitle')}>
-      <ConnectConsent request={connectRequest} areaWord={t('mcp.areas')} language={i18n.language} />
-    </Frame>
-  )
+  useTitle(t('mcp.connectTitle'))
+  return <ConnectConsent request={connectRequest} areaWord={t('mcp.areas')} language={i18n.language} />
 }
 
 export function ConnectReturnPage() {
   const { t, i18n } = useTranslation()
-  return (
-    <Frame title={t('mcp.connectTitle')}>
-      <ReturnPage app="nexfolk" request={connectRequest} language={i18n.language} />
-    </Frame>
-  )
+  useTitle(t('mcp.connectTitle'))
+  return <ReturnPage app="nexfolk" request={connectRequest} language={i18n.language} />
 }
 
 export function McpRequestPage() {

@@ -24,6 +24,8 @@ from fastapi.testclient import TestClient
 from verbinden_contract import StandardAdapter
 
 NAMES = {"owner": "kim", "other": "sam", "operator": "keeper"}
+#: The shown names ``make_account`` gives (the user name with a capital), for the consent page (verbinden 0.1.8, B1).
+SHOWN = {role: name.capitalize() for role, name in NAMES.items()}
 
 
 class Adapter(StandardAdapter):
@@ -31,6 +33,7 @@ class Adapter(StandardAdapter):
     partner = "nextime"
     base = "https://folk.example.com"
     older_link = False
+    shown_names = SHOWN
 
     def start(self, folder: Path, *, older: bool = False) -> None:
         from app.db import SessionLocal

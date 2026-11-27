@@ -302,7 +302,7 @@ export const neueId = (p: string) => `${p}-${++n}-${Math.random().toString(36).s
 export function leererKontakt(buchId: string): Kontakt {
   return {
     id: '', buch: buchId, titel: '', vor: '', zweit: '', nach: '', zusatz: '', spitz: '', firma: '', abteilung: '', position: '',
-    tel: [{ art: 'handy', nr: '' }], mail: [{ art: 'privat', adr: '' }], adr: [], web: [], geb: '', notiz: '', bez: [], tage: [], konto: null, apps: [],
+    tel: [{ art: 'handy', nr: '' }], mail: [{ art: 'privat', adr: '' }], adr: [], web: [], geb: '', notiz: '', bez: [], tage: [], konto: null,
     pers: { [S.ich]: { ideen: [], etiketten: [], favorit: false } },
   }
 }

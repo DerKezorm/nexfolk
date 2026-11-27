@@ -85,7 +85,26 @@
   },
   "apps": {
     "title": "In den anderen Apps",
-    "mockOpen": "Attrappe: würde {{app}} an dieser Stelle öffnen."
+    "open": "öffnen",
+    "openIn": "In {{app}} öffnen",
+    "lastOn": "letzte am {{day}}",
+    "others_one": "und {{count}} weiterer",
+    "others_other": "und {{count}} weitere",
+    "events_one": "{{count}} Termin",
+    "events_other": "{{count}} Termine",
+    "tasks_one": "{{count}} offene Aufgabe",
+    "tasks_other": "{{count}} offene Aufgaben",
+    "openTask": "offene Aufgabe",
+    "due": "fällig {{day}}",
+    "mails_one": "{{count}} Mail",
+    "mails_other": "{{count}} Mails",
+    "documents_one": "{{count}} Dokument",
+    "documents_other": "{{count}} Dokumente",
+    "lastDocument": "zuletzt {{title}}, {{day}}",
+    "found_one": "{{count}} Treffer",
+    "found_other": "{{count}} Treffer",
+    "daysAgo_one": "vor {{count}} Tag",
+    "daysAgo_other": "vor {{count}} Tagen"
   },
   "changedBy": "zuletzt geändert von {{name}} am {{day}}"
 }

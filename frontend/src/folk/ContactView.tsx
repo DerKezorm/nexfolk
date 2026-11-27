@@ -14,6 +14,7 @@ import { Logo } from '../components/Logo'
 import { Menu } from '../components/Menu'
 import { KONTEN, type Kontakt, type KontoId } from './data'
 import { bestaetigen, etikettWahl, verschiebenDialog } from './dialogs'
+import { ElsewhereLines, useElsewhere } from './elsewhere'
 import { notiz } from './host'
 import {
   alterAm, anzeigeName, buch, changed, darfAendern, datumLesen, etikett, hatPerson, kontakt, kontakteSichtbar, kontaktSichern, loeschen, naechster, pers, persoenlichSichern,
@@ -66,6 +67,8 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
   const kontoName = (id: KontoId) => KONTEN[id]?.name ?? t('folk.view.unknown')
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const [idee, setIdee] = useState('')
+  // In den anderen Apps: asked when the contact is opened, only of the apps the account is connected with.
+  const anderswo = useElsewhere(k.id)
   const b = buch(k.buch)!
   const r = recht(b)
   const p = pers(k)
@@ -253,15 +256,9 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
             <p className="px-4 pb-3 text-sm text-mist-300">{p.etiketten.length ? p.etiketten.map((id) => etikett(id)?.name).filter(Boolean).join(', ') : t('folk.view.labels.none')}</p>
           </Karte>
 
-          {k.apps.some((a) => a.app === 'nexmail' || (S.verbindungen as Record<string, { an: boolean }>)[a.app]?.an) && (
+          {anderswo && anderswo.length > 0 && (
             <Karte icon={<Link2 className={I} aria-hidden />} titel={t('folk.view.apps.title')}>
-              {k.apps.filter((a) => a.app === 'nexmail' || (S.verbindungen as Record<string, { an: boolean }>)[a.app]?.an).map((a, i) => (
-                <div key={i} className="flex items-center gap-2.5 border-t border-ink-700/60 px-4 py-2 text-sm first-of-type:border-t-0">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold text-white" style={{ background: { nextime: '#4a6491', nextasks: '#38a9c4', nexmail: '#0f766e', nexpaper: '#9a6a3a' }[a.app] }}>{a.app[3].toUpperCase()}</span>
-                  <span className="min-w-0 flex-1"><span className="block text-mist-100">{a.text}</span><span className="block text-xs text-mist-500">{a.app} · {a.zusatz}</span></span>
-                  <button type="button" className="nn-btn-quiet text-[13px]" onClick={() => notiz(t('folk.view.apps.mockOpen', { app: a.app }))}>{a.rechts}</button>
-                </div>
-              ))}
+              <ElsewhereLines apps={anderswo} />
             </Karte>
           )}
         </div>

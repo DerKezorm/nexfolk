@@ -35,8 +35,6 @@ export type Bez = { art: string; kontakt: string }
 export type Tag = { art: string; datum: string }
 export type Idee = { text: string; erledigt: boolean; jahr?: number }
 export type Persoenlich = { ideen: Idee[]; etiketten: string[]; favorit: boolean }
-export type AppLink = { app: 'nextime' | 'nextasks' | 'nexmail' | 'nexpaper'; text: string; zusatz: string; rechts: string }
-
 export type Kontakt = {
   id: string
   buch: string
@@ -60,7 +58,6 @@ export type Kontakt = {
   bez: Bez[]
   tage: Tag[]
   konto: KontoId | null
-  apps: AppLink[]
   /** Only for one account: gift ideas, labels, favourite. */
   pers: Partial<Record<KontoId, Persoenlich>>
   geaendert?: { von: KontoId; am: string }

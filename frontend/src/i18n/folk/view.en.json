@@ -85,7 +85,26 @@
   },
   "apps": {
     "title": "In the other apps",
-    "mockOpen": "Mock-up: would open {{app}} here."
+    "open": "open",
+    "openIn": "Open in {{app}}",
+    "lastOn": "last on {{day}}",
+    "others_one": "and {{count}} more",
+    "others_other": "and {{count}} more",
+    "events_one": "{{count}} event",
+    "events_other": "{{count}} events",
+    "tasks_one": "{{count}} open task",
+    "tasks_other": "{{count}} open tasks",
+    "openTask": "open task",
+    "due": "due {{day}}",
+    "mails_one": "{{count}} mail",
+    "mails_other": "{{count}} mails",
+    "documents_one": "{{count}} document",
+    "documents_other": "{{count}} documents",
+    "lastDocument": "latest {{title}}, {{day}}",
+    "found_one": "{{count}} match",
+    "found_other": "{{count}} matches",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
   },
   "changedBy": "last changed by {{name}} on {{day}}"
 }

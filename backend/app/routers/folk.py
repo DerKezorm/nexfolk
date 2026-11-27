@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..deps import Account, DbSession
 from ..errors import error
 from ..models import Account as AccountRow
-from ..services import avatars, birthdays, folk, settings_service, webpush
+from ..services import avatars, birthdays, elsewhere, folk, settings_service, webpush
 
 router = APIRouter(prefix="/api", tags=["contacts"])
 
@@ -237,6 +237,14 @@ def update_contact(
 @router.post("/contacts/{contact_id}/sorted", status_code=204, summary="A contact made on a phone is sorted in")
 def sorted_in(contact_id: str, account: Account, db: DbSession) -> None:
     folk.sorted_in(db, account, contact_id)
+
+
+@router.get("/contacts/{contact_id}/elsewhere", summary="What the connected nex apps have about a contact")
+def in_other_apps(contact_id: str, account: Account, db: DbSession, response: Response) -> dict[str, Any]:
+    """In den anderen Apps (verbinden 0.1.13): asked when a contact is opened, only of the apps the account is
+    connected with; each answer is small (how many, the next or last one, where to open it)."""
+    response.headers["Cache-Control"] = "no-store"
+    return {"apps": elsewhere.about_contact(db, account, contact_id)}
 
 
 @router.get("/contacts/{contact_id}/photo", summary="The photo of a contact")

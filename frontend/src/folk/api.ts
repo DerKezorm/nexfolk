@@ -57,7 +57,7 @@ export function kontaktVon(c: ApiContact, ich: number): Kontakt {
     geb: f.birthday, notiz: f.note,
     bez: c.relations.map((r) => ({ art: r.kind, kontakt: r.contact })),
     tage: c.anniversaries.map((t) => ({ art: t.kind, datum: t.date })),
-    konto: c.account, apps: [],
+    konto: c.account,
     pers: { [ich]: { favorit: c.personal.favorite, etiketten: c.personal.labels, ideen: c.personal.ideas.map((i) => ({ text: i.text, erledigt: i.done, jahr: i.year ?? undefined })) } },
     geaendert: c.updated_by ? { von: c.updated_by, am: tag(c.updated_at) } : undefined,
     vomHandy: c.from_device ? { geraet: c.from_device, am: tag(c.updated_at) } : undefined,

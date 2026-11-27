@@ -6,6 +6,9 @@
  * of the other apps of the server, each a text field with its own "Speichern", filled in for every account in the
  * cards.
  *
+ * Since 0.1.10: opened at `#nex-apps` (the cards' "Einrichten", `OPERATOR_PAGE`), the card scrolls itself into view once
+ * it has loaded, since the settings pages render after the browser looked for the anchor.
+ *
  * Copied unchanged into frontend/src/vendor/nexverbinden/ by bauplaene/verbinden/tools/sync.py; changed only there.
  */
 import { useEffect, useState } from 'react'
@@ -27,6 +30,13 @@ export function ConnectionsOperatorCard({ app, request, base = VERBINDEN_BASE, l
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState<string>()
   const [saved, setSaved] = useState<string>()
+  const loaded = admin !== null
+
+  // 0.1.10: "Einrichten" leads here with `#nex-apps`; once the card stands, it comes into view. Since 0.1.11 found by its
+  // id, without a box around the card (the card stands directly in the app's row of cards, as before 0.1.10).
+  useEffect(() => {
+    if (loaded && typeof document !== 'undefined' && window.location.hash === '#nex-apps') document.getElementById('nex-apps')?.scrollIntoView?.({ block: 'start' })
+  }, [loaded])
 
   useEffect(() => {
     request<ConnectionsAdmin>(`${base}/admin`).then(
