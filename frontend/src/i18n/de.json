@@ -137,6 +137,8 @@
     "password_missing": "Gib das Passwort ein.",
     "password_too_short": "Das Passwort braucht mindestens {{minimum}} Zeichen.",
     "password_unchanged": "Das neue Passwort ist dasselbe wie das bisherige. Nimm ein anderes.",
+    "photo_not_a_picture": "Das ist kein Bild, das nexfolk annimmt (JPEG, PNG, WebP, GIF, HEIC oder AVIF).",
+    "photo_too_large": "Das Bild ist zu groß (höchstens {{max_mb}} MB).",
     "provider_first": "Richte zuerst einen Anmeldeanbieter ein, sonst kommt außer dir niemand mehr herein.",
     "public_url_change": "Mit dieser Adresse ändert sich, was authentik kennt. Bestätige das zuerst.",
     "public_url_invalid": "Diese Adresse lässt sich in nexfolk nicht verwenden. Prüf, wie sie geschrieben ist.",

@@ -270,6 +270,19 @@ export async function kontaktSichern(k: Kontakt, orig?: Kontakt, trotz = false):
 /** Favourite, labels and gift ideas of one contact: the account's own, allowed in every book it sees. */
 export const persoenlichSichern = (k: Kontakt) => tun(() => folkApi.update(k.id, { personal: persVon(k, S.ich) }))
 
+/** A new photo of a contact, or none (`null`). True when the server took it; else its reason shows as a notice. */
+export async function fotoSetzen(id: string, bild: Blob | null): Promise<boolean> {
+  try {
+    if (bild) await folkApi.setPhoto(id, bild)
+    else await folkApi.removePhoto(id)
+    await laden()
+    return true
+  } catch (fehler) {
+    notiz(problemText(fehler))
+    return false
+  }
+}
+
 export const verschieben = (ids: string[], ziel: string) => tun(() => folkApi.move(ids, ziel))
 export const einsortiert = (id: string) => tun(() => folkApi.sorted(id))
 export const loeschen = (ids: string[]) => tun(() => folkApi.remove(ids))

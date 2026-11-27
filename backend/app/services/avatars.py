@@ -40,7 +40,13 @@ _HEIF = {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b"msf1"}
 MESSAGES = {
     "avatar_too_large": "The picture is too large.",
     "avatar_not_a_picture": "That is not a picture nexfolk accepts (JPEG, PNG, WebP, GIF, HEIC or AVIF).",
+    "photo_too_large": "The picture is too large.",
+    "photo_not_a_picture": "That is not a picture nexfolk accepts (JPEG, PNG, WebP, GIF, HEIC or AVIF).",
 }
+
+#: A contact's photo goes into its card and onto every phone: a square JPEG (every phone reads it), larger than a
+#: profile picture because phones show it full screen on a call, small enough to keep the card well under its limit.
+PHOTO_SIZE = 512
 
 #: Who else may see the picture of ``owner_id``: ``rule(db, viewer, owner_id)`` is true for a viewer it lets in.
 #: An app that shows pictures to fewer people would add its rules here; nexfolk shows them to every signed-in account.
@@ -79,10 +85,20 @@ def sniff(head: bytes) -> str | None:
 
 def make(data: bytes) -> bytes:
     """The square WebP of a picture, upright and cut to its middle. ``AvatarError`` for anything else."""
+    return _square(data, SIZE, "WEBP", "avatar")
+
+
+def contact_photo(data: bytes) -> bytes:
+    """A contact's photo: the square JPEG of a picture, upright and cut to its middle, nothing else of the file kept
+    (no place, no device). ``AvatarError`` with ``photo_…`` codes for anything else."""
+    return _square(data, PHOTO_SIZE, "JPEG", "photo")
+
+
+def _square(data: bytes, size: int, kind: str, codes: str) -> bytes:
     if len(data) > MAX_BYTES:
-        raise AvatarError("avatar_too_large")
+        raise AvatarError(f"{codes}_too_large")
     if sniff(data[:64]) not in KINDS:
-        raise AvatarError("avatar_not_a_picture")
+        raise AvatarError(f"{codes}_not_a_picture")
     import pillow_heif
     from PIL import Image, ImageOps
 
@@ -90,25 +106,34 @@ def make(data: bytes) -> bytes:
         pillow_heif.register_heif_opener()
         with _ONE_AT_A_TIME, Image.open(io.BytesIO(data)) as image:
             if image.width * image.height > MAX_PIXELS:
-                raise AvatarError("avatar_too_large")
+                raise AvatarError(f"{codes}_too_large")
             # Made small first, while reading where the format allows (a JPEG at an eighth), so that only one copy of
             # the full picture is ever in memory; turned upright and cut afterwards.
-            image.draft("RGB", (SIZE * 4, SIZE * 4))
-            image.thumbnail((SIZE * 4, SIZE * 4), Image.Resampling.LANCZOS)
+            image.draft("RGB", (size * 4, size * 4))
+            image.thumbnail((size * 4, size * 4), Image.Resampling.LANCZOS)
             upright = ImageOps.exif_transpose(image)
-            square = ImageOps.fit(upright.convert("RGBA"), (SIZE, SIZE), Image.Resampling.LANCZOS)
-            out = io.BytesIO()
-            square.save(out, "WEBP", quality=85, method=4, exif=b"", xmp=b"")
+            if kind == "JPEG":
+                # No transparency in a JPEG: what was transparent turns white, as phones show it.
+                rgba = upright.convert("RGBA")
+                flat = Image.new("RGB", rgba.size, (255, 255, 255))
+                flat.paste(rgba, mask=rgba.getchannel("A"))
+                square = ImageOps.fit(flat, (size, size), Image.Resampling.LANCZOS)
+                out = io.BytesIO()
+                square.save(out, "JPEG", quality=85, optimize=True)
+            else:
+                square = ImageOps.fit(upright.convert("RGBA"), (size, size), Image.Resampling.LANCZOS)
+                out = io.BytesIO()
+                square.save(out, kind, quality=85, method=4, exif=b"", xmp=b"")
             return out.getvalue()
     except AvatarError:
         raise
     except Image.DecompressionBombError as exc:
         # Over Pillow's own limit: too large, not "no picture".
-        raise AvatarError("avatar_too_large") from exc
+        raise AvatarError(f"{codes}_too_large") from exc
     except Exception as exc:
         # A broken or hostile picture fails in the decoder's own way.
-        logger.info("A profile picture could not be read: %s", type(exc).__name__)
-        raise AvatarError("avatar_not_a_picture") from exc
+        logger.info("A picture could not be read: %s", type(exc).__name__)
+        raise AvatarError(f"{codes}_not_a_picture") from exc
 
 
 def may_see(db: Session, viewer: Account, owner_id: int) -> bool:

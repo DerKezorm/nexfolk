@@ -33,7 +33,8 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "urls": ("URL",),
     "birthday": ("BDAY",),
     "note": ("NOTE",),
-    "photo": ("PHOTO",),
+    # Apple's crop and hash describe the photo there was: with a new photo (or none) they go too.
+    "photo": ("PHOTO", "X-ABCROP-RECTANGLE", "X-IMAGEHASH", "X-IMAGETYPE"),
 }
 #: Lines that only describe another line of the same group (``item1.X-ABLabel`` beside ``item1.ADR``).
 _COMPANIONS = ("X-ABLABEL", "X-ABADR")

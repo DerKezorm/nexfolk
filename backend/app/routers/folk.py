@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..deps import Account, DbSession
 from ..errors import error
 from ..models import Account as AccountRow
-from ..services import birthdays, folk, settings_service
+from ..services import avatars, birthdays, folk, settings_service
 
 router = APIRouter(prefix="/api", tags=["contacts"])
 
@@ -243,6 +243,23 @@ def sorted_in(contact_id: str, account: Account, db: DbSession) -> None:
 def photo(contact_id: str, account: Account, db: DbSession) -> Response:
     data, media = folk.photo(db, account, contact_id)
     return Response(data, media_type=media, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.put("/contacts/{contact_id}/photo", summary="Set the photo of a contact (the picture itself as the body)")
+async def set_photo(contact_id: str, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    data = await request.body()
+    try:
+        picture = avatars.contact_photo(data)
+    except avatars.AvatarError as exc:
+        raise error(exc.code, exc.message, 422, max_mb=avatars.MAX_BYTES // (1024 * 1024)) from exc
+    folk.set_photo(db, account, contact_id, picture)
+    return _contact(db, account, contact_id)
+
+
+@router.delete("/contacts/{contact_id}/photo", summary="Remove the photo of a contact")
+def remove_photo(contact_id: str, account: Account, db: DbSession) -> dict[str, Any]:
+    folk.set_photo(db, account, contact_id, None)
+    return _contact(db, account, contact_id)
 
 
 @router.get("/contacts/{contact_id}/vcard", summary="The card of a contact as a .vcf file")

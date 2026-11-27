@@ -249,3 +249,80 @@ def test_duplicates_are_found_merged_or_dismissed(client: TestClient, operator: 
     assert len(client.get("/api/folk").json()["duplicates"]) == 1
     assert client.post("/api/duplicates/dismiss", json={"a": twin["id"], "b": other_contact["id"]}).status_code == 204
     assert client.get("/api/folk").json()["duplicates"] == []
+
+
+def _picture(kind: str = "PNG", size: tuple[int, int] = (900, 600), with_place: bool = False) -> bytes:
+    import io
+
+    from PIL import Image
+
+    image = Image.new("RGBA" if kind == "PNG" else "RGB", size, (200, 40, 90))
+    out = io.BytesIO()
+    if with_place:
+        exif = Image.Exif()
+        exif[0x010F] = "PhoneMaker"  # Make: what a camera writes, and nothing of it may reach the card
+        image.save(out, kind, exif=exif.tobytes())
+    else:
+        image.save(out, kind)
+    return out.getvalue()
+
+
+def test_a_photo_goes_into_the_card_and_out_again(client: TestClient, operator: Account) -> None:
+    import base64
+    import io
+
+    from PIL import Image
+
+    book = _book(client)
+    contact = _contact(client, book)
+    with SessionLocal() as db:
+        revision = db.get(AddressBook, book).revision
+    with SessionLocal() as db:
+        row = db.get(Contact, contact["id"])
+        # What an iPhone writes beside its photo: a crop and a hash of the old one.
+        row.vcard = row.vcard.replace(
+            "END:VCARD", "PHOTO;ENCODING=b;TYPE=JPEG:AAAA\r\nX-ABCROP-RECTANGLE:ABClipRect_1&0&0&10&10&x\r\n"
+            "X-IMAGEHASH:abc\r\nitem1.X-ABLabel:keep me\r\nEND:VCARD"
+        )
+        db.commit()
+    made = client.put(f"/api/contacts/{contact['id']}/photo", content=_picture("JPEG", with_place=True))
+    assert made.status_code == 200, made.text
+    assert made.json()["has_photo"] is True and made.json()["etag"] != contact["etag"]
+    shown = client.get(f"/api/contacts/{contact['id']}/photo")
+    assert shown.status_code == 200 and shown.headers["content-type"] == "image/jpeg"
+    with Image.open(io.BytesIO(shown.content)) as image:
+        assert image.size == (512, 512) and image.format == "JPEG"
+        assert not image.getexif(), "nothing of the camera's file survives"
+    card = client.get(f"/api/contacts/{contact['id']}/vcard").text
+    assert card.count("PHOTO;") == 1 and "X-ABCROP-RECTANGLE" not in card and "X-IMAGEHASH" not in card
+    assert "item1.x-ablabel:keep me" in card.lower() and "FN:Ruth Hollis" in card
+    unfolded = card.replace("\r\n ", "")
+    in_card = unfolded.split("PHOTO;ENCODING=b;TYPE=JPEG:", 1)[1].split("\r\n", 1)[0]
+    assert base64.b64decode(in_card) == shown.content
+    # The phones learn of it at their next sync: the book counted up.
+    with SessionLocal() as db:
+        assert db.get(AddressBook, book).revision > revision
+
+    # A transparent PNG becomes a JPEG on white.
+    assert client.put(f"/api/contacts/{contact['id']}/photo", content=_picture("PNG")).status_code == 200
+    gone = client.delete(f"/api/contacts/{contact['id']}/photo")
+    assert gone.status_code == 200 and gone.json()["has_photo"] is False
+    assert client.get(f"/api/contacts/{contact['id']}/photo").status_code == 404
+    assert "PHOTO" not in client.get(f"/api/contacts/{contact['id']}/vcard").text
+
+
+def test_a_photo_is_refused_where_it_does_not_belong(client: TestClient, operator: Account) -> None:
+    book = _book(client)
+    contact = _contact(client, book)
+    for body in (b"<svg xmlns='http://www.w3.org/2000/svg'/>", b"GIF89a broken", b""):
+        refused = client.put(f"/api/contacts/{contact['id']}/photo", content=body)
+        assert refused.status_code == 422 and refused.json()["detail"]["code"] == "photo_not_a_picture", body
+    nora = make_account("nora")
+    assert client.put(f"/api/books/{book}/shares/{nora.id}", json={"right": "read"}).status_code == 204
+    with new_client(nora) as other:
+        refused = other.put(f"/api/contacts/{contact['id']}/photo", content=_picture())
+        assert refused.status_code == 403 and refused.json()["detail"]["code"] == "book_read_only"
+        assert other.delete(f"/api/contacts/{contact['id']}/photo").status_code == 403
+    with new_client(make_account("otto")) as stranger:
+        assert stranger.put(f"/api/contacts/{contact['id']}/photo", content=_picture()).status_code == 404
+    assert client.get("/api/folk").json()["contacts"][0]["has_photo"] is False

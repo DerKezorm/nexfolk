@@ -4,7 +4,7 @@
  * stays locked, with the reason above it.
  */
 import { Lock, Smartphone, Star, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { Check } from '../components/Check'
@@ -12,7 +12,7 @@ import { Dialog } from '../components/Dialog'
 import { Logo } from '../components/Logo'
 import { KONTEN, type Adr, type Kontakt, type KontoId, type Mail, type PaArt, type Persoenlich, type Tel, type TelArt, type Web } from './data'
 import { notiz, oeffnen } from './host'
-import { anzeigeName, buch, datumLesen, etiketten, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
+import { anzeigeName, buch, datumLesen, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
 import { KontaktBild } from './ui'
 
 const TEL_ART: [TelArt, string][] = [['handy', 'Handy'], ['privat', 'privat'], ['arbeit', 'Arbeit'], ['fax-privat', 'Fax privat'], ['fax-arbeit', 'Fax Arbeit'], ['pager', 'Pager']]
@@ -72,6 +72,12 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   const [p, setP] = useState<Persoenlich>(() => copy(e.pers[S.ich] ?? { ideen: [], etiketten: [], favorit: false }))
   const [fehler, setFehler] = useState('')
   const [dirty, setDirty] = useState(false)
+  /** The photo chosen here: a picture to take, `null` to remove the card's photo, `undefined` unchanged. */
+  const [foto, setFoto] = useState<Blob | null | undefined>(undefined)
+  const vorschau = useMemo(() => (foto ? URL.createObjectURL(foto) : undefined), [foto])
+  useEffect(() => () => { if (vorschau) URL.revokeObjectURL(vorschau) }, [vorschau])
+  const dateiwahl = useRef<HTMLInputElement>(null)
+  const hatFoto = foto !== undefined ? foto !== null : Boolean(e.foto)
   const b = buch(e.buch)
   const std = !orig || recht(buch(orig.buch)) !== 'lesen'
   const gem = !orig || buch(orig.buch)?.besitzer === S.ich || recht(buch(orig.buch)) === 'aendern'
@@ -112,11 +118,18 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       pers: { ...(orig?.pers ?? {}), [S.ich]: { ...p, ideen: p.ideen.filter((x) => x.text.trim()) } },
     }
     setLaeuft(true)
-    const gesichert = await kontaktSichern(fertig, orig, trotz)
+    // Only the photo changed: the card's fields stay as they are (no new version for every phone).
+    const gesichert = orig && !dirty && foto !== undefined ? orig : await kontaktSichern(fertig, orig, trotz)
+    if (gesichert === 'konflikt') {
+      setLaeuft(false)
+      return konflikt()
+    }
+    if (!gesichert) return setLaeuft(false)
+    const fotoGut = foto === undefined || (await fotoSetzen(gesichert.id, foto))
     setLaeuft(false)
-    if (gesichert === 'konflikt') return konflikt()
-    if (!gesichert) return
-    notiz(orig ? 'Gesichert. Geräte holen die Änderung beim nächsten Abgleich.' : `${anzeigeName(gesichert)} angelegt in „${buch(gesichert.buch)?.name}“.`)
+    // A refused photo of a contact that exists already: stay, its reason shows; a new contact exists now anyway.
+    if (!fotoGut && orig) return
+    if (fotoGut) notiz(orig ? 'Gesichert. Geräte holen die Änderung beim nächsten Abgleich.' : `${anzeigeName(gesichert)} angelegt in „${buch(gesichert.buch)?.name}“.`)
     const pfad = zurueck.split('?')[0]
     navigate(`${pfad}?k=${encodeURIComponent(gesichert.id)}`)
   }
@@ -155,7 +168,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       }}
     >
       <div className="flex flex-wrap items-start gap-4">
-        <KontaktBild k={e} size={64} />
+        <KontaktBild k={e} size={64} bild={foto === undefined ? undefined : (vorschau ?? null)} />
         <div className="min-w-[220px] flex-1">
           <h1 className="text-2xl font-bold tracking-tight text-mist-100">{orig ? anzeigeName(orig, true) : 'Neuer Kontakt'}</h1>
           <label className="mt-2 inline-flex items-center gap-2 text-sm text-mist-400">
@@ -171,7 +184,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
         </div>
         <div className="flex gap-2">
           <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>Abbrechen</button>
-          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty)}>Sichern</button>
+          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty && foto === undefined)}>Sichern</button>
         </div>
       </div>
       {fehler && <p className="rounded-[9px] border border-bad-500/40 px-3 py-2 text-sm text-bad-500">{fehler}</p>}
@@ -260,9 +273,27 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
           <Unter>Notiz</Unter>
           <textarea className="nn-field h-auto min-h-20 py-2" rows={3} disabled={!std} value={e.notiz} placeholder="Sehen alle, die dieses Adressbuch sehen, auch auf dem Handy." onChange={(x) => set({ notiz: x.target.value })} aria-label="Notiz" />
           <Unter>Foto</Unter>
-          <div className="flex items-center gap-3">
-            <span className="flex-1 text-xs text-mist-500">Ein Bild kommt verkleinert aufs Handy.</span>
-            <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => notiz('Attrappe: Hier öffnet sich die Bildauswahl.')}>Bild wählen</button>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="min-w-40 flex-1 text-xs text-mist-500">
+              {foto ? 'Neues Bild, übernommen beim Sichern.' : foto === null ? 'Das Bild geht beim Sichern weg, auch auf den Handys.' : 'Ein Bild kommt quadratisch und verkleinert aufs Handy.'}
+            </span>
+            <input
+              ref={dateiwahl}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              aria-label="Bild für den Kontakt"
+              onChange={(x) => {
+                const datei = x.target.files?.[0]
+                x.target.value = ''
+                if (!datei) return
+                if (datei.size > 20 * 1024 * 1024) return setFehler('Das Bild ist zu groß (höchstens 20 MB).')
+                setFehler('')
+                setFoto(datei)
+              }}
+            />
+            {hatFoto && <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => setFoto(null)}>Bild entfernen</button>}
+            <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => dateiwahl.current?.click()}>{hatFoto ? 'Anderes Bild' : 'Bild wählen'}</button>
           </div>
         </Teil>
 

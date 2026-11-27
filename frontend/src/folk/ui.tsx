@@ -1,6 +1,6 @@
 /** Small pieces of nexfolk's pages, built from nexfolk' look (tokens, `nn-` classes). */
 import { BookUser, Cloud, Users } from 'lucide-react'
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import type { Buch, Kontakt } from './data'
 import { farbIdx, hatPerson, kuerzel, recht, S, vorname } from './store'
@@ -26,16 +26,20 @@ const AV = [
   ['#fbeec2', '#7d600b', '#342a0c', '#f3dd9a'],
 ]
 
-/** A contact's picture: initials on a soft color, round for people, square for firms. */
-export function KontaktBild({ k, size = 34 }: { k: Kontakt; size?: number }) {
+/** A contact's picture: its photo where the card has one, else initials on a soft color; round for people, square
+ * for firms. `bild` shows another picture instead (the editor's choice before saving), `null` none at all. */
+export function KontaktBild({ k, size = 34, bild }: { k: Kontakt; size?: number; bild?: string | null }) {
   const [lb, lf, db, df] = AV[farbIdx(k.id)]
+  const adresse = bild !== undefined ? bild : k.foto && k.id ? `/api/contacts/${encodeURIComponent(k.id)}/photo?v=${encodeURIComponent(k.etag ?? '')}` : null
+  const [kaputt, setKaputt] = useState('')
+  const zeigen = adresse && kaputt !== adresse
   return (
     <span
       aria-hidden
-      className="folk-av inline-flex shrink-0 items-center justify-center font-bold"
+      className="folk-av inline-flex shrink-0 items-center justify-center overflow-hidden font-bold"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.37), borderRadius: hatPerson(k) ? '50%' : Math.round(size * 0.26), ['--lb' as string]: lb, ['--lf' as string]: lf, ['--db' as string]: db, ['--df' as string]: df }}
     >
-      {kuerzel(k)}
+      {zeigen ? <img src={adresse} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setKaputt(adresse)} /> : kuerzel(k)}
     </span>
   )
 }

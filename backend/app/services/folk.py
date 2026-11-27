@@ -536,6 +536,27 @@ def photo(db: Session, account: Account, contact_id: str) -> tuple[bytes, str]:
     return base64.b64decode(fields.photo), "image/png" if fields.photo_type == "PNG" else "image/jpeg"
 
 
+def set_photo(db: Session, account: Account, contact_id: str, picture: bytes | None) -> Contact:
+    """A new photo of a contact (a JPEG ``avatars.contact_photo`` made), or none: into the card, onto every phone at
+    its next sync, back to the source of a book read along."""
+    import base64
+
+    contact, right = visible_contact(db, account, contact_id)
+    if right not in (OWN, RIGHT_WRITE):
+        raise error("book_read_only", "You may only read this address book.", 403)
+    lines, old = vcard.parse(contact.vcard)
+    new = vcard.Fields(**old.as_dict())
+    new.photo, new.photo_type = (base64.b64encode(picture).decode("ascii"), "JPEG") if picture else ("", "")
+    card = vcard.write(lines, old, new, contact.uid)
+    contact.vcard, contact.etag, contact.has_photo = card, etag_of(card), bool(picture)
+    contact.updated_at, contact.updated_by = utcnow(), account.id
+    book = db.get(AddressBook, contact.book_id)
+    if book is not None:
+        _changed(db, book, contact.resource)
+    db.commit()
+    return contact
+
+
 # ---- Labels and personal ----
 
 
