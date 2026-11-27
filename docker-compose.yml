@@ -1,11 +1,12 @@
-# nexfolk, start with:  docker compose up -d --build
+# nexfolk, start with:  docker compose up -d
 #
 # Then open http://<your-host>:8660. The first account you create there is the operator; it needs the setup code
 # from the log (docker logs nexfolk) or the one you set below.
 
 services:
   nexfolk:
-    build: .
+    image: ghcr.io/derkezorm/nexfolk:latest
+    # From the source in this folder instead: put `build: .` here and start with  docker compose up -d --build
     container_name: nexfolk
     restart: unless-stopped
 

@@ -5,7 +5,7 @@ fetched by the package managers alone: files that lie in this repository or go i
 
 | What | Where | Authors | Licence | Text |
 |---|---|---|---|---|
-| Lucide icons, the symbols of notes drawn into PDFs (SVG, written from `lucide-react`) | `backend/app/export_icons.json` | Lucide Contributors, Cole Bemis (Feather) | ISC | `frontend/public/licenses/lucide.txt` |
+| Lucide icons in the interface (`lucide-react`) | in the built frontend | Lucide Contributors, Cole Bemis (Feather) | ISC | `frontend/public/licenses/lucide.txt` |
 | Inter for the interface (`@fontsource-variable/inter`) | in the built frontend | The Inter Project Authors | OFL-1.1 | `frontend/public/licenses/fonts.txt` |
 | Inter for the address labels: Regular and SemiBold as static cuts made from the same Fontsource files by `backend/scripts/label_fonts.py` (Latin, Latin Extended, Greek, Cyrillic, Vietnamese) | `backend/app/assets/fonts/Inter-*.ttf`, and embedded in each PDF only as the glyphs it uses | The Inter Project Authors | OFL-1.1 | `backend/app/assets/fonts/Inter-OFL.txt` |
 | SQLite 3.54.1, the database, built from sqlite.org's source by `docker/sqlite.sh` (instead of Debian's older library) | `/usr/local/lib/libsqlite3.so.0` in the image | The SQLite developers (sqlite.org) | Public Domain | none needed, see https://sqlite.org/copyright.html |
@@ -35,7 +35,7 @@ with an AGPL-3.0 work, and the source of every part is public.
 
 | Package | What it does here | Licence |
 |---|---|---|
-| tzdata 2026.6 | the time zones by name, so that "today" and "last 7 days" of a smart folder count in the device's zone (NOTES-7) | Apache-2.0 |
+| tzdata 2026.6 | the time zones by name, so that birthdays and reminders count in the right zone | Apache-2.0 |
 | http-ece 1.2.1 | encrypts a notification for one browser (Web Push, RFC 8291, aes128gcm): the birthdays of the day | MIT |
 | reportlab 5.0.1 | sets the address labels as a PDF | BSD-3-Clause |
 | charset-normalizer | brought by reportlab | MIT |

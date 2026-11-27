@@ -11,4 +11,4 @@ available, and you are thanked there unless you would rather not be.
 
 ## Supported versions
 
-nexfolk has no release yet. Once it has, only the newest release gets security fixes.
+Only the newest release gets security fixes.
