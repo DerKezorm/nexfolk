@@ -457,7 +457,6 @@ Post-Fixture des Bestands bleibt der eigene Fänger (`nexpost.testing.catch_mail
 | Geburtstagsmail | geht über den Postausgang des Moduls post (mit Wiederholen) und **nur an eine Adresse, die zählt** (`email_confirmed`, Lücke N8); vorher `mailer._send`, das es mit post nicht mehr gibt |
 | Notfallbefehl | `python -m app.emergency reset-link <Benutzername oder E-Mail> [--days 1/7/30]` (README) |
 | Nothammer | `NEXFOLK_SECOND_FACTOR_OFF` (README, Warnung beim Start, Hinweis auf den Kontoseiten) |
-| nexsuite | nexfolk hat keine Kopplung; nichts entfernt |
 
 **Adressbücher (CardDAV), wie nextime:**
 
