@@ -55,6 +55,12 @@ def test_the_calendar_feed(client: TestClient, operator: Account) -> None:
     this_year = datetime.now(UTC).year
     assert f"SUMMARY:Ruth Hollis ({this_year - 1946})" in calendar.text
     assert "SUMMARY:Marie\r\n" in calendar.text and "Hochzeitstag" in calendar.text
+    # The calendar program names it in the account's language, as its mails.
+    for language, name in (("de", "Geburtstage"), ("en", "Birthdays")):
+        with SessionLocal() as db:
+            db.get(Account, operator.id).language = language
+            db.commit()
+        assert f"X-WR-CALNAME:{name}\r\n" in anonymous.get(path).text, language
     renewed = client.post("/api/folk/feed/renew").json()
     assert renewed["url"] != feed["url"] and anonymous.get(path).status_code == 404
     client.put("/api/folk/feed", json={"on": False})

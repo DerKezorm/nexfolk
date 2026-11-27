@@ -924,27 +924,39 @@ def duplicates(db: Session, account: Account, contacts: list[dict[str, Any]]) ->
         for row in db.scalars(select(DuplicateDismissal).where(DuplicateDismissal.account_id == account.id))
     }
     seen: dict[str, str] = {}
-    pairs: dict[tuple[str, str], str] = {}
+    pairs: dict[tuple[str, str], tuple[str, str, str]] = {}
 
-    def meet(key: str, contact_id: str, reason: str) -> None:
+    def meet(key: str, contact_id: str, reason: str, kind: str, value: str = "") -> None:
         if not key:
             return
         other = seen.setdefault(key, contact_id)
         if other != contact_id:
             pair = _pair(other, contact_id)
             if pair not in dismissed:
-                pairs.setdefault(pair, reason)
+                pairs.setdefault(pair, (reason, kind, value))
 
     for contact in contacts:
         fields = contact["fields"]
         for phone in fields.get("phones") or []:
-            meet("tel:" + _phone_key(phone["value"]), contact["id"], f"Gleiche Nummer {phone['value']}")
+            value = phone["value"]
+            meet("tel:" + _phone_key(value), contact["id"], f"Gleiche Nummer {value}", "number", value)
         for mail in fields.get("emails") or []:
-            meet("mail:" + mail["value"].strip().casefold(), contact["id"], f"Gleiche Mailadresse {mail['value']}")
+            meet(
+                "mail:" + mail["value"].strip().casefold(),
+                contact["id"],
+                f"Gleiche Mailadresse {mail['value']}",
+                "mail",
+                mail["value"],
+            )
         name = f"{fields.get('given', '')} {fields.get('family', '')}".strip().casefold()
         if name:
-            meet(f"name:{name}|{(fields.get('org') or '').strip().casefold()}", contact["id"], "Gleicher Name")
-    return [{"a": a, "b": b, "reason": reason} for (a, b), reason in pairs.items()]
+            meet(f"name:{name}|{(fields.get('org') or '').strip().casefold()}", contact["id"], "Gleicher Name", "name")
+    # ``reason`` is the German sentence of before (kept for whoever reads it); ``kind`` and ``value`` let a page say it
+    # in its own language: "number", "mail" or "name", and the number or address they share.
+    return [
+        {"a": a, "b": b, "reason": reason, "kind": kind, "value": value}
+        for (a, b), (reason, kind, value) in pairs.items()
+    ]
 
 
 def dismiss(db: Session, account: Account, first: str, second: str) -> None:

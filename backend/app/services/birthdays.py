@@ -144,6 +144,10 @@ def _escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
+#: The name a calendar program gives the subscribed calendar, in the account's language (as its mails).
+CALENDAR_NAMES = {"de": "Geburtstage", "en": "Birthdays"}
+
+
 def ics(db: Session, account: Account, today: date, books_reached: set[str] | None = None) -> str:
     """The birthday calendar; ``books_reached`` narrows it to some books (a connection, V1 8a)."""
     feed = feed_of(account)
@@ -154,7 +158,7 @@ def ics(db: Session, account: Account, today: date, books_reached: set[str] | No
         "VERSION:2.0",
         "PRODID:-//nexfolk//birthdays//EN",
         "CALSCALE:GREGORIAN",
-        "X-WR-CALNAME:Geburtstage",
+        "X-WR-CALNAME:" + CALENDAR_NAMES.get(mailer.language_for(db, account), "Birthdays"),
         "X-PUBLISHED-TTL:PT6H",
         "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
     ]

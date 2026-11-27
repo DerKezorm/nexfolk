@@ -237,6 +237,8 @@ def test_duplicates_are_found_merged_or_dismissed(client: TestClient, operator: 
     pairs = client.get("/api/folk").json()["duplicates"]
     assert len(pairs) == 1 and {pairs[0]["a"], pairs[0]["b"]} == {mine["id"], theirs["id"]}
     assert pairs[0]["reason"].startswith("Gleiche Nummer")
+    # The page says it in its own language: the kind of likeness and what they share.
+    assert (pairs[0]["kind"], pairs[0]["value"]) == ("number", "0151 23456789")
     merged = client.post("/api/contacts/merge", json={"keep": theirs["id"], "drop": mine["id"]}).json()
     assert merged["book"] == shared and merged["fields"]["birthday"] == "1946-12-12"
     assert merged["fields"]["emails"][0]["value"] == "ruth@example.org" and len(merged["fields"]["phones"]) == 1
