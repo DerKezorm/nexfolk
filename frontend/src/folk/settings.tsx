@@ -13,7 +13,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { problemText } from '../lib/errors'
 import { useAuth } from '../state/auth'
-import { Button, Buttons, Card, CheckboxRow, CopyRow, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
+import { Button, Buttons, Card, CheckboxRow, CopyRow, NexMark, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
 import { KONTEN, type Buch, type KontoId } from './data'
 import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
@@ -251,10 +251,11 @@ export function NexmailCarddavPart() {
 }
 
 /** nexfolk's own card in Connections (plan "Einstellungen", Verbindungen 4): what is still to come with other nex apps
- * (nextime, nexmail and nexdiary have the cards of the module verbinden; their older ways stand inside them). */
+ * (nextime, nexmail and nexdiary have the cards of the module verbinden; their older ways stand inside them). It speaks
+ * of the nex apps as a family, so its head carries the mark of the nex apps, as the module's cards do (ui 1.3.0, B20). */
 export function ConnectionCards() {
   const { t } = useTranslation()
-  return <Card id="nex-apps-later" icon="Plug" title="nextasks, nexpaper" subtitle={t('folk.settings.later')} />
+  return <Card id="nex-apps-later" mark={<NexMark />} title="nextasks, nexpaper" subtitle={t('folk.settings.later')} />
 }
 
 // ---- Notifications (until the plan "Einstellungen": Reminders) ---------------------------------------------------------------

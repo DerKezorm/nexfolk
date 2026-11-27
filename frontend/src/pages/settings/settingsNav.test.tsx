@@ -215,6 +215,13 @@ describe('every card in its area', () => {
     }
   })
 
+  it('the card of the nex apps still to come carries the mark of the nex apps, not the plug (ui 1.3.0, B20)', async () => {
+    await open('/settings/connections')
+    const card = box.querySelector('[data-card="nex-apps-later"]')!
+    expect(card.querySelector('[data-mark="nex"]')).not.toBeNull()
+    expect(card.querySelector('.lucide-plug')).toBeNull()
+  })
+
   it('a member sees the own version in About, not the card Aktualisierungen, and nexfolk never asks for the state (U15)', async () => {
     role = 'member'
     await open('/settings/about')

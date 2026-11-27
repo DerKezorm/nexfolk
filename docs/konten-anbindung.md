@@ -139,7 +139,8 @@ Wege kamen dazu.
 #### Nachzug B9 bis B20 (27.11.2026, verbinden 0.2.0)
 
 - **ui 1.3.0** (`NexMark`, `NexWordmark`, `Card`/`Collapsible` mit `mark`): nur kopiert; nexfolk prüft keine
-  Kartenköpfe der Module selbst. Die eigene Karte `nex-apps-later` bleibt mit `Plug`.
+  Kartenköpfe der Module selbst. Die eigene Karte `nex-apps-later` trägt `mark={<NexMark />}` statt `Plug` (B20);
+  Test in `settingsNav.test.tsx`, rot gegen den Stand davor.
 - **verbinden 0.2.0** (`f3ea58f`): `VerbindenStore.forget_legacy` ist leer (nexfolk hat keine alte Verbindung über
   einen von Hand eingetragenen Schlüssel, `legacy()` bleibt `[]`). Neue Einstellung `nex_suggestions`
   (`SETTINGS["suggestions"]`, Vorgabe `None`): Adressen, die eine verbundene App weitergibt, als Vorschläge für den
