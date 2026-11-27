@@ -1,0 +1,9 @@
+{
+  "from": "from {{name}}",
+  "sharedByRead": "Shared by {{name}}, you may read",
+  "sharedByWrite": "Shared by {{name}}, you may change",
+  "sharedWith": "Shared with {{names}}",
+  "shared": "shared",
+  "onlyHere": "only in nexfolk",
+  "onlyHereHint": "Stays in nexfolk and reaches no phone"
+}

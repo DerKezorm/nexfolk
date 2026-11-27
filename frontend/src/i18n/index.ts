@@ -31,12 +31,13 @@ import oidcDe from '../vendor/nexoidc/oidc.de.json'
 import oidcEn from '../vendor/nexoidc/oidc.en.json'
 import ownDe from './de.json'
 import ownEn from './en.json'
+import { folkDe, folkEn } from './folk'
 
 type Texts = Record<string, unknown>
 
 /** nexfolk's own texts with the shared sign-in texts, the account texts and the mail texts. */
-const en: Texts = { ...ownEn, ...oidcWording(oidcEn, { singleAccount: false, invitations: true }), ...kontenEn, ...postEn }
-const de: Texts = { ...ownDe, ...oidcWording(oidcDe, { singleAccount: false, invitations: true }), ...kontenDe, ...postDe }
+const en: Texts = { ...ownEn, ...folkEn, ...oidcWording(oidcEn, { singleAccount: false, invitations: true }), ...kontenEn, ...postEn }
+const de: Texts = { ...ownDe, ...folkDe, ...oidcWording(oidcDe, { singleAccount: false, invitations: true }), ...kontenDe, ...postDe }
 /** What `{{app}}` stands for in the shared texts. */
 export const APP_NAME = 'nexfolk'
 

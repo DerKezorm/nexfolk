@@ -1,8 +1,13 @@
 /** The two shipped languages have the same keys, the same placeholders, and no dashes as pauses. */
 
 import { NEXUI_TEXTS } from '../vendor/nexui'
-import de from './de.json'
-import en from './en.json'
+import deOwn from './de.json'
+import enOwn from './en.json'
+import { folkDe, folkEn } from './folk'
+
+// nexfolk's own texts and those of its contact pages (`i18n/folk/`), as the app ships them.
+const de = { ...deOwn, ...folkDe }
+const en = { ...enOwn, ...folkEn }
 
 function flat(tree: Record<string, unknown>, prefix = ''): Map<string, string> {
   const out = new Map<string, string>()

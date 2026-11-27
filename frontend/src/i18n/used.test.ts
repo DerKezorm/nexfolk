@@ -9,8 +9,13 @@
  */
 
 import sharedEn from '../vendor/nexoidc/oidc.en.json'
-import de from './de.json'
-import en from './en.json'
+import deOwn from './de.json'
+import enOwn from './en.json'
+import { folkDe, folkEn } from './folk'
+
+// nexfolk's own texts and those of its contact pages (`i18n/folk/`), as the app ships them.
+const de = { ...deOwn, ...folkDe }
+const en = { ...enOwn, ...folkEn }
 
 /** The sentences the shared sign-in blueprint fixes word for word: not ours to change. */
 const sharedErrors: string[] = Object.values(sharedEn.oidc.error)

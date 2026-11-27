@@ -1,6 +1,7 @@
 /** Small pieces of nexfolk's pages, built from nexfolk' look (tokens, `nn-` classes). */
 import { BookUser, Cloud, Users } from 'lucide-react'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { Buch, Kontakt } from './data'
 import { farbIdx, hatPerson, kuerzel, recht, S, vorname } from './store'
@@ -52,18 +53,19 @@ export function BuchMark({ b, size = 14 }: { b: Buch; size?: number }) {
 
 /** Who else sees an address book, as a small sign after its name (Befund 1 and 2: the count stays on the right). */
 export function BuchZusatz({ b }: { b: Buch }) {
+  const { t } = useTranslation()
   const r = recht(b)
   if (b.besitzer !== S.ich) {
     return (
-      <span className="shrink-0 text-[11px] text-mist-500" title={`Von ${vorname(b.besitzer)} geteilt, du darfst ${r === 'lesen' ? 'lesen' : 'ändern'}`}>
-        von {vorname(b.besitzer)}
+      <span className="shrink-0 text-[11px] text-mist-500" title={t(r === 'lesen' ? 'folk.ui.sharedByRead' : 'folk.ui.sharedByWrite', { name: vorname(b.besitzer) })}>
+        {t('folk.ui.from', { name: vorname(b.besitzer) })}
       </span>
     )
   }
   if (b.freigaben.length)
     return (
-      <span title={'Geteilt mit ' + b.freigaben.map((f) => vorname(f.konto)).join(', ')} className="inline-flex shrink-0">
-        <Users aria-label="geteilt" className="h-3 w-3 text-mist-500" strokeWidth={2.2} />
+      <span title={t('folk.ui.sharedWith', { names: b.freigaben.map((f) => vorname(f.konto)).join(', ') })} className="inline-flex shrink-0">
+        <Users aria-label={t('folk.ui.shared')} className="h-3 w-3 text-mist-500" strokeWidth={2.2} />
       </span>
     )
   return null
@@ -81,9 +83,10 @@ export function SidebarHead({ title, action }: { title: string; action?: ReactNo
 
 /** A small marker "only in nexfolk" for fields that reach no phone. */
 export function NurApp() {
+  const { t } = useTranslation()
   return (
-    <span className="rounded-md border border-dashed border-accent-700 px-1.5 text-[10.5px] font-semibold text-accent-400" title="Bleibt in nexfolk und kommt auf kein Handy">
-      nur in nexfolk
+    <span className="rounded-md border border-dashed border-accent-700 px-1.5 text-[10.5px] font-semibold text-accent-400" title={t('folk.ui.onlyHereHint')}>
+      {t('folk.ui.onlyHere')}
     </span>
   )
 }
