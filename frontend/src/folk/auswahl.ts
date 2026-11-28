@@ -6,8 +6,7 @@
  */
 import { useState } from 'react'
 
-/** The kind of data a dragged row carries: the ids of the contacts as JSON (the sidebar's books take it). */
-export const ZIEH_TYP = 'application/x-nexfolk-contacts'
+import { KONTAKTE_TYP } from './zeile'
 
 /** The ticked ids among the contacts shown, in the order they are shown; `null` while nothing is being selected. */
 export function sichtbareAuswahl(auswahl: readonly string[] | null, gezeigt: readonly { id: string }[]): string[] | null {
@@ -31,10 +30,10 @@ export function useAuswahl(gezeigt: readonly { id: string }[]) {
 /** What a dragged row takes along: the whole selection when the row is part of it, else that contact alone. */
 export const zugIds = (id: string, auswahl: readonly string[] | null): string[] => (auswahl?.includes(id) ? [...auswahl] : [id])
 
-/** The start of dragging contacts (desktop only): their ids for the sidebar's books, copy or move, a small picture
- * that says how many. */
+/** The start of dragging contacts (desktop only): their ids for the sidebar's books (which ask whether to copy or
+ * move, so both are allowed), and a small picture that says how many. */
 export function ziehenBeginnen(e: React.DragEvent, ids: string[], text: string) {
-  e.dataTransfer.setData(ZIEH_TYP, JSON.stringify(ids))
+  e.dataTransfer.setData(KONTAKTE_TYP, JSON.stringify(ids))
   e.dataTransfer.effectAllowed = 'copyMove'
   if (typeof e.dataTransfer.setDragImage !== 'function') return
   const bild = document.createElement('div')

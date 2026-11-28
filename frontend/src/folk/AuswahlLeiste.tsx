@@ -7,9 +7,8 @@
 import { useTranslation } from 'react-i18next'
 
 import { Check } from '../components/Check'
-import { bestaetigen, etikettenDruck, etikettWahl } from './dialogs'
+import { bestaetigen, etikettenDruck, etikettWahl, verschiebenDialog } from './dialogs'
 import { notiz } from './host'
-import { inListe } from './listenAktionen'
 import { massenDialog } from './MassenDialog'
 import { exportieren } from './mehrere'
 import { loeschen, S } from './store'
@@ -26,7 +25,7 @@ export function AuswahlLeiste({ auswahl, alle, setAuswahl }: { auswahl: string[]
         <Check checked={n === alle.length && n > 0} onChange={(an) => setAuswahl(an ? [...alle] : [])} aria-label={t('folk.list.select.all')} />
         <span data-testid="selection-count">{t('folk.list.select.count', { count: n })}</span>
       </label>
-      <button type="button" className={KNOPF} disabled={!n || S.probe.offline} onClick={() => inListe(auswahl, fertig, 'verschieben')}>{t('folk.list.select.move')}</button>
+      <button type="button" className={KNOPF} disabled={!n || S.probe.offline} onClick={() => verschiebenDialog(auswahl, fertig, 'verschieben')}>{t('folk.list.select.move')}</button>
       <button type="button" className={KNOPF} disabled={!n} onClick={() => etikettWahl(auswahl)}>{t('folk.list.select.labels')}</button>
       <button type="button" className={KNOPF} disabled={!n || S.probe.offline} onClick={() => massenDialog(auswahl)}>{t('folk.list.select.edit')}</button>
       <button type="button" className={KNOPF} disabled={!n || S.probe.offline} onClick={() => etikettenDruck({ art: 'auswahl', ids: auswahl })}>{t('folk.print.selectionButton')}</button>

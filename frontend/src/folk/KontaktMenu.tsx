@@ -7,9 +7,8 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { Menu } from '../components/Menu'
-import { bestaetigen, etikettWahl } from './dialogs'
+import { bestaetigen, etikettWahl, verschiebenDialog } from './dialogs'
 import { notiz } from './host'
-import { inListe, KOPIEREN_DA } from './listenAktionen'
 import { exportieren, mailAdressen, mailtoVon, schreibbar } from './mehrere'
 import { anzeigeName, buch, kontakt, loeschen, quellName, S, schreibbareBuecher, vorname, welcherBleibt, zusammenfuehren } from './store'
 
@@ -25,7 +24,7 @@ export function menuPunkte(ids: readonly string[]) {
     oeffnen: ks.length === 1,
     bearbeiten: ks.length === 1 ? { geht: darf.length === 1 && !offline } : null,
     mail: { geht: mailAdressen(ids).length > 0 },
-    kopieren: { geht: KOPIEREN_DA && !offline && schreibbareBuecher().length > 0 },
+    kopieren: { geht: !offline && schreibbareBuecher().length > 0 },
     verschieben: darf.length > 0 ? { geht: !offline } : null,
     zusammen: ks.length === 2 ? { geht: darf.length > 0 && !offline } : null,
     loeschen: darf.length > 0 ? { geht: !offline } : null,
@@ -70,7 +69,7 @@ export function KontaktMenu({ wo, ids, hier, zu, fertig }: { wo: MenuWo; ids: st
       ja: t('folk.list.select.deleteYes'),
       gefahr: true,
       beiJa: async () => {
-        await loeschen([...ids])
+        if (!(await loeschen([...ids]))) return
         fertig()
         notiz(t('folk.list.select.deleted'))
       },
@@ -86,9 +85,9 @@ export function KontaktMenu({ wo, ids, hier, zu, fertig }: { wo: MenuWo; ids: st
       )}
       <button type="button" role="menuitem" className="nn-menu-item" disabled={!p.mail.geht} onClick={erst(() => window.location.assign(mailtoVon(ids)))}>{t('folk.menu.mail')}</button>
       <div className="my-1 h-px bg-ink-700" />
-      <button type="button" role="menuitem" className="nn-menu-item" disabled={!p.kopieren.geht} onClick={erst(() => inListe([...ids], fertig, 'kopieren'))}>{t('folk.menu.copy')}</button>
+      <button type="button" role="menuitem" className="nn-menu-item" disabled={!p.kopieren.geht} onClick={erst(() => verschiebenDialog([...ids], fertig, 'kopieren'))}>{t('folk.menu.copy')}</button>
       {p.verschieben && (
-        <button type="button" role="menuitem" className="nn-menu-item" disabled={!p.verschieben.geht} onClick={erst(() => inListe([...ids], fertig, 'verschieben'))}>{t('folk.menu.move')}</button>
+        <button type="button" role="menuitem" className="nn-menu-item" disabled={!p.verschieben.geht} onClick={erst(() => verschiebenDialog([...ids], fertig, 'verschieben'))}>{t('folk.menu.move')}</button>
       )}
       <button type="button" role="menuitem" className="nn-menu-item" onClick={erst(() => etikettWahl([...ids]))}>{t('folk.menu.labels')}</button>
       {p.zusammen && (

@@ -210,7 +210,7 @@ describe('the context menu (N1)', () => {
     breit = true
     await zeigen('/')
     await rechtsklick('c1')
-    expect(menuPunkte()).toEqual(['Open', 'Edit', 'Send an email', 'Copy to list … (off)', 'Move to list …', 'Labels …', 'Export', 'Delete …'])
+    expect(menuPunkte()).toEqual(['Open', 'Edit', 'Send an email', 'Copy to list …', 'Move to list …', 'Labels …', 'Export', 'Delete …'])
   })
 
   it('offers a contact one may only read no changes', async () => {
@@ -218,7 +218,7 @@ describe('the context menu (N1)', () => {
     breit = true
     await zeigen('/')
     await rechtsklick('c3')
-    expect(menuPunkte()).toEqual(['Open', 'Edit (off)', 'Send an email', 'Copy to list … (off)', 'Labels …', 'Export'])
+    expect(menuPunkte()).toEqual(['Open', 'Edit (off)', 'Send an email', 'Copy to list …', 'Labels …', 'Export'])
     expect(document.body.querySelector('[data-testid="contact-menu"]')?.textContent).toContain('Read only: Herbert may change it.')
   })
 
@@ -229,7 +229,7 @@ describe('the context menu (N1)', () => {
     await klick(kaestchen('Ruth Adler'))
     await klick(kaestchen('Paul Brandt'))
     await rechtsklick('c2')
-    expect(menuPunkte()).toEqual(['Send an email', 'Copy to list … (off)', 'Move to list …', 'Labels …', 'Merge …', 'Export', 'Delete …'])
+    expect(menuPunkte()).toEqual(['Send an email', 'Copy to list …', 'Move to list …', 'Labels …', 'Merge …', 'Export', 'Delete …'])
     await klick(knopf('Delete …', document.body.querySelector('[data-testid="contact-menu"]')!))
     expect(document.body.textContent).toContain('Delete 2 contacts?')
     await klick(knopf('Delete'))
