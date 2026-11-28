@@ -484,6 +484,14 @@ def write(lines: list[Line] | None, old: Fields | None, new: Fields, uid: str) -
     return _card(body)
 
 
+def with_uid(text: str, uid: str) -> str:
+    """The card with another UID (a copy of it): the UID line is written anew where it stood, every other line stays
+    as it was, the phone's own lines and the photo included."""
+    lines, fields = parse(text)
+    lines = [Line(line.group, line.name, line.params, uid) if line.name == "UID" else line for line in lines]
+    return write(lines, fields, fields, uid)
+
+
 def _card(body: list[str]) -> str:
     from datetime import UTC, datetime
 

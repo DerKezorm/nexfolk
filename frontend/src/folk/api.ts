@@ -28,6 +28,8 @@ export type ApiContact = {
 }
 export type ApiBook = {
   id: string; name: string; color: string; owner: number; right: 'own' | 'read' | 'write'; origin: string; count: number
+  /** A symbol of `lib/symbols.ts`, "" for the book's default look; a server of before sends none. */
+  icon?: string
   shares: { account: number; right: 'read' | 'write' }[]
   source: { kind: 'icloud' | 'google' | 'carddav'; write: boolean; user: string; last_sync_at: string | null; error: string } | null
   moved?: { kind: 'icloud' | 'google' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
@@ -98,7 +100,7 @@ const uhrzeit = (iso: string) => formatMoment(iso, i18n.language)
 
 export function buchVon(b: ApiBook, ich: number): Buch {
   return {
-    id: b.id, name: b.name, farbe: b.color, besitzer: b.owner, quelle: b.source?.kind ?? 'eigen', herkunft: b.origin || undefined, anzahl: b.count,
+    id: b.id, name: b.name, farbe: b.color, icon: b.icon ?? '', besitzer: b.owner, quelle: b.source?.kind ?? 'eigen', herkunft: b.origin || undefined, anzahl: b.count,
     mitlesen: b.source ? { konto: b.source.user, schreiben: b.source.write, stand: b.source.last_sync_at ? uhrzeit(b.source.last_sync_at) : i18n.t('folk.store.never'), fehler: b.source.error } : undefined,
     umzug: b.moved
       ? { art: b.moved.kind, konto: b.moved.user, url: b.moved.url, href: b.moved.href, am: uhrzeit(b.moved.at), geholt: b.moved.pulled_at ? uhrzeit(b.moved.pulled_at) : undefined, zurueck: b.moved.returned_at ? uhrzeit(b.moved.returned_at) : undefined }
@@ -118,8 +120,8 @@ export const etikettVon = (l: { id: string; name: string; color: string }): Etik
 export const folkApi = {
   state: () => api<ApiState>('/api/folk'),
   trash: () => api<{ contacts: ApiContact[]; days: number }>('/api/trash'),
-  createBook: (name: string, color: string) => api<{ id: string }>('/api/books', { method: 'POST', body: { name, color } }),
-  updateBook: (id: string, body: { name?: string; color?: string }) => api<void>(`/api/books/${id}`, { method: 'PATCH', body }),
+  createBook: (name: string, color: string, icon = '') => api<{ id: string }>('/api/books', { method: 'POST', body: { name, color, ...(icon ? { icon } : {}) } }),
+  updateBook: (id: string, body: { name?: string; color?: string; icon?: string }) => api<void>(`/api/books/${id}`, { method: 'PATCH', body }),
   deleteBook: (id: string) => api<void>(`/api/books/${id}`, { method: 'DELETE' }),
   share: (id: string, account: number, right: 'read' | 'write') => api<void>(`/api/books/${id}/shares/${account}`, { method: 'PUT', body: { right } }),
   unshare: (id: string, account: number) => api<void>(`/api/books/${id}/shares/${account}`, { method: 'DELETE' }),
@@ -130,6 +132,8 @@ export const folkApi = {
   setPhoto: (id: string, picture: Blob) => api<ApiContact>(`/api/contacts/${id}/photo`, { method: 'PUT', raw: picture }),
   removePhoto: (id: string) => api<ApiContact>(`/api/contacts/${id}/photo`, { method: 'DELETE' }),
   move: (ids: string[], book: string) => api<{ moved: number }>('/api/contacts/move', { method: 'POST', body: { ids, book } }),
+  /** Copies with a new id and UID; contacts already in the book are skipped. */
+  copy: (ids: string[], book: string) => api<{ copied: number; ids: string[] }>('/api/contacts/copy', { method: 'POST', body: { ids, book } }),
   remove: (ids: string[]) => api<{ deleted: number }>('/api/contacts/delete', { method: 'POST', body: { ids } }),
   label: (ids: string[], label: string, on: boolean) => api<void>('/api/contacts/label', { method: 'POST', body: { ids, label, on } }),
   restore: (id: string) => api<ApiContact>(`/api/trash/${id}/restore`, { method: 'POST' }),

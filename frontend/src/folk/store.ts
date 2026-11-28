@@ -302,18 +302,36 @@ export function quellenVon(buecher: Buch[]): QuelleKonto[] {
   })
 }
 
-/** A change on the server, then everything anew; a refusal shows its reason. */
-async function tun<T>(schritt: () => Promise<T>, gut?: string): Promise<T | undefined> {
+/** What an action answers when it went through: the server's answer, or `true` for a step that answers nothing (a
+ * 204). Only a refusal answers `undefined`, so a caller can always tell the two apart. */
+export type Erfolg<T> = [T] extends [void] ? true : T
+
+/** A change on the server, then everything anew; a refusal shows its reason and answers `undefined`. */
+async function tun<T>(schritt: () => Promise<T>, gut?: string): Promise<Erfolg<T> | undefined> {
   try {
     const out = await schritt()
     await laden()
     if (gut) notiz(gut)
-    return out
+    return (out === undefined ? true : out) as Erfolg<T>
   } catch (fehler) {
     notiz(problemText(fehler))
     await laden().catch(() => undefined)
     return undefined
   }
+}
+
+/** A change made from a dialog: a refusal is thrown on, for the dialog to show in itself. Once the server took it, a
+ * load that fails afterwards only shows a notice, so the dialog still closes and nothing is sent twice. */
+async function imDialog<T>(schritt: () => Promise<T>): Promise<T> {
+  let out: T
+  try {
+    out = await schritt()
+  } catch (fehler) {
+    await laden().catch(() => undefined)
+    throw fehler
+  }
+  await laden().catch((fehler: unknown) => notiz(problemText(fehler)))
+  return out
 }
 
 // ---- Actions ----------------------------------------------------------------------------------------------------------
@@ -369,12 +387,17 @@ export async function fotoSetzen(id: string, bild: Blob | null): Promise<boolean
 }
 
 export const verschieben = (ids: string[], ziel: string) => tun(() => folkApi.move(ids, ziel))
+/** Copies into `ziel` (new card, new UID); those already in it the server skips. Also out of a book only read. */
+export const kopieren = (ids: string[], ziel: string) => tun(() => folkApi.copy(ids, ziel))
 export const einsortiert = (id: string) => tun(() => folkApi.sorted(id))
 export const loeschen = (ids: string[]) => tun(() => folkApi.remove(ids))
 export const etikettSetzen = (ids: string[], etikettId: string, an: boolean) => tun(() => folkApi.label(ids, etikettId, an))
 
-export const buchAnlegen = (name: string, farbe: string) => tun(async () => (await folkApi.createBook(name, farbe)).id)
-export const buchAendern = (id: string, name: string, farbe: string) => tun(() => folkApi.updateBook(id, { name, color: farbe }))
+/** A new address book; answers its id, a refusal is thrown (the dialog shows it). */
+export const buchAnlegen = (name: string, farbe: string, icon = '') => imDialog(async () => (await folkApi.createBook(name, farbe, icon)).id)
+/** Name, color and symbol of a book; `icon` left out stays as it is. A refusal is thrown (the dialog shows it). */
+export const buchAendern = (id: string, name: string, farbe: string, icon?: string) =>
+  imDialog(() => folkApi.updateBook(id, { name, color: farbe, ...(icon !== undefined ? { icon } : {}) }))
 export const buchLoeschen = (id: string) => tun(() => folkApi.deleteBook(id))
 export const freigabeSetzen = (b: Buch, konto: KontoId, r: Recht) => tun(() => folkApi.share(b.id, konto, RECHT_OUT(r)))
 export const freigabeWeg = (b: Buch, konto: KontoId) => tun(() => folkApi.unshare(b.id, konto))
@@ -382,8 +405,8 @@ export const zurueckschreiben = (b: Buch, an: boolean) => tun(() => folkApi.sour
 export const abgleichen = (b: Buch) => tun(() => folkApi.sourceSync(b.id))
 export const standardSetzen = (id: string) => tun(() => folkApi.defaultBook(id))
 
-export const etikettAnlegen = (name: string, farbe: string) => tun(async () => (await folkApi.createLabel(name, farbe)).id)
-export const etikettAendern = (id: string, name: string, farbe: string) => tun(() => folkApi.updateLabel(id, { name, color: farbe }))
+export const etikettAnlegen = (name: string, farbe: string) => imDialog(async () => (await folkApi.createLabel(name, farbe)).id)
+export const etikettAendern = (id: string, name: string, farbe: string) => imDialog(() => folkApi.updateLabel(id, { name, color: farbe }))
 export const etikettLoeschen = (id: string) => tun(() => folkApi.deleteLabel(id))
 
 export async function papierkorbLaden() {
