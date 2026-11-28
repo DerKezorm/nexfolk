@@ -13,6 +13,8 @@ export type Buch = {
   id: string
   name: string
   farbe: string
+  /** A symbol of `lib/symbols.ts`; "" shows the book's default look (`BuchMark`). Only in nexfolk. */
+  icon: string
   besitzer: KontoId
   quelle: Quelle
   /** Read along from a source: the source stays the source, the phone takes it from there. */

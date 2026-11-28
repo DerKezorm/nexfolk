@@ -1,6 +1,7 @@
-/** The dialogs of nexfolk. Those that open from the settings (an address book, adding one, sharing, back to a source,
- * fetching what is new) are built from the ui kit (`fenster.tsx`), also when the sidebar opens them; the others still
- * use nexfolk's own `Dialog`. */
+/** The dialogs of nexfolk. Those that open from the settings (adding an address book, sharing, back to a source,
+ * fetching what is new) are built from the ui kit (`fenster.tsx`), also when the sidebar opens them; an address book's
+ * and a label's own dialog are built as nexnotes' folder dialog (its `Dialog`, color field and symbol picker); the
+ * others use the same `Dialog`. */
 import { BookUser, Cloud, FileUp, Link2, Plus, Search, Server } from 'lucide-react'
 import i18n from 'i18next'
 import { useState, type ReactNode } from 'react'
@@ -8,50 +9,33 @@ import { useTranslation } from 'react-i18next'
 
 import { api } from '../api/client'
 import { Check } from '../components/Check'
+import { SymbolPicker } from '../components/SymbolPicker'
 import { problemText } from '../lib/errors'
 import { Badge, Button, CheckboxRow, Field, Notice, Row, Rows, SelectField } from '../vendor/nexui'
 import { Dialog } from '../components/Dialog'
 import { KONTEN, type Buch, type Etikett, type KontoId, type Recht } from './data'
+import { BUCH_FARBE, ETIKETT_FARBE, farbeZeigen } from './farben'
+import { FarbFeld } from './FarbFeld'
 import { Fehler, Fenster, Leise } from './fenster'
 import { neuAnmelden, NeuVerbinden } from './google'
 import { notiz, oeffnen } from './host'
 import {
   anzeigeName, buch, buchAendern, buchAnlegen, eigeneBuecher, laden, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, kontakt,
-  S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle,
+  kopieren, recht, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle,
 } from './store'
 import { BuchMark } from './ui'
-
-const FARBEN = ['#8a4f7d', '#c94c4c', '#b7800f', '#3f8f63', '#2d7c84', '#4a6491', '#6a4bb0', '#7a6f78']
 
 function Knoepfe({ children }: { children: ReactNode }) {
   return <div className="mt-5 flex flex-wrap items-center justify-end gap-2">{children}</div>
 }
-function Feld({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+
+/** A refusal inside a dialog, as nexnotes shows it in its folder dialogs. */
+function Problem({ text }: { text: string }) {
+  if (!text) return null
   return (
-    <label className="block text-sm">
-      <span className="font-medium text-mist-100">{label}</span>
-      <div className="mt-1">{children}</div>
-      {hint && <span className="mt-1 block text-xs text-mist-500">{hint}</span>}
-    </label>
-  )
-}
-function Farben({ wert, onChange }: { wert: string; onChange: (f: string) => void }) {
-  const { t } = useTranslation()
-  return (
-    <div role="radiogroup" aria-label={t('folk.dialogs.color')} className="flex flex-wrap gap-2">
-      {FARBEN.map((f) => (
-        <button
-          key={f}
-          type="button"
-          role="radio"
-          aria-checked={f === wert}
-          aria-label={t('folk.dialogs.colorOf', { color: f })}
-          onClick={() => onChange(f)}
-          className={'h-7 w-7 rounded-full ' + (f === wert ? 'ring-2 ring-mist-100 ring-offset-2 ring-offset-ink-850' : '')}
-          style={{ background: f }}
-        />
-      ))}
-    </div>
+    <p role="alert" className="rounded-[9px] border border-bad-500/40 bg-bad-500/10 px-3 py-2 text-sm text-bad-500">
+      {text}
+    </p>
   )
 }
 
@@ -69,47 +53,76 @@ export function bestaetigen({ titel, text, ja, gefahr = false, beiJa }: { titel:
   ))
 }
 
-// ---- Address book: new, name and color -------------------------------------------------------------------------------
+// ---- Address book: new or edit (name, symbol, color), as nexnotes' folder dialog -----------------------------------------
+
+/** The name of a book or a label beside a preview of its mark; the form sends with Enter. */
+function NameMitMarke({ marke, name, setName }: { marke: ReactNode; name: string; setName: (name: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[9px] border border-ink-700" data-testid="look-preview">
+        {marke}
+      </span>
+      <input className="nn-field" value={name} aria-label={t('folk.dialogs.name')} placeholder={t('folk.dialogs.namePlaceholder')} onChange={(event) => setName(event.target.value)} />
+    </div>
+  )
+}
+
+/** Saving from a dialog: busy while it runs, closed when the server took it, its refusal shown inside. */
+function useSichern(zu: () => void) {
+  const [problem, setProblem] = useState('')
+  const [laeuft, setLaeuft] = useState(false)
+  const sichern = async (schritt: () => Promise<unknown>, danach?: () => void) => {
+    if (laeuft) return
+    setLaeuft(true)
+    setProblem('')
+    try {
+      await schritt()
+      zu()
+      danach?.()
+    } catch (fehler) {
+      setProblem(problemText(fehler))
+      setLaeuft(false)
+    }
+  }
+  return { problem, laeuft, sichern }
+}
 
 function BuchForm({ b, zu }: { b?: Buch; zu: () => void }) {
   const { t } = useTranslation()
   const [name, setName] = useState(b?.name ?? '')
-  const [farbe, setFarbe] = useState(b?.farbe ?? FARBEN[3])
-  const [fehler, setFehler] = useState('')
+  const [icon, setIcon] = useState(b?.icon ?? '')
+  const [farbe, setFarbe] = useState(b?.farbe ?? BUCH_FARBE)
+  const { problem, laeuft, sichern } = useSichern(zu)
+  const weiter = (event: React.FormEvent) => {
+    event.preventDefault()
+    const neu = name.trim()
+    if (!neu) return
+    void sichern(
+      // An unchanged symbol is not sent, so a server that knows none yet still takes name and color.
+      () => (b ? buchAendern(b.id, neu, farbe, icon !== b.icon ? icon : undefined) : buchAnlegen(neu, farbe, icon)),
+      () => { if (!b) notiz(t('folk.dialogs.book.created', { name: neu })) },
+    )
+  }
   return (
-    <Fenster
-      titel={t(b ? 'folk.dialogs.book.editTitle' : 'folk.dialogs.book.newTitle')}
-      zu={zu}
-      testId="book-form"
-      knoepfe={
-        <>
-          <Button kind="secondary" icon="X" onClick={zu}>{t('common.cancel')}</Button>
-          <Button
-            kind="primary"
-            icon="Check"
-            testId="book-save"
-            onClick={async () => {
-              if (!name.trim()) return setFehler(t('folk.dialogs.book.nameMissing'))
-              if (b) {
-                if ((await buchAendern(b.id, name.trim(), farbe)) === undefined) return
-              } else if ((await buchAnlegen(name.trim(), farbe)) === undefined) return
-              zu()
-              if (!b) notiz(t('folk.dialogs.book.created', { name: name.trim() }))
-            }}
-          >
+    <Dialog title={t(b ? 'folk.dialogs.book.editTitle' : 'folk.dialogs.book.newTitle')} onClose={zu}>
+      <form onSubmit={weiter} className="space-y-4" data-testid="book-form">
+        <NameMitMarke marke={<BuchMark b={{ icon, farbe, mitlesen: b?.mitlesen }} size={20} />} name={name} setName={setName} />
+        <FarbFeld wert={farbe} onChange={setFarbe} />
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold tracking-wide text-mist-500 uppercase">{t('folders.style.icon')}</legend>
+          <SymbolPicker value={icon} onChange={setIcon} color={farbeZeigen(farbe)} />
+        </fieldset>
+        <p className="text-xs text-mist-500">{t('folk.dialogs.book.lookHint')}</p>
+        <Problem text={problem} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.cancel')}</button>
+          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || !name.trim()} data-testid="book-save">
             {t(b ? 'folk.dialogs.save' : 'folk.dialogs.create')}
-          </Button>
-        </>
-      }
-    >
-      <Field label={t('folk.dialogs.name')} value={name} placeholder={t('folk.dialogs.namePlaceholder')} onChange={(e) => setName(e.target.value)} />
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">{t('folk.dialogs.color')}</span>
-        <Farben wert={farbe} onChange={setFarbe} />
-        <Leise>{t('folk.dialogs.book.colorHint')}</Leise>
-      </div>
-      <Fehler text={fehler} />
-    </Fenster>
+          </button>
+        </div>
+      </form>
+    </Dialog>
   )
 }
 export const buchDialog = (b?: Buch) => oeffnen((zu) => <BuchForm b={b} zu={zu} />)
@@ -218,19 +231,25 @@ export const teilenDialog = (b: Buch) => oeffnen((zu) => <Teilen b={b} zu={zu} /
 function EtikettForm({ e, zu }: { e?: Etikett; zu: () => void }) {
   const { t } = useTranslation()
   const [name, setName] = useState(e?.name ?? '')
-  const [farbe, setFarbe] = useState(e?.farbe ?? FARBEN[2])
+  const [farbe, setFarbe] = useState(e?.farbe ?? ETIKETT_FARBE)
+  const { problem, laeuft, sichern } = useSichern(zu)
+  const weiter = (event: React.FormEvent) => {
+    event.preventDefault()
+    const neu = name.trim()
+    if (neu) void sichern(() => (e ? etikettAendern(e.id, neu, farbe) : etikettAnlegen(neu, farbe)))
+  }
   return (
-    <Dialog title={t(e ? 'folk.dialogs.label.renameTitle' : 'folk.dialogs.label.newTitle')} onClose={zu}>
-      <div className="space-y-4">
-        <Feld label={t('folk.dialogs.name')} hint={t('folk.dialogs.label.nameHint')}>
-          <input className="nn-field" value={name} onChange={(x) => setName(x.target.value)} placeholder={t('folk.dialogs.namePlaceholder')} autoFocus />
-        </Feld>
-        <Farben wert={farbe} onChange={setFarbe} />
-      </div>
-      <Knoepfe>
-        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.cancel')}</button>
-        <button type="button" className="nn-btn nn-btn-accent" disabled={!name.trim()} onClick={async () => { const ok = e ? await etikettAendern(e.id, name.trim(), farbe) : await etikettAnlegen(name.trim(), farbe); if (ok !== undefined) zu() }}>{t(e ? 'folk.dialogs.save' : 'folk.dialogs.create')}</button>
-      </Knoepfe>
+    <Dialog title={t(e ? 'folk.dialogs.label.editTitle' : 'folk.dialogs.label.newTitle')} onClose={zu}>
+      <form onSubmit={weiter} className="space-y-4" data-testid="label-form">
+        <NameMitMarke marke={<span aria-hidden className="h-3 w-3 rounded-full" style={{ background: farbeZeigen(farbe) }} />} name={name} setName={setName} />
+        <FarbFeld wert={farbe} onChange={setFarbe} />
+        <p className="text-xs text-mist-500">{t('folk.dialogs.label.nameHint')}</p>
+        <Problem text={problem} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.cancel')}</button>
+          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || !name.trim()}>{t(e ? 'folk.dialogs.save' : 'folk.dialogs.create')}</button>
+        </div>
+      </form>
     </Dialog>
   )
 }
@@ -241,13 +260,27 @@ export { etikettenDruck } from './PrintDialog'
 
 // ---- Several contacts at once (Befund 5) -------------------------------------------------------------------------------
 
-function Verschieben({ ids, zu, fertig }: { ids: string[]; zu: () => void; fertig: () => void }) {
+/** Moving (the default) or copying contacts into another address book. */
+export type Art = 'verschieben' | 'kopieren'
+
+/** Out of a book the account may only read nothing can be moved, only copied. */
+const nurLesen = (id: string) => {
+  const k = kontakt(id)
+  return !k || recht(buch(k.buch)) === 'lesen'
+}
+
+/** The notice after copying or moving: how many went into which book. */
+const fertigText = (art: Art, anzahl: number, name: string) =>
+  i18n.t(art === 'kopieren' ? 'folk.dialogs.drop.copied' : 'folk.dialogs.drop.moved', { count: anzahl, name })
+
+function Verschieben({ ids, zu, fertig, art }: { ids: string[]; zu: () => void; fertig: () => void; art: Art }) {
   const { t } = useTranslation()
   const ziele = schreibbareBuecher()
   const [ziel, setZiel] = useState(ziele.find((b) => b.freigaben.length)?.id ?? ziele[0]?.id ?? '')
-  const zuLesen = ids.filter((id) => { const k = kontakt(id); return k && !schreibbareBuecher().some((b) => b.id === k.buch) }).length
+  const zuLesen = art === 'kopieren' ? 0 : ids.filter(nurLesen).length
+  const [laeuft, setLaeuft] = useState(false)
   return (
-    <Dialog title={t('folk.dialogs.move.title', { count: ids.length })} onClose={zu}>
+    <Dialog title={t(art === 'kopieren' ? 'folk.dialogs.copy.title' : 'folk.dialogs.move.title', { count: ids.length })} onClose={zu}>
       <div className="space-y-2 text-sm">
         {ziele.map((b) => (
           <label key={b.id} className={'flex items-center gap-3 rounded-[12px] border px-4 py-2.5 ' + (ziel === b.id ? 'border-accent-500 bg-[var(--color-accent-wash)]' : 'border-ink-700')}>
@@ -258,28 +291,89 @@ function Verschieben({ ids, zu, fertig }: { ids: string[]; zu: () => void; ferti
           </label>
         ))}
         {zuLesen > 0 && <p className="text-xs text-mist-500">{t('folk.dialogs.move.readOnly', { count: zuLesen })}</p>}
-        <p className="text-xs text-mist-500">{t('folk.dialogs.move.devicesHint')}</p>
+        <p className="text-xs text-mist-500">{t(art === 'kopieren' ? 'folk.dialogs.copy.devicesHint' : 'folk.dialogs.move.devicesHint')}</p>
       </div>
       <Knoepfe>
         <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.cancel')}</button>
         <button
           type="button"
           className="nn-btn nn-btn-accent"
+          disabled={!ziel || laeuft}
+          data-testid="move-go"
           onClick={async () => {
-            const darf = ids.filter((id) => { const k = kontakt(id); return k && schreibbareBuecher().some((b) => b.id === k.buch) })
-            if (!darf.length || (await verschieben(darf, ziel)) === undefined) return
+            // Copying takes every contact (the server skips those already there); moving only those the account may change.
+            const welche = art === 'kopieren' ? ids : ids.filter((id) => !nurLesen(id))
+            if (!welche.length) return
+            setLaeuft(true)
+            const r = art === 'kopieren' ? await kopieren(welche, ziel) : await verschieben(welche, ziel)
+            setLaeuft(false)
+            if (r === undefined) return
             zu()
             fertig()
-            notiz(t('folk.dialogs.move.done', { name: buch(ziel)?.name ?? '' }))
+            notiz(fertigText(art, 'copied' in r ? r.copied : r.moved, buch(ziel)?.name ?? ''))
           }}
         >
-          {t('folk.dialogs.move.go')}
+          {t(art === 'kopieren' ? 'folk.dialogs.copy.go' : 'folk.dialogs.move.go')}
         </button>
       </Knoepfe>
     </Dialog>
   )
 }
-export const verschiebenDialog = (ids: string[], fertig: () => void) => oeffnen((zu) => <Verschieben ids={ids} zu={zu} fertig={fertig} />)
+/** Moves (or with `art` 'kopieren' copies) contacts into an address book picked in a dialog; `fertig` runs after. */
+export const verschiebenDialog = (ids: string[], fertig: () => void, art: Art = 'verschieben') =>
+  oeffnen((zu) => <Verschieben ids={ids} zu={zu} fertig={fertig} art={art} />)
+
+// ---- Contacts dropped on an address book in the sidebar (N3) ------------------------------------------------------------
+
+function Ablegen({ ids, schonDa, ziel, zu }: { ids: string[]; schonDa: number; ziel: Buch; zu: () => void }) {
+  const { t } = useTranslation()
+  const [laeuft, setLaeuft] = useState(false)
+  const nurKopieren = ids.some(nurLesen)
+  const los = async (art: Art) => {
+    if (laeuft) return
+    setLaeuft(true)
+    const r = art === 'kopieren' ? await kopieren(ids, ziel.id) : await verschieben(ids, ziel.id)
+    // A refusal shows as a notice (`tun`); the question stays for another try.
+    if (r === undefined) return setLaeuft(false)
+    zu()
+    notiz(fertigText(art, 'copied' in r ? r.copied : r.moved, ziel.name))
+  }
+  return (
+    <Dialog title={t('folk.dialogs.drop.title', { count: ids.length, name: ziel.name })} onClose={zu} lead={<BuchMark b={ziel} size={16} />}>
+      <div className="space-y-2 text-sm text-mist-300" data-testid="drop-question">
+        <p>{t(nurKopieren ? 'folk.dialogs.drop.textCopy' : 'folk.dialogs.drop.text', { count: ids.length, name: ziel.name })}</p>
+        {nurKopieren && <p className="text-xs text-mist-500">{t('folk.dialogs.drop.readOnly')}</p>}
+        {schonDa > 0 && <p className="text-xs text-mist-500">{t('folk.dialogs.drop.already', { count: schonDa, name: ziel.name })}</p>}
+      </div>
+      <Knoepfe>
+        <button type="button" className="nn-btn nn-btn-ghost" onClick={zu}>{t('common.cancel')}</button>
+        <button type="button" className={'nn-btn ' + (nurKopieren ? 'nn-btn-accent' : 'nn-btn-ghost')} disabled={laeuft} onClick={() => void los('kopieren')} data-testid="drop-copy">
+          {t('folk.dialogs.copy.go')}
+        </button>
+        {!nurKopieren && (
+          <button type="button" className="nn-btn nn-btn-accent" disabled={laeuft} onClick={() => void los('verschieben')} data-testid="drop-move">
+            {t('folk.dialogs.move.go')}
+          </button>
+        )}
+      </Knoepfe>
+    </Dialog>
+  )
+}
+
+/** Contacts dropped on an address book: asked each time whether to copy or move them there. Those already in it are
+ * left out (with nothing left only a notice); out of a book only read they can only be copied. A book the account may
+ * not change takes nothing. */
+export function kopierenOderVerschieben(ids: string[], zielBuchId: string) {
+  const ziel = buch(zielBuchId)
+  if (!ziel || recht(ziel) === 'lesen') return
+  const bekannt = [...new Set(ids)].filter((id) => kontakt(id))
+  const welche = bekannt.filter((id) => kontakt(id)!.buch !== zielBuchId)
+  if (!welche.length) {
+    if (bekannt.length) notiz(i18n.t('folk.dialogs.drop.allThere', { count: bekannt.length, name: ziel.name }))
+    return
+  }
+  oeffnen((zu) => <Ablegen ids={welche} schonDa={bekannt.length - welche.length} ziel={ziel} zu={zu} />)
+}
 
 function EtikettWahl({ ids, zu }: { ids: string[]; zu: () => void }) {
   const { t } = useTranslation()

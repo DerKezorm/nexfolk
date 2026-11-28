@@ -1,6 +1,5 @@
 {
   "color": "Farbe",
-  "colorOf": "Farbe {{color}}",
   "name": "Name",
   "namePlaceholder": "zum Beispiel Verein",
   "save": "Sichern",
@@ -15,11 +14,31 @@
     "carddav": "CardDAV-Server"
   },
   "book": {
-    "editTitle": "Name und Farbe",
+    "editTitle": "Adressbuch bearbeiten",
     "newTitle": "Neues Adressbuch",
-    "nameMissing": "Gib dem Adressbuch einen Namen.",
     "created": "„{{name}}“ angelegt. Unter Einstellungen › Mein Konto › Auf iPhone und Co wählst du, auf welche Geräte es kommt.",
-    "colorHint": "Die Farbe gibt es nur in nexfolk. Aufs Handy kommt der Name."
+    "lookHint": "Symbol und Farbe gibt es nur in nexfolk. Aufs Handy kommt der Name."
+  },
+  "look": {
+    "ownColor": "Eigene Farbe {{hex}}",
+    "pickColor": "Farbe wählen",
+    "custom": "Eigene Farbe",
+    "hex": "Farbe als #rrggbb",
+    "hexWrong": "Gib die Farbe als #rrggbb an, etwa #1e3a8a.",
+    "colors": {
+      "honey": "Honig",
+      "orange": "Orange",
+      "red": "Rot",
+      "berry": "Beere",
+      "violet": "Violett",
+      "blue": "Blau",
+      "sky": "Himmel",
+      "teal": "Türkis",
+      "green": "Grün",
+      "lime": "Limette",
+      "gray": "Grau",
+      "silver": "Hellgrau"
+    }
   },
   "add": {
     "title": "Adressbuch hinzufügen",
@@ -49,7 +68,7 @@
     "hint": "Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich."
   },
   "label": {
-    "renameTitle": "Etikett umbenennen",
+    "editTitle": "Etikett bearbeiten",
     "newTitle": "Neues Etikett",
     "nameHint": "Etiketten gehören nur dir und können Kontakte aus allen Adressbüchern enthalten. Aufs Handy kommen sie nicht."
   },
@@ -75,8 +94,30 @@
     "readOnly_one": "{{count}} davon liegen in einem Adressbuch, das du nur lesen darfst. Die bleiben, wo sie sind.",
     "readOnly_other": "{{count}} davon liegen in einem Adressbuch, das du nur lesen darfst. Die bleiben, wo sie sind.",
     "devicesHint": "Geräte, die das neue Adressbuch haben, holen die Kontakte beim nächsten Abgleich. Wer es mit dir teilt, sieht sie dann auch.",
-    "go": "Verschieben",
-    "done": "Verschoben nach „{{name}}“."
+    "go": "Verschieben"
+  },
+  "copy": {
+    "title_one": "{{count}} Kontakt kopieren",
+    "title_other": "{{count}} Kontakte kopieren",
+    "devicesHint": "Die Kopien sind eigene Karten: Was du an einer änderst, bleibt bei ihr. Geräte mit dem Adressbuch holen sie beim nächsten Abgleich.",
+    "go": "Kopieren"
+  },
+  "drop": {
+    "title_one": "{{count}} Kontakt nach „{{name}}“",
+    "title_other": "{{count}} Kontakte nach „{{name}}“",
+    "text_one": "Kopieren legt eine zweite Karte in „{{name}}“ an, Verschieben nimmt den Kontakt aus seinem bisherigen Adressbuch.",
+    "text_other": "Kopieren legt zweite Karten in „{{name}}“ an, Verschieben nimmt die Kontakte aus ihren bisherigen Adressbüchern.",
+    "textCopy_one": "Kopieren legt eine zweite Karte in „{{name}}“ an, das Original bleibt, wo es ist.",
+    "textCopy_other": "Kopieren legt zweite Karten in „{{name}}“ an, die Originale bleiben, wo sie sind.",
+    "readOnly": "Aus einem Adressbuch, das du nur lesen darfst, lässt sich nichts verschieben, nur kopieren.",
+    "already_one": "{{count}} Kontakt ist schon in „{{name}}“ und bleibt außen vor.",
+    "already_other": "{{count}} Kontakte sind schon in „{{name}}“ und bleiben außen vor.",
+    "allThere_one": "Der Kontakt ist schon in „{{name}}“.",
+    "allThere_other": "Die Kontakte sind schon alle in „{{name}}“.",
+    "copied_one": "{{count}} Kontakt nach „{{name}}“ kopiert",
+    "copied_other": "{{count}} Kontakte nach „{{name}}“ kopiert",
+    "moved_one": "{{count}} Kontakt nach „{{name}}“ verschoben",
+    "moved_other": "{{count}} Kontakte nach „{{name}}“ verschoben"
   },
   "pick": {
     "title": "Etiketten",

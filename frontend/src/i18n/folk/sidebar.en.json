@@ -12,12 +12,12 @@
   "readAlong": "Read along from {{source}}, last synced: {{when}}",
   "more": "More for {{name}}",
   "book": {
-    "onlyThis": "Show only this one",
-    "nameColour": "Name and colour …",
+    "edit": "Edit …",
     "share": "Share …",
+    "newContact": "New contact here",
+    "export": "Export",
     "devices": "On which devices …",
     "printLabels": "Print address labels …",
-    "vcard": "Download as vCard",
     "syncNow": "Sync now",
     "syncFailed": "Sync with {{source}} failed: {{error}}",
     "synced": "“{{name}}” is up to date with {{source}}.",
@@ -46,7 +46,7 @@
   "label": {
     "title_one": "{{count}} contact · right-click for more",
     "title_other": "{{count}} contacts · right-click for more",
-    "rename": "Rename …",
+    "edit": "Edit …",
     "deleteAsk": "Delete the label “{{name}}”?",
     "deleteText": "Only the label disappears. The contacts stay in their address books.",
     "delete": "Delete label …"

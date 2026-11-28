@@ -1,9 +1,11 @@
 /** Small pieces of nexfolk's pages, built from nexfolk' look (tokens, `nn-` classes). */
 import { BookUser, Cloud, Users } from 'lucide-react'
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createElement, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { symbolIcon } from '../lib/symbolLook'
 import type { Buch, Kontakt } from './data'
+import { farbeZeigen } from './farben'
 import { farbIdx, hatPerson, kuerzel, recht, S, vorname } from './store'
 
 /** Beside a column (md and wider) or alone on a phone, as nexfolk' sidebar does it. */
@@ -45,10 +47,18 @@ export function KontaktBild({ k, size = 34, bild }: { k: Kontakt; size?: number;
   )
 }
 
-/** An address book's mark: the book in its color; one read along from iCloud or Google shows a cloud. */
-export function BuchMark({ b, size = 14 }: { b: Buch; size?: number }) {
-  const Icon = b.mitlesen ? Cloud : BookUser
-  return <Icon aria-hidden className="shrink-0" style={{ width: size, height: size, color: b.farbe }} strokeWidth={2} />
+/** An address book's mark: its chosen symbol in its color (as nexnotes' folders); without one the book, or a cloud for
+ * one read along from iCloud, Google or a CardDAV server. */
+export function BuchMark({ b, size = 14 }: { b: Pick<Buch, 'icon' | 'farbe' | 'mitlesen'>; size?: number }) {
+  const eigen = symbolIcon(b.icon)
+  const Icon = eigen ?? (b.mitlesen ? Cloud : BookUser)
+  return createElement(Icon, {
+    'aria-hidden': true,
+    className: 'shrink-0',
+    style: { width: size, height: size, color: farbeZeigen(b.farbe) },
+    strokeWidth: 2,
+    'data-symbol': eigen ? b.icon : b.mitlesen ? 'cloud' : 'book-user',
+  } as Parameters<typeof createElement>[1])
 }
 
 /** Who else sees an address book, as a small sign after its name (Befund 1 and 2: the count stays on the right). */

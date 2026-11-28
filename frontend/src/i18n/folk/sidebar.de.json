@@ -12,12 +12,12 @@
   "readAlong": "Aus {{source}} mitgelesen, Stand {{when}}",
   "more": "Mehr zu {{name}}",
   "book": {
-    "onlyThis": "Nur dieses zeigen",
-    "nameColour": "Name und Farbe …",
+    "edit": "Bearbeiten …",
     "share": "Teilen …",
+    "newContact": "Neuer Kontakt hier",
+    "export": "Exportieren",
     "devices": "Auf welche Geräte …",
     "printLabels": "Adressetiketten drucken …",
-    "vcard": "Als vCard laden",
     "syncNow": "Jetzt abgleichen",
     "syncFailed": "Abgleich mit {{source}} ging nicht: {{error}}",
     "synced": "„{{name}}“ ist auf dem Stand von {{source}}.",
@@ -46,7 +46,7 @@
   "label": {
     "title_one": "{{count}} Kontakt · Rechtsklick für mehr",
     "title_other": "{{count}} Kontakte · Rechtsklick für mehr",
-    "rename": "Umbenennen …",
+    "edit": "Bearbeiten …",
     "deleteAsk": "Etikett „{{name}}“ löschen?",
     "deleteText": "Nur das Etikett verschwindet. Die Kontakte bleiben in ihren Adressbüchern.",
     "delete": "Etikett löschen …"
