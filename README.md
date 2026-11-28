@@ -98,9 +98,9 @@ services:
       TZ: Europe/Berlin
 ```
 
-Then `docker compose up -d`. Images for `linux/amd64` and `linux/arm64` are on the GitHub Container Registry, one tag
-per release (`0.1.0`) and `latest`. The [docker-compose.yml](docker-compose.yml) in this repository has the same
-service with every option explained.
+Then `docker compose up -d`. Images for `linux/amd64` and `linux/arm64` are on the GitHub Container Registry and on
+Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.1.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
+in this repository has the same service with every option explained.
 
 Open `http://<your-host>:8660` and create the first account: it becomes the operator and needs the setup code from the
 log (`docker logs nexfolk`), or the one set in `NEXFOLK_SETUP_TOKEN` (16 characters at least). Further accounts come
