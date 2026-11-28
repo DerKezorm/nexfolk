@@ -226,6 +226,7 @@ describe('the context menu (N1)', () => {
     serverStart(leute(), { mode: 'table', columns: ['org'] })
     breit = true
     await zeigen('/')
+    await klick(knopf('Select several'))
     await klick(kaestchen('Ruth Adler'))
     await klick(kaestchen('Paul Brandt'))
     await rechtsklick('c2')
@@ -240,6 +241,7 @@ describe('the context menu (N1)', () => {
     serverStart(leute(), { mode: 'table', columns: ['org'] })
     breit = true
     await zeigen('/')
+    await klick(knopf('Select several'))
     await klick(kaestchen('Ruth Adler'))
     await klick(kaestchen('Paul Brandt'))
     await rechtsklick('c3')
@@ -250,6 +252,7 @@ describe('the context menu (N1)', () => {
     serverStart(leute(), { mode: 'table', columns: ['org'] })
     breit = true
     await zeigen('/')
+    await klick(knopf('Select several'))
     await klick(kaestchen('Ruth Adler'))
     await klick(kaestchen('Paul Brandt'))
     await rechtsklick('c1')
@@ -287,6 +290,7 @@ describe('dragging rows (N3)', () => {
     serverStart(aachen(3), { mode: 'table', columns: [] })
     breit = true
     await zeigen('/')
+    await klick(knopf('Select several'))
     await klick(kaestchen('Person0 Aachen'))
     await klick(kaestchen('Person1 Aachen'))
     const ziehen = (id: string) => {
@@ -355,6 +359,21 @@ describe('the table (N4)', () => {
     expect(document.body.querySelector('[data-testid="table-detail"]')?.textContent).toContain('Bernd Yilmaz')
     await klick(document.body.querySelector('[data-testid="table-detail"] a[aria-label="Close"]'))
     expect(document.body.querySelector('[data-testid="table-detail"]')).toBeNull()
+  })
+
+  it('shows the boxes to tick only while selecting, as the list does (N9)', async () => {
+    serverStart(firmen(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    const kaesten = () => document.body.querySelectorAll('[data-testid="contact-table"] input[type="checkbox"]').length
+    expect(kaesten()).toBe(0)
+    expect(document.body.querySelector('[data-testid="contact-table"] thead th')?.textContent).toBe('Name')
+    await klick(knopf('Select several'))
+    expect(kaesten()).toBe(4)
+    expect(kaestchen('Select all')).not.toBeNull()
+    expect(kaestchen('Anna Zeller')).not.toBeNull()
+    await klick(knopf('Stop selecting'))
+    expect(kaesten()).toBe(0)
   })
 })
 

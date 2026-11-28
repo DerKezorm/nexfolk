@@ -1,6 +1,6 @@
 /**
- * The contacts as a table (N4), on wide screens: a box to tick in front, the name always first, then the columns the
- * account chose (the menu at the end of the head ticks them on and off, remembered on the server). A click on a
+ * The contacts as a table (N4), on wide screens: a box to tick in front while selecting ("Auswählen" in the head, N9,
+ * as in the list), the name always first, then the columns the account chose (the menu at the end of the head ticks them on and off, remembered on the server). A click on a
  * column's head sorts by it, a second click the other way round. A click on a row opens the contact beside the table,
  * a right click its menu; rows drag into the sidebar's books like the list's. The rows only render again when their
  * own contact or their tick changes, so hundreds of contacts stay quick.
@@ -116,7 +116,7 @@ type Rueckrufe = {
   pfad: (id: string) => string
 }
 
-const Zeile = memo(function Zeile({ k, spalten, tick, offen, ziehbar, r }: { k: Kontakt; spalten: readonly Spalte[]; tick: boolean; offen: boolean; ziehbar: boolean; r: Rueckrufe }) {
+const Zeile = memo(function Zeile({ k, spalten, waehlen, tick, offen, ziehbar, r }: { k: Kontakt; spalten: readonly Spalte[]; waehlen: boolean; tick: boolean; offen: boolean; ziehbar: boolean; r: Rueckrufe }) {
   const { t } = useTranslation()
   const name = anzeigeName(k, true)
   return (
@@ -130,10 +130,12 @@ const Zeile = memo(function Zeile({ k, spalten, tick, offen, ziehbar, r }: { k: 
       onContextMenu={(e) => r.menu(e, k.id)}
       className={'cursor-default border-b border-ink-800 ' + (offen ? 'bg-[var(--color-accent-wash)]' : tick ? 'bg-ink-850' : 'hover:bg-ink-850')}
     >
-      <td className="w-10 py-1.5 pr-1 pl-4">
-        <Check checked={tick} onChange={(an) => r.tick(k.id, an)} aria-label={name} />
-      </td>
-      <td className="py-1.5 pr-3">
+      {waehlen && (
+        <td className="w-10 py-1.5 pr-1 pl-4">
+          <Check checked={tick} onChange={(an) => r.tick(k.id, an)} aria-label={name} />
+        </td>
+      )}
+      <td className={'py-1.5 pr-3 ' + (waehlen ? '' : 'pl-4')}>
         <Link to={r.pfad(k.id)} className={'flex max-w-[20rem] min-w-[10rem] items-center gap-2 font-semibold focus-visible:outline-none ' + (offen ? 'text-accent-400' : 'text-mist-100')}>
           <KontaktBild k={k} size={24} />
           <span className="truncate">{name}</span>
@@ -201,7 +203,7 @@ export function KontaktTabelle({
   const kopf = (nach: 'name' | Spalte, label: string) => {
     const aktiv = sort.nach === nach
     return (
-      <th key={nach} scope="col" aria-sort={aktiv ? (sort.ab ? 'descending' : 'ascending') : 'none'} className="py-2 pr-3 text-left font-semibold whitespace-nowrap">
+      <th key={nach} scope="col" aria-sort={aktiv ? (sort.ab ? 'descending' : 'ascending') : 'none'} className={'py-2 pr-3 text-left font-semibold whitespace-nowrap ' + (nach === 'name' && !auswahl ? 'pl-4' : '')}>
         <button
           type="button"
           onClick={() => setSort({ nach, ab: aktiv ? !sort.ab : false })}
@@ -222,9 +224,11 @@ export function KontaktTabelle({
       <table className="w-full border-collapse text-[13px]" data-testid="contact-table">
         <thead className="sticky top-0 z-[5] bg-ink-950 text-[11px] text-mist-500">
           <tr className="border-b border-ink-700">
-            <th scope="col" className="w-10 py-2 pr-1 pl-4 text-left">
-              <Check checked={alleAn} onChange={(ja) => setAuswahl(ja ? ks.map((k) => k.id) : [])} aria-label={t('folk.list.select.all')} />
-            </th>
+            {auswahl && (
+              <th scope="col" className="w-10 py-2 pr-1 pl-4 text-left">
+                <Check checked={alleAn} onChange={(ja) => setAuswahl(ja ? ks.map((k) => k.id) : [])} aria-label={t('folk.list.select.all')} />
+              </th>
+            )}
             {kopf('name', t('folk.table.col.name'))}
             {spalten.map((s) => kopf(s, t(`folk.table.col.${s}`)))}
             <th scope="col" className="w-10 py-1 pr-2 text-right">
@@ -245,7 +249,7 @@ export function KontaktTabelle({
         </thead>
         <tbody>
           {zeilen.map((k) => (
-            <Zeile key={k.id} k={k} spalten={spalten} tick={an.has(k.id)} offen={k.id === offen} ziehbar={ziehbar} r={r} />
+            <Zeile key={k.id} k={k} spalten={spalten} waehlen={Boolean(auswahl)} tick={an.has(k.id)} offen={k.id === offen} ziehbar={ziehbar} r={r} />
           ))}
         </tbody>
       </table>
