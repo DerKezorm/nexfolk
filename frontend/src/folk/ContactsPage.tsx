@@ -152,7 +152,10 @@ export function ContactsPage() {
         {f.art === 'fav' && <Star aria-hidden className="h-[18px] w-[18px] text-accent-400" />}
         <h1 className="min-w-0 truncate text-[22px] font-bold tracking-[-0.01em] text-mist-100">{filterName(f)}</h1>
         <span className="shrink-0 text-[13px] text-mist-600 tabular-nums">{ks.length}</span>
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+      </div>
+      <div className="mt-1 flex min-w-0 items-center gap-2">
+        <p className="min-w-0 flex-1 truncate text-[12px] text-mist-600">{listenZeile(f)}</p>
+        <span className="-my-1.5 flex shrink-0 items-center gap-1">
           {wide && f.art !== 'neu' && <AnsichtWahl />}
           {(ks.length > 0 || auswahl) && f.art !== 'neu' && (
             <button
@@ -167,7 +170,6 @@ export function ContactsPage() {
           )}
         </span>
       </div>
-      <p className="mt-1 min-w-0 truncate text-[12px] text-mist-600">{listenZeile(f)}</p>
       {auswahl && <AuswahlLeiste auswahl={auswahl} alle={ks.map((k) => k.id)} setAuswahl={setAuswahl} />}
     </header>
   )
