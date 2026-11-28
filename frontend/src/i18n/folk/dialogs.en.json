@@ -1,6 +1,5 @@
 {
   "color": "Colour",
-  "colorOf": "Colour {{color}}",
   "name": "Name",
   "namePlaceholder": "for example Club",
   "save": "Save",
@@ -15,11 +14,31 @@
     "carddav": "CardDAV server"
   },
   "book": {
-    "editTitle": "Name and colour",
+    "editTitle": "Edit address book",
     "newTitle": "New address book",
-    "nameMissing": "The address book needs a name.",
     "created": "“{{name}}” created. Under Settings › My account › On iPhone and more you choose which devices get it.",
-    "colorHint": "The colour exists only in nexfolk. The phone gets the name."
+    "lookHint": "Symbol and colour exist only in nexfolk. The phone gets the name."
+  },
+  "look": {
+    "ownColor": "Own colour {{hex}}",
+    "pickColor": "Pick a colour",
+    "custom": "Own colour",
+    "hex": "Colour as #rrggbb",
+    "hexWrong": "Enter the colour as #rrggbb, for example #1e3a8a.",
+    "colors": {
+      "honey": "Honey",
+      "orange": "Orange",
+      "red": "Red",
+      "berry": "Berry",
+      "violet": "Violet",
+      "blue": "Blue",
+      "sky": "Sky",
+      "teal": "Teal",
+      "green": "Green",
+      "lime": "Lime",
+      "gray": "Grey",
+      "silver": "Light grey"
+    }
   },
   "add": {
     "title": "Add an address book",
@@ -49,7 +68,7 @@
     "hint": "Whoever sees the address book gets it on their devices once they choose it there. Labels, favourites and gift ideas stay private to each person."
   },
   "label": {
-    "renameTitle": "Rename label",
+    "editTitle": "Edit label",
     "newTitle": "New label",
     "nameHint": "Labels are yours alone and can contain contacts from every address book. They never reach a phone."
   },
@@ -75,8 +94,30 @@
     "readOnly_one": "{{count}} of them is in an address book you may only read. It stays where it is.",
     "readOnly_other": "{{count}} of them are in an address book you may only read. They stay where they are.",
     "devicesHint": "Devices with the new address book fetch the contacts at the next sync. Whoever shares it with you sees them then too.",
-    "go": "Move",
-    "done": "Moved to “{{name}}”."
+    "go": "Move"
+  },
+  "copy": {
+    "title_one": "Copy {{count}} contact",
+    "title_other": "Copy {{count}} contacts",
+    "devicesHint": "The copies are cards of their own: what you change on one stays with it. Devices with the address book fetch them at the next sync.",
+    "go": "Copy"
+  },
+  "drop": {
+    "title_one": "{{count}} contact to “{{name}}”",
+    "title_other": "{{count}} contacts to “{{name}}”",
+    "text_one": "Copying puts a second card into “{{name}}”, moving takes the contact out of its current address book.",
+    "text_other": "Copying puts second cards into “{{name}}”, moving takes the contacts out of their current address books.",
+    "textCopy_one": "Copying puts a second card into “{{name}}”, the original stays where it is.",
+    "textCopy_other": "Copying puts second cards into “{{name}}”, the originals stay where they are.",
+    "readOnly": "Nothing can be moved out of an address book you may only read, only copied.",
+    "already_one": "{{count}} contact is in “{{name}}” already and is left out.",
+    "already_other": "{{count}} contacts are in “{{name}}” already and are left out.",
+    "allThere_one": "The contact is in “{{name}}” already.",
+    "allThere_other": "The contacts are all in “{{name}}” already.",
+    "copied_one": "{{count}} contact copied to “{{name}}”",
+    "copied_other": "{{count}} contacts copied to “{{name}}”",
+    "moved_one": "{{count}} contact moved to “{{name}}”",
+    "moved_other": "{{count}} contacts moved to “{{name}}”"
   },
   "pick": {
     "title": "Labels",
