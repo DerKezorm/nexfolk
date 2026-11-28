@@ -1,20 +1,21 @@
 /**
  * Birthdays in nextime (N10): the page "Geburtstage" and a contact's birthday say what the server says of the
- * connection with nextime (Mein Konto › Verbindungen), not a value left from the mock-up.
+ * connection with nextime (Mein Konto › Verbindungen), not a value left from the mock-up. The same for the card of the
+ * reminders: what the account chose under Mein Konto › Benachrichtigungen.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 
 import i18n from '../i18n'
-import { folkApi, type ApiContact, type ApiNextime, type ApiState } from './api'
+import { folkApi, type ApiContact, type ApiNextime, type ApiReminders, type ApiState } from './api'
 import { ContactView } from './ContactView'
 import { BirthdaysPage } from './pages'
 import { kontakt, laden } from './store'
 
 vi.mock('./api', async (importOriginal) => {
   const echt = await importOriginal<typeof import('./api')>()
-  return { ...echt, folkApi: { ...echt.folkApi, state: vi.fn() } }
+  return { ...echt, folkApi: { ...echt.folkApi, state: vi.fn(), reminders: vi.fn() } }
 })
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -38,11 +39,17 @@ function server(nextime: ApiNextime | undefined) {
   } satisfies ApiState)
 }
 
+const ERINNERN: ApiReminders = { day: true, week: true, round: true, anniversaries: true, hour: '08:00', mail: false, push: true }
+function erinnern(more: Partial<ApiReminders> = {}, mail = true) {
+  vi.mocked(folkApi.reminders).mockResolvedValue({ reminders: { ...ERINNERN, ...more }, feed: { on: false, age: true, url: '' }, mail })
+}
+
 let box: HTMLDivElement
 let root: Root
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
+  erinnern()
   // What a contact asks besides (the other apps): nothing to say here.
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ apps: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
   box = document.createElement('div')
@@ -90,5 +97,35 @@ describe('birthdays in nextime (N10)', () => {
     }
     expect(await zeigen({ connected: true, age: true })).toContain(i18n.t('folk.view.birthday.inNextime'))
     expect(await zeigen({ connected: false, age: true })).not.toContain(i18n.t('folk.view.birthday.inNextime'))
+  })
+})
+
+describe('the reminders on the page (as chosen in the settings)', () => {
+  async function karte() {
+    server(undefined)
+    await laden()
+    // Opened anew each time, as when coming back from the settings.
+    act(() => root.render(null))
+    await act(async () => root.render(<MemoryRouter><BirthdaysPage /></MemoryRouter>))
+    const k = [...box.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent === 'Notifications')
+    return [k?.querySelector('[data-testid="reminders-days"]')?.textContent, k?.querySelector('[data-testid="reminders-ways"]')?.textContent ?? null]
+  }
+
+  it('says the days, the hour and the ways the server has', async () => {
+    erinnern({ day: true, week: false, round: true, anniversaries: false, hour: '18:00', mail: true, push: false })
+    expect(await karte()).toEqual(['on the day at 18:00, round ones two weeks before', 'mail'])
+    expect(folkApi.reminders).toHaveBeenCalled()
+  })
+
+  it('names the anniversaries and both ways when they are on, and a mail without an address', async () => {
+    erinnern({ day: false, week: true, round: false, anniversaries: true, mail: true, push: true }, false)
+    expect(await karte()).toEqual(['a week before · anniversaries too', 'notification in the browser and mail (your account has no address yet)'])
+  })
+
+  it('says off when no day is chosen, and no way when none is', async () => {
+    erinnern({ day: false, week: false, round: false })
+    expect(await karte()).toEqual(['off', null])
+    erinnern({ mail: false, push: false })
+    expect(await karte()).toEqual(['on the day at 08:00, a week before, round ones two weeks before · anniversaries too', 'No way chosen'])
   })
 })

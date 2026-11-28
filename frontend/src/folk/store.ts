@@ -14,7 +14,7 @@ import {
 } from './data'
 import { notiz } from './host'
 
-export type Probe = { leer: boolean; konflikt: boolean; googleWeg: boolean; offline: boolean }
+export type Probe = { leer: boolean; offline: boolean }
 export type Geloescht = Kontakt & { geloescht: string; von: KontoId; bleibt: number }
 
 /** The columns the table may show after the name, in their fixed order (the server's words). */
@@ -41,14 +41,13 @@ export const S = {
   quellen: [] as QuelleKonto[],
   doppelte: [] as { a: string; b: string; grund: string }[],
   /** Left from the mock-up's probe menu; only `leer` still changes (no contact yet). */
-  probe: { leer: false, konflikt: false, googleWeg: false, offline: false } as Probe,
+  probe: { leer: false, offline: false } as Probe,
   /** Where new contacts go when no address book is open, per account. */
   standardBuch: {} as Record<KontoId, string>,
-  erinnern: { tag: true, woche: true, rund: true, tageAuch: true, uhr: '08:00', browser: true, mail: false },
   /** Whether nextime takes the birthdays through its connection (the server's word, N10), with the age in the title. */
   nextime: { an: false, alter: true },
-  einrichtung: { gesehen: false, schritte: { umzug: false, geteilt: false, handy: false, icloudAus: false } },
-  freigabeNeu: 0,
+  /** The first steps: hidden from the sidebar, and the last step ticked by hand (on this page only, until a reload). */
+  einrichtung: { gesehen: false, icloudAus: false },
   ansicht: { ...ANSICHT_START } as Ansicht,
   version: 0,
 }
@@ -248,7 +247,6 @@ export function laden(): Promise<void> {
       if (!ansichtUnterwegs) S.ansicht = ansichtVon(st.view)
       S.nextime = { an: Boolean(st.nextime?.connected), alter: st.nextime?.age ?? true }
       S.probe.leer = S.kontakte.length === 0
-      S.einrichtung.schritte.geteilt = S.buecher.some((b) => b.besitzer === st.me && b.freigaben.length > 0)
       S.geladen = true
     } finally {
       laufend = null

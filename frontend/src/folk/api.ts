@@ -39,6 +39,13 @@ export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; defa
 /** Whether a connection with nextime reads the birthdays (Mein Konto › Verbindungen), and whether their titles carry
  * the age; a server of before sends nothing. */
 export type ApiNextime = { connected: boolean; age: boolean }
+/** How the account is reminded of birthdays (Mein Konto › Benachrichtigungen): which days, at which hour, by mail and
+ * in the browser. */
+export type ApiReminders = { day: boolean; week: boolean; round: boolean; anniversaries: boolean; hour: string; mail: boolean; push: boolean }
+/** The birthday calendar to subscribe to (Mein Konto › Verbindungen › nextime). */
+export type ApiFeed = { on: boolean; age: boolean; url: string }
+/** The reminders, the calendar, and whether the account has a mail address to be reminded at. */
+export type ApiRemindersState = { reminders: ApiReminders; feed: ApiFeed; mail: boolean }
 /** How the account sees the contacts on a wide screen: the list or the table, and the table's columns. */
 export type ApiView = { mode: 'list' | 'table'; columns: string[] }
 
@@ -122,6 +129,7 @@ export const etikettVon = (l: { id: string; name: string; color: string }): Etik
 
 export const folkApi = {
   state: () => api<ApiState>('/api/folk'),
+  reminders: () => api<ApiRemindersState>('/api/folk/reminders'),
   trash: () => api<{ contacts: ApiContact[]; days: number }>('/api/trash'),
   createBook: (name: string, color: string, icon = '') => api<{ id: string }>('/api/books', { method: 'POST', body: { name, color, ...(icon ? { icon } : {}) } }),
   updateBook: (id: string, body: { name?: string; color?: string; icon?: string }) => api<void>(`/api/books/${id}`, { method: 'PATCH', body }),

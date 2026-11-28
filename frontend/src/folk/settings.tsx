@@ -14,6 +14,7 @@ import { api } from '../api/client'
 import { problemText } from '../lib/errors'
 import { useAuth } from '../state/auth'
 import { Button, Buttons, Card, CheckboxRow, CopyRow, NexMark, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
+import { folkApi, type ApiFeed, type ApiReminders, type ApiRemindersState } from './api'
 import { KONTEN, type Buch, type KontoId } from './data'
 import { buchHinzu, nachholenDialog, quelleDialog, teilenDialog, vcardDialog, zurueckDialog } from './dialogs'
 import { notiz } from './host'
@@ -178,17 +179,17 @@ export { DevicesArea } from './geraete'
 
 // ---- Connections (cards before the keys) --------------------------------------------------------------------------------------
 
-type Erinnern = { day: boolean; week: boolean; round: boolean; anniversaries: boolean; hour: string; mail: boolean; push: boolean }
-type Abo = { on: boolean; age: boolean; url: string }
+type Erinnern = ApiReminders
+type Abo = ApiFeed
 const erinnernApi = {
-  lesen: () => api<{ reminders: Erinnern; feed: Abo; mail: boolean }>('/api/folk/reminders'),
-  setzen: (body: Erinnern) => api<{ reminders: Erinnern; feed: Abo; mail: boolean }>('/api/folk/reminders', { method: 'PUT', body }),
+  lesen: () => folkApi.reminders(),
+  setzen: (body: Erinnern) => api<ApiRemindersState>('/api/folk/reminders', { method: 'PUT', body }),
   abo: (on: boolean, age: boolean) => api<Abo>('/api/folk/feed', { method: 'PUT', body: { on, age } }),
   neu: () => api<Abo>('/api/folk/feed/renew', { method: 'POST' }),
 }
 
 function useErinnern() {
-  const [stand, setStand] = useState<{ reminders: Erinnern; feed: Abo; mail: boolean } | null>(null)
+  const [stand, setStand] = useState<ApiRemindersState | null>(null)
   useEffect(() => {
     erinnernApi.lesen().then(setStand).catch((e) => notiz(problemText(e)))
   }, [])

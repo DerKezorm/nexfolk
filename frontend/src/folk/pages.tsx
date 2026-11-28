@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { Check } from '../components/Check'
 import { useTitle } from '../lib/title'
 import { formatDay } from '../vendor/nexui'
+import { folkApi, type ApiRemindersState } from './api'
 import { KONTEN, type Kontakt } from './data'
 import { bestaetigen, buchHinzu, quelleDialog, teilenDialog } from './dialogs'
 import { notiz } from './host'
@@ -57,6 +58,28 @@ function eintraege(mitTagen: boolean): Eintrag[] {
 }
 const rund = (n: number | null) => n !== null && (n % 10 === 0 || n === 18)
 
+/** What the card "Benachrichtigungen" says: the days and the hour the account chose, and the ways (in the browser, by
+ * mail; a mail without an address of the account says so). */
+function Erinnerungen({ stand }: { stand: ApiRemindersState }) {
+  const { t } = useTranslation()
+  const e = stand.reminders
+  const tage = [e.day ? t('folk.pages.birthdays.onTheDay', { time: e.hour }) : '', e.week ? t('folk.pages.birthdays.weekBefore') : '', e.round ? t('folk.pages.birthdays.roundTwoWeeks') : ''].filter(Boolean)
+  const wege = [e.push ? t('folk.pages.birthdays.browser') : '', e.mail ? (stand.mail ? t('folk.pages.birthdays.mail') : t('folk.pages.birthdays.mailMissing')) : ''].filter(Boolean)
+  return (
+    <>
+      <p className="mt-1 text-mist-300" data-testid="reminders-days">
+        {tage.length ? tage.join(', ') : t('folk.pages.birthdays.off')}
+        {tage.length > 0 && e.anniversaries && (e.day || e.week) ? ` · ${t('folk.pages.birthdays.anniversariesToo')}` : ''}
+      </p>
+      {tage.length > 0 && (
+        <p className="text-xs text-mist-500" data-testid="reminders-ways">
+          {wege.join(` ${t('folk.pages.birthdays.and')} `) || t('folk.pages.birthdays.noWay')}
+        </p>
+      )}
+    </>
+  )
+}
+
 export function BirthdaysPage() {
   useFolk()
   const { t } = useTranslation()
@@ -65,7 +88,11 @@ export function BirthdaysPage() {
   const grenze = spanne === '8' ? 56 : 366
   const es = eintraege(tage).filter((x) => tageBis(x.d) < grenze)
   const ohneJahr = kontakteSichtbar().filter((k) => datumLesen(k.geb) && !datumLesen(k.geb)!.jahr)
-  const e = S.erinnern
+  // The reminders as chosen under Mein Konto › Benachrichtigungen, read anew each time the page opens.
+  const [erinnern, setErinnern] = useState<ApiRemindersState | null>(null)
+  useEffect(() => {
+    folkApi.reminders().then(setErinnern, () => undefined)
+  }, [])
   let monat = -1
   return (
     <Seite
@@ -117,12 +144,7 @@ export function BirthdaysPage() {
         <div className="space-y-4">
           <section className="rounded-[12px] border border-ink-700 bg-ink-850 p-4 text-sm">
             <h2 className="font-semibold text-mist-100">{t('folk.pages.birthdays.notifications')}</h2>
-            <p className="mt-1 text-mist-300">
-              {[e.tag ? t('folk.pages.birthdays.onTheDay', { time: e.uhr }) : '', e.woche ? t('folk.pages.birthdays.weekBefore') : '', e.rund ? t('folk.pages.birthdays.roundTwoWeeks') : ''].filter(Boolean).join(', ') || t('folk.pages.birthdays.off')}
-            </p>
-            <p className="text-xs text-mist-500">
-              {[e.browser ? t('folk.pages.birthdays.browser') : '', e.mail ? t('folk.pages.birthdays.mail') : ''].filter(Boolean).join(` ${t('folk.pages.birthdays.and')} `) || t('folk.pages.birthdays.noWay')}
-            </p>
+            {erinnern && <Erinnerungen stand={erinnern} />}
             <Link to="/settings/notifications" className="nn-btn-quiet mt-2 inline-block text-[13px]">{t('folk.pages.birthdays.change')}</Link>
           </section>
           <section className="rounded-[12px] border border-ink-700 bg-ink-850 p-4 text-sm">
@@ -320,7 +342,7 @@ function Schritt({ nr, fertig, titel, children }: { nr: number; fertig: boolean;
 export function SetupPage() {
   useFolk()
   const { t } = useTranslation()
-  const s = S.einrichtung.schritte
+  const s = S.einrichtung
   const umgezogen = S.quellen.some((q) => q.besitzer === S.ich && q.modus === 'umgezogen')
   const geteilt = eigeneBuecher().some((b) => b.besitzer === S.ich && b.freigaben.length)
   const handy = S.geraete.some((g) => g.besitzer === S.ich)
@@ -344,7 +366,7 @@ export function SetupPage() {
             {familie && <button type="button" className="nn-btn nn-btn-ghost" onClick={() => teilenDialog(familie)}>{t('folk.pages.setup.share.book', { name: familie.name })}</button>}
           </div>
         </Schritt>
-        <Schritt nr={3} fertig={geteilt && s.geteilt} titel={t('folk.pages.setup.sort.title')}>
+        <Schritt nr={3} fertig={geteilt} titel={t('folk.pages.setup.sort.title')}>
           <p className="text-mist-400">{t('folk.pages.setup.sort.text')}</p>
           <Link className="nn-btn nn-btn-ghost inline-flex" to="/buch/privat">{t('folk.pages.setup.sort.open')}</Link>
         </Schritt>
