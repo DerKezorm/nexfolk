@@ -559,6 +559,9 @@ describe('changing a value in the table (N7)', () => {
     expect(document.body.querySelector('[data-id="p1"] [data-column="note"]')?.textContent).toBe('Erste Zeile')
     await klick(stift('p1', 'note'))
     expect(eingabe()?.tagName).toBe('TEXTAREA')
+    // Four lines high, not the one line of a field (`nn-field` sets 40 px; found in the browser).
+    expect(eingabe()?.getAttribute('rows')).toBe('4')
+    expect(eingabe()?.classList.contains('h-auto')).toBe(true)
     expect(eingabe()?.value).toBe('Erste Zeile\nZweite Zeile')
     tippen(eingabe()!, 'Neue Zeile\nZweite Zeile')
     await act(async () => eingabe()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))

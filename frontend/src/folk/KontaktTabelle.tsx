@@ -278,6 +278,7 @@ function Eingabe({ k, s, i, start, zu }: { k: Kontakt; s: Bearbeitbar; i: number
     }
   }
   const spalte = t(`folk.table.col.${s}`)
+  // The note's box shows its four lines: `nn-field` alone is one line high (40 px), `h-auto` lets `rows` count.
   return (
     <form
       ref={form}
@@ -300,7 +301,7 @@ function Eingabe({ k, s, i, start, zu }: { k: Kontakt; s: Bearbeitbar; i: number
       }
     >
       {notizFeld ? (
-        <textarea ref={feld} rows={4} className="nn-field min-h-0 flex-1 px-2 py-1 text-[13px] whitespace-pre-wrap" value={wert} disabled={laeuft} onChange={(e) => setWert(e.target.value)} onKeyDown={taste} aria-label={spalte} />
+        <textarea ref={feld} rows={4} className="nn-field h-auto min-h-0 flex-1 px-2 py-1 text-[13px] whitespace-pre-wrap" value={wert} disabled={laeuft} onChange={(e) => setWert(e.target.value)} onKeyDown={taste} aria-label={spalte} />
       ) : (
         <input
           ref={feld}
