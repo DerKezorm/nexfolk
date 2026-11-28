@@ -21,6 +21,8 @@ router = APIRouter(prefix="/api", tags=["contacts"])
 Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 Short = Annotated[str, Field(max_length=200)]
 Id = Annotated[str, Field(min_length=1, max_length=36)]
+#: The name of a book's symbol; checked by the service (``book_icon_invalid``), here only bounded.
+Icon = Annotated[str, Field(max_length=200)]
 
 
 class Strict(BaseModel):
@@ -108,11 +110,13 @@ class ContactPatch(Strict):
 class BookIn(Strict):
     name: Annotated[str, Field(max_length=100)]
     color: Color = "#8a4f7d"
+    icon: Icon = ""
 
 
 class BookPatch(Strict):
     name: Annotated[str, Field(max_length=100)] | None = None
     color: Color | None = None
+    icon: Icon | None = None
 
 
 class ShareIn(Strict):
@@ -146,6 +150,23 @@ class DefaultIn(Strict):
     book: Id
 
 
+class CopyIn(Ids):
+    book: Id
+
+
+class BulkIn(Ids):
+    #: Absent or null: unchanged; a text sets the field (an empty one clears it).
+    org: Short | None = None
+    department: Short | None = None
+    title: Short | None = None
+
+
+class ViewIn(Strict):
+    #: ``list`` or ``table``; checked by the service (``view_invalid``) like the columns.
+    mode: Annotated[str, Field(max_length=20)]
+    columns: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=50)
+
+
 def _contact(db: Any, account: Any, contact_id: str) -> dict[str, Any]:
     contact, _ = folk.visible_contact(db, account, contact_id)
     return folk.contact_out(contact, folk._personal(db, account, [contact.id]).get(contact.id))
@@ -163,6 +184,7 @@ def everything(account: Account, db: DbSession) -> dict[str, Any]:
         "labels": folk.labels_out(db, account),
         "contacts": contacts,
         "duplicates": folk.duplicates(db, account, contacts),
+        "view": folk.view_of(account),
     }
 
 
@@ -171,13 +193,13 @@ def everything(account: Account, db: DbSession) -> dict[str, Any]:
 
 @router.post("/books", status_code=201, summary="A new address book of the own account")
 def create_book(payload: BookIn, account: Account, db: DbSession) -> dict[str, Any]:
-    book = folk.create_book(db, account, payload.name, payload.color)
+    book = folk.create_book(db, account, payload.name, payload.color, payload.icon)
     return {"id": book.id}
 
 
 @router.patch("/books/{book_id}", status_code=204, summary="Rename an own address book or give it another colour")
 def update_book(book_id: str, payload: BookPatch, account: Account, db: DbSession) -> None:
-    folk.update_book(db, account, book_id, payload.name, payload.color)
+    folk.update_book(db, account, book_id, payload.name, payload.color, payload.icon)
 
 
 @router.delete("/books/{book_id}", status_code=204, summary="Delete an own address book with its contacts")
@@ -206,6 +228,11 @@ def remove_share(book_id: str, account_id: int, account: Account, db: DbSession)
 @router.put("/folk/default-book", status_code=204, summary="Where new contacts go when no book is open")
 def set_default(payload: DefaultIn, account: Account, db: DbSession) -> None:
     folk.set_default_book(db, account, payload.book)
+
+
+@router.put("/folk/view", status_code=204, summary="How the account sees the list of contacts: a list or a table")
+def set_view(payload: ViewIn, account: Account, db: DbSession) -> None:
+    folk.set_view(db, account, payload.mode, payload.columns)
 
 
 # ---- Contacts ----
@@ -286,6 +313,28 @@ def card(contact_id: str, account: Account, db: DbSession) -> Response:
 @router.post("/contacts/move", summary="Move contacts into another book")
 def move(payload: MoveIn, account: Account, db: DbSession) -> dict[str, int]:
     return {"moved": folk.move_contacts(db, account, payload.ids, payload.book)}
+
+
+@router.post("/contacts/copy", summary="Copy contacts into another book; each copy is a contact of its own")
+def copy(payload: CopyIn, account: Account, db: DbSession) -> dict[str, Any]:
+    ids = folk.copy_contacts(db, account, payload.ids, payload.book)
+    return {"copied": len(ids), "ids": ids}
+
+
+@router.post("/contacts/bulk", summary="Set company, department or position of many contacts at once")
+def bulk(payload: BulkIn, account: Account, db: DbSession) -> dict[str, int]:
+    values = {key: value for key, value in payload.model_dump(exclude={"ids"}).items() if value is not None}
+    changed, skipped = folk.bulk_edit(db, account, payload.ids, values)
+    return {"changed": changed, "skipped": skipped}
+
+
+@router.post("/contacts/export", summary="The cards of chosen contacts as one vCard file")
+def export_chosen(payload: Ids, account: Account, db: DbSession) -> Response:
+    return Response(
+        folk.export_selection(db, account, payload.ids),
+        media_type="text/vcard; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="contacts.vcf"'},
+    )
 
 
 @router.post("/contacts/delete", summary="Put contacts into the trash")

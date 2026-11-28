@@ -28,6 +28,8 @@ class AddressBook(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     color: Mapped[str] = mapped_column(String(9), default="#8a4f7d")
+    #: The name of the symbol the page shows for the book (``people``, ``briefcase``); empty for the usual look.
+    icon: Mapped[str] = mapped_column(String(40), default="", server_default="")
     #: Where the book came from, for the line under its name ("Aus iCloud umgezogen am …"); empty for an own book.
     origin: Mapped[str] = mapped_column(String(200), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)

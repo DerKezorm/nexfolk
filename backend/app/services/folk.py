@@ -108,6 +108,7 @@ def book_out(
         "id": book.id,
         "name": book.name,
         "color": book.color,
+        "icon": book.icon,
         "owner": book.owner_id,
         "right": right,
         "origin": book.origin,
@@ -177,22 +178,38 @@ def _clean_name(name: str, label: bool = False) -> str:
     return name[:100]
 
 
-def create_book(db: Session, account: Account, name: str, color: str) -> AddressBook:
+#: The name of a symbol: lower-case words joined by hyphens (``people``, ``gift-box``).
+_ICON = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+def _clean_icon(icon: str) -> str:
+    """The symbol of a book: empty (the usual look) or a name of up to 40 characters; the page knows which it has."""
+    if icon and (len(icon) > 40 or not _ICON.match(icon)):
+        raise error("book_icon_invalid", "This is not the name of a symbol.", 422)
+    return icon
+
+
+def create_book(db: Session, account: Account, name: str, color: str, icon: str = "") -> AddressBook:
+    icon = _clean_icon(icon)
     if db.scalar(select(func.count()).select_from(AddressBook).where(AddressBook.owner_id == account.id)) >= MAX_BOOKS:
         raise error("too_many_books", "You have reached the limit of address books.", 409)
-    book = AddressBook(owner_id=account.id, name=_clean_name(name), color=color)
+    book = AddressBook(owner_id=account.id, name=_clean_name(name), color=color, icon=icon)
     db.add(book)
     db.commit()
     logger.info("Address book created owner=%s", account.name)
     return book
 
 
-def update_book(db: Session, account: Account, book_id: str, name: str | None, color: str | None) -> AddressBook:
+def update_book(
+    db: Session, account: Account, book_id: str, name: str | None, color: str | None, icon: str | None = None
+) -> AddressBook:
     book = owned(db, account, book_id)
     if name is not None:
         book.name = _clean_name(name)
     if color is not None:
         book.color = color
+    if icon is not None:
+        book.icon = _clean_icon(icon)
     db.commit()
     return book
 
@@ -279,6 +296,34 @@ def _forget_default(db: Session, book_id: str, account_id: int | None = None) ->
             prefs = dict(row.preferences)
             prefs.pop("default_book", None)
             row.preferences = prefs
+    db.commit()
+
+
+# ---- The view of the list ----
+
+#: The columns the table of contacts may show, as the page names them.
+VIEW_COLUMNS = ("org", "department", "title", "phone", "email", "city", "birthday", "book", "labels", "note", "updated")
+VIEW_MODES = ("list", "table")
+DEFAULT_VIEW: dict[str, Any] = {"mode": "list", "columns": ["org", "phone", "email", "book"]}
+
+
+def view_of(account: Account) -> dict[str, Any]:
+    """How the account last left the list of contacts (a list or a table, and the table's columns)."""
+    prefs = account.preferences if isinstance(account.preferences, dict) else {}
+    view = prefs.get("view")
+    if not isinstance(view, dict) or view.get("mode") not in VIEW_MODES or not isinstance(view.get("columns"), list):
+        return {"mode": DEFAULT_VIEW["mode"], "columns": list(DEFAULT_VIEW["columns"])}
+    return {"mode": view["mode"], "columns": [c for c in view["columns"] if c in VIEW_COLUMNS]}
+
+
+def set_view(db: Session, account: Account, mode: str, columns: list[str]) -> None:
+    if mode not in VIEW_MODES or any(column not in VIEW_COLUMNS for column in columns):
+        raise error("view_invalid", "This view is not known.", 422)
+    row = db.get(Account, account.id)
+    assert row is not None
+    prefs = dict(row.preferences) if isinstance(row.preferences, dict) else {}
+    prefs["view"] = {"mode": mode, "columns": list(dict.fromkeys(columns))}
+    row.preferences = prefs
     db.commit()
 
 
@@ -487,9 +532,7 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
         if not vcard.display_name(new):
             raise error("contact_name_missing", "Enter a name or a company.", 422)
         new.photo, new.photo_type = old.photo, old.photo_type
-        card = vcard.write(lines, old, new, contact.uid)
-        contact.vcard, contact.fields, contact.etag = card, _stored_fields(new), etag_of(card)
-        contact.sort_name = _sort_name(new)
+        _rewrite(contact, lines, old, new)
         birthday = new.birthday
     else:
         birthday = (contact.extra or {}).get("birthday", "") if isinstance(contact.extra, dict) else ""
@@ -505,15 +548,27 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
     if "book" in data and data["book"] != contact.book_id:
         _move(db, account, contact, str(data["book"]))
     if shared_changes:
-        contact.updated_at = utcnow()
-        contact.updated_by = account.id
-        book = db.get(AddressBook, contact.book_id)
-        if book is not None:
-            _changed(db, book, contact.resource)
+        _touched(db, account, contact)
     if "personal" in data:
         _set_personal(db, account, contact.id, data["personal"])
     db.commit()
     return contact
+
+
+def _rewrite(contact: Contact, lines: list[vcard.Line], old: vcard.Fields, new: vcard.Fields) -> None:
+    """The card with the new fields (only the lines of what changed written anew), and what is read out of it."""
+    card = vcard.write(lines, old, new, contact.uid)
+    contact.vcard, contact.fields, contact.etag = card, _stored_fields(new), etag_of(card)
+    contact.sort_name = _sort_name(new)
+
+
+def _touched(db: Session, account: Account, contact: Contact) -> None:
+    """A contact changed by the account: who and when, and the phones (or the source) learn it."""
+    contact.updated_at = utcnow()
+    contact.updated_by = account.id
+    book = db.get(AddressBook, contact.book_id)
+    if book is not None:
+        _changed(db, book, contact.resource)
 
 
 def _move(db: Session, account: Account, contact: Contact, target_id: str) -> None:
@@ -548,6 +603,94 @@ def move_contacts(db: Session, account: Account, ids: list[str], target_id: str)
             moved += 1
     db.commit()
     return moved
+
+
+def copy_contacts(db: Session, account: Account, ids: list[str], target_id: str) -> list[str]:
+    """Copies of contacts into a book the account may change: each a contact of its own (a new UID, the card otherwise
+    as it is, the same things beside it), the account's own favourite, labels and ideas with it. Reading the original
+    is enough. A contact already in the book is left out. Answers the ids of the copies."""
+    target = writable(db, account, target_id)
+    wanted = list(dict.fromkeys(ids))
+    mine = _personal(db, account, wanted)
+    copies: list[str] = []
+    for contact_id in wanted:
+        contact, _ = visible_contact(db, account, contact_id)
+        if contact.book_id == target.id:
+            continue
+        uid = vcard.new_uid()
+        card = vcard.with_uid(contact.vcard, uid)
+        copy = Contact(
+            book_id=target.id,
+            uid=uid,
+            resource=uid + ".vcf",
+            vcard=card,
+            fields=dict(contact.fields or {}),
+            has_photo=contact.has_photo,
+            extra=dict(contact.extra) if isinstance(contact.extra, dict) else {},
+            etag=etag_of(card),
+            sort_name=contact.sort_name,
+            updated_by=account.id,
+        )
+        db.add(copy)
+        db.flush()
+        own = mine.get(contact.id)
+        if own is not None:
+            db.add(
+                ContactPersonal(
+                    contact_id=copy.id,
+                    account_id=account.id,
+                    favorite=own.favorite,
+                    labels=list(own.labels or []),
+                    ideas=list(own.ideas or []),
+                )
+            )
+        # As a new contact: the phones get it at their next sync, a book read along hands it on to its source.
+        _changed(db, target, copy.resource)
+        copies.append(copy.id)
+    db.commit()
+    return copies
+
+
+#: What a change of many contacts at once may set: the fields of the work.
+BULK_FIELDS = ("org", "department", "title")
+
+
+def bulk_edit(db: Session, account: Account, ids: list[str], values: dict[str, str]) -> tuple[int, int]:
+    """Company, department or position of many contacts at once, as a change of each would (only those lines of the
+    card new, the phones and the source told). A contact that has these values already stays as it is; one in a book
+    the account may only read is skipped. Answers how many changed and how many were skipped."""
+    values = {key: str(value).strip() for key, value in values.items() if key in BULK_FIELDS}
+    changed = skipped = 0
+    for contact_id in dict.fromkeys(ids):
+        contact, right = visible_contact(db, account, contact_id)
+        if right not in (OWN, RIGHT_WRITE):
+            skipped += 1
+            continue
+        lines, old = vcard.parse(contact.vcard)
+        if all(getattr(old, key) == value for key, value in values.items()):
+            continue
+        new = vcard.Fields(**old.as_dict())
+        for key, value in values.items():
+            setattr(new, key, value)
+        if not vcard.display_name(new):
+            # Clearing the company of a contact that has nothing else would leave it without a name.
+            skipped += 1
+            continue
+        _rewrite(contact, lines, old, new)
+        _touched(db, account, contact)
+        changed += 1
+    db.commit()
+    return changed, skipped
+
+
+def export_selection(db: Session, account: Account, ids: list[str]) -> str:
+    """The cards of the chosen contacts the account sees, in the order chosen, as one file (as ``export.vcf``)."""
+    books = [book.id for book, _ in visible_books(db, account)]
+    wanted = list(dict.fromkeys(ids))
+    query = select(Contact).where(Contact.id.in_(wanted), Contact.book_id.in_(books), Contact.deleted_at.is_(None))
+    rows = {row.id: row for row in db.scalars(query)} if books else {}
+    cards = (rows[contact_id].vcard for contact_id in wanted if contact_id in rows)
+    return "".join(card if card.endswith("\r\n") else card + "\r\n" for card in cards)
 
 
 def sorted_in(db: Session, account: Account, contact_id: str) -> None:
