@@ -246,6 +246,32 @@ describe('the context menu (N1)', () => {
     expect(menuPunkte()[0]).toBe('Open')
   })
 
+  it('names both contacts in the question before merging them', async () => {
+    serverStart(leute(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    await klick(kaestchen('Ruth Adler'))
+    await klick(kaestchen('Paul Brandt'))
+    await rechtsklick('c1')
+    await klick(knopf('Merge …', document.body.querySelector('[data-testid="contact-menu"]')!))
+    const frage = document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+    expect(frage).not.toContain('{{')
+    expect(frage).toContain('Ruth Adler')
+    expect(frage).toContain('Paul Brandt')
+  })
+
+  it('asks about one contact in the singular, with its book', async () => {
+    serverStart(leute(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    await rechtsklick('c2')
+    await klick(knopf('Delete …', document.body.querySelector('[data-testid="contact-menu"]')!))
+    const frage = document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+    expect(frage).toContain('Delete Paul Brandt?')
+    expect(frage).toContain('The contact disappears from “Familie”')
+    expect(frage).not.toContain('They disappear')
+  })
+
   it('writes one mail to everyone of them that has an address', async () => {
     serverStart(leute())
     await laden()

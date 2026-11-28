@@ -49,8 +49,8 @@ export function KontaktMenu({ wo, ids, hier, zu, fertig }: { wo: MenuWo; ids: st
     const bleibt = welcherBleibt(x, y)
     const geht = bleibt === x ? y : x
     bestaetigen({
-      titel: t('folk.menu.mergeTitle'),
-      text: t('folk.menu.mergeText', { keep: anzeigeName(bleibt), drop: anzeigeName(geht), book: buch(bleibt.buch)?.name ?? '' }),
+      titel: t('folk.menu.mergeTitle', { keep: anzeigeName(bleibt), drop: anzeigeName(geht) }),
+      text: t('folk.menu.mergeText', { book: buch(bleibt.buch)?.name ?? '' }),
       ja: t('folk.menu.mergeYes'),
       beiJa: async () => {
         const k = await zusammenfuehren({ a: x.id, b: y.id })
@@ -65,7 +65,10 @@ export function KontaktMenu({ wo, ids, hier, zu, fertig }: { wo: MenuWo; ids: st
   const weg = () =>
     bestaetigen({
       titel: einzig ? t('folk.menu.deleteOne', { name: anzeigeName(einzig) }) : t('folk.list.select.deleteTitle', { count: ks.length }),
-      text: t('folk.list.select.deleteText'),
+      // One contact is told of as the contact page tells it ("Der Kontakt verschwindet aus „Familie“ …"), not as many.
+      text: einzig && b
+        ? t(b.freigaben.length ? 'folk.view.menu.deleteTextShared' : 'folk.view.menu.deleteText', { book: b.name })
+        : t('folk.list.select.deleteText'),
       ja: t('folk.list.select.deleteYes'),
       gefahr: true,
       beiJa: async () => {
