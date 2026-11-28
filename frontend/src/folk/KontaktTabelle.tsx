@@ -2,7 +2,8 @@
  * The contacts as a table (N4), on wide screens: a box to tick in front while selecting ("Auswählen" in the head, N9,
  * as in the list), the name always first, then the columns the account chose (the menu at the end of the head ticks
  * them on and off, remembered on the server). A click on a column's head sorts by it, a second click the other way
- * round. A click on a row opens the contact beside the table, a right click its menu; rows drag into the sidebar's
+ * round. A click on a row opens the contact beside the table (while selecting it ticks the row instead, as in the
+ * list), a right click its menu; rows drag into the sidebar's
  * books like the list's. Company, department, position, every number and mail address and the note change in place
  * (N7): a pencil beside the value opens a small field over it. The rows only render again when their own contact or
  * their tick changes, so hundreds of contacts stay quick.
@@ -351,7 +352,13 @@ const Zeile = memo(function Zeile({ k, spalten, waehlen, tick, offen, ziehbar, r
         </td>
       )}
       <td className={'py-1.5 pr-3 ' + (waehlen ? '' : 'pl-4')}>
-        <Link to={r.pfad(k.id)} className={'flex max-w-[20rem] min-w-[10rem] items-center gap-2 font-semibold focus-visible:outline-none ' + (offen ? 'text-accent-400' : 'text-mist-100')}>
+        <Link
+          to={r.pfad(k.id)}
+          // While selecting the name does not open the contact: the click goes on to the row, which ticks it.
+          onClick={(e) => {
+            if (waehlen) e.preventDefault()
+          }}
+          className={'flex max-w-[20rem] min-w-[10rem] items-center gap-2 font-semibold focus-visible:outline-none ' + (offen ? 'text-accent-400' : 'text-mist-100')}>
           <KontaktBild k={k} size={24} />
           <span className="truncate">{name}</span>
           {pers(k).favorit && <Star aria-label={t('folk.list.favourite')} className="h-3 w-3 shrink-0 fill-current text-warn-500" />}
@@ -404,8 +411,18 @@ export function KontaktTabelle({
         setzen(ja ? [...(a ?? []), id] : (a ?? []).filter((x) => x !== id))
       },
       klick: (e, id) => {
-        // The box, the name's link and the buttons do their own; a plain click elsewhere in the row opens the contact.
-        if ((e.target as HTMLElement).closest('a, button, input, label') || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        const ziel = e.target as HTMLElement
+        const { auswahl: a, setAuswahl: setzen } = jetzt.current
+        if (a) {
+          // While selecting, a click on the row (its name too) ticks it or takes the tick off, as in the list; the box,
+          // the pencils and an open field do their own. Nothing opens beside the table.
+          if (ziel.closest('button, input, textarea, label, form')) return
+          setzen(a.includes(id) ? a.filter((x) => x !== id) : [...a, id])
+          return
+        }
+        // The name's link and the buttons do their own; a plain click elsewhere in the row opens the contact.
+        if (ziel.closest('a, button, input, label')) return
         jetzt.current.navigate(`${jetzt.current.hier}?k=${encodeURIComponent(id)}`)
       },
       menu: (e, id) => jetzt.current.onMenu(e, id),
@@ -464,7 +481,7 @@ export function KontaktTabelle({
         </thead>
         <tbody>
           {zeilen.map((k) => (
-            <Zeile key={k.id} k={k} spalten={spalten} waehlen={Boolean(auswahl)} tick={an.has(k.id)} offen={k.id === offen} ziehbar={ziehbar} r={r} />
+            <Zeile key={k.id} k={k} spalten={spalten} waehlen={Boolean(auswahl)} tick={an.has(k.id)} offen={!auswahl && k.id === offen} ziehbar={ziehbar} r={r} />
           ))}
         </tbody>
       </table>

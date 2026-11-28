@@ -389,6 +389,33 @@ describe('the table (N4)', () => {
     expect(kaesten()).toBe(0)
   })
 
+  it('ticks a row on a click while selecting, as the list does, and opens nothing beside it', async () => {
+    serverStart(firmen(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    await klick(knopf('Select several'))
+    const detail = () => document.body.querySelector('[data-testid="table-detail"]')
+    // A click into a cell ticks the row, a second one takes the tick off.
+    await klick(document.body.querySelector('[data-id="t2"] [data-column="org"]'))
+    expect(kaestchen('Bernd Yilmaz').checked).toBe(true)
+    expect(document.body.querySelector('[data-id="t2"]')?.getAttribute('aria-selected')).toBe('true')
+    // The name, too: it does not open the contact while selecting.
+    await klick(document.body.querySelector('[data-id="t1"] a'))
+    expect(kaestchen('Anna Zeller').checked).toBe(true)
+    expect(detail()).toBeNull()
+    await klick(document.body.querySelector('[data-id="t2"] [data-column="org"]'))
+    expect(kaestchen('Bernd Yilmaz').checked).toBe(false)
+    expect(kaestchen('Anna Zeller').checked).toBe(true)
+    expect(detail()).toBeNull()
+    // The box itself still ticks once, not twice.
+    await klick(kaestchen('Carla Xaver'))
+    expect(kaestchen('Carla Xaver').checked).toBe(true)
+    // After selecting, a click opens the contact again.
+    await klick(knopf('Stop selecting'))
+    await klick(document.body.querySelector('[data-id="t2"] [data-column="org"]'))
+    expect(detail()?.textContent).toContain('Bernd Yilmaz')
+  })
+
   it('lists every number and address of a contact one under the other, each with its kind (N8)', async () => {
     serverStart(
       [
