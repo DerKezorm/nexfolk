@@ -1,4 +1,40 @@
 {
+  "0.2.0": {
+    "lead": "After the first days of everyday use: contacts can now be changed many at once, dragged between address books and seen as a table.",
+    "sections": [
+      {
+        "title": "Change several contacts at once",
+        "where": "Contacts › Select › Edit",
+        "body": "Select contacts and give them all the same company, department or position, give them a label or take it away, or put them into another address book. What you leave empty stays as it is. The selection can now also be exported as a vCard file."
+      },
+      {
+        "title": "Drag between address books",
+        "where": "Contacts › Sidebar › Address books",
+        "body": "Drag a contact or your selection onto an address book in the sidebar. nexfolk asks every time whether to copy or to move. From an address book you may only read, you copy."
+      },
+      {
+        "title": "Contacts as a table",
+        "where": "Contacts › Button at the top of the list",
+        "body": "Switch from the list to a table and choose the columns you want to see, such as company, phone, mail, city or birthday. A click on a column heading sorts. nexfolk remembers the view and the columns for your account, on every device."
+      },
+      {
+        "title": "Right-click on contacts and address books",
+        "where": "Contacts and Sidebar › Address books",
+        "body": "A right-click shows what you can do: on a contact open, edit, write a mail, copy, move, give labels, merge two, export and delete; on an address book edit, share, create a contact in it, export and delete."
+      },
+      {
+        "title": "Address books with a symbol",
+        "where": "Right-click on an address book › Edit",
+        "body": "Every address book gets a symbol and a colour, in the same window as the folders in nexnotes. The window now closes after saving."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The selection now holds only contacts that are shown. When one leaves the view, for instance because you took away the label you filter by, it is no longer selected; before, “Delete” would have hit it too.",
+      "After deleting or leaving an address book you are back at all contacts.",
+      "Labels have the same colour field as address books."
+    ]
+  },
   "0.1.0": {
     "lead": "Welcome to nexfolk, the address book for your family and small groups. Your contacts live on your own server, reach every phone through CardDAV and can be shared with others.",
     "sections": [

@@ -1,4 +1,40 @@
 {
+  "0.2.0": {
+    "lead": "Nach den ersten Tagen im Alltag: Kontakte lassen sich jetzt in Mengen bearbeiten, zwischen Adressbüchern ziehen und als Tabelle ansehen.",
+    "sections": [
+      {
+        "title": "Mehrere Kontakte auf einmal bearbeiten",
+        "where": "Kontakte › Auswählen › Bearbeiten",
+        "body": "Wähl Kontakte aus und gib allen dieselbe Firma, Abteilung oder Position, gib ihnen ein Etikett oder nimm es weg, oder leg sie in ein anderes Adressbuch. Was du leer lässt, bleibt, wie es ist. Die Auswahl lässt sich jetzt auch als vCard-Datei exportieren."
+      },
+      {
+        "title": "Ziehen zwischen Adressbüchern",
+        "where": "Kontakte › Seitenleiste › Adressbücher",
+        "body": "Zieh einen Kontakt oder deine Auswahl auf ein Adressbuch in der Seitenleiste. nexfolk fragt jedes Mal, ob du kopieren oder verschieben willst. Aus einem Adressbuch, das du nur lesen darfst, kopierst du."
+      },
+      {
+        "title": "Kontakte als Tabelle",
+        "where": "Kontakte › Knopf oben in der Liste",
+        "body": "Schalte von der Liste auf eine Tabelle um und wähl die Spalten, die du sehen willst, etwa Firma, Telefon, Mail, Ort oder Geburtstag. Ein Klick auf eine Spaltenüberschrift sortiert. Ansicht und Spalten merkt sich nexfolk für dein Konto, auf jedem Gerät."
+      },
+      {
+        "title": "Rechtsklick auf Kontakte und Adressbücher",
+        "where": "Kontakte und Seitenleiste › Adressbücher",
+        "body": "Ein Rechtsklick zeigt, was du tun kannst: bei einem Kontakt öffnen, bearbeiten, eine Mail schreiben, kopieren, verschieben, Etiketten geben, zwei zusammenführen, exportieren und löschen; bei einem Adressbuch bearbeiten, teilen, einen neuen Kontakt darin anlegen, exportieren und löschen."
+      },
+      {
+        "title": "Adressbücher mit Symbol",
+        "where": "Rechtsklick auf ein Adressbuch › Bearbeiten",
+        "body": "Jedes Adressbuch bekommt ein Symbol und eine Farbe, im selben Fenster wie die Ordner in nexnotes. Das Fenster schließt jetzt nach dem Sichern."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Auswahl enthält nur noch Kontakte, die gerade zu sehen sind. Fällt einer aus der Ansicht, etwa weil du ihm das Etikett genommen hast, nach dem du filterst, ist er nicht mehr ausgewählt; vorher hätte „Löschen“ auch ihn getroffen.",
+      "Nach dem Löschen oder Verlassen eines Adressbuchs geht es zurück zu allen Kontakten.",
+      "Etiketten haben dasselbe Farbfeld wie Adressbücher."
+    ]
+  },
   "0.1.0": {
     "lead": "Willkommen bei nexfolk, dem Adressbuch für deine Familie und kleine Gruppen. Deine Kontakte liegen auf deinem eigenen Server, kommen per CardDAV auf jedes Handy und lassen sich mit anderen teilen.",
     "sections": [
