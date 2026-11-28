@@ -1,13 +1,15 @@
 /**
  * The contacts as a table (N4), on wide screens: a box to tick in front while selecting ("Auswählen" in the head, N9,
- * as in the list), the name always first, then the columns the account chose (the menu at the end of the head ticks them on and off, remembered on the server). A click on a
- * column's head sorts by it, a second click the other way round. A click on a row opens the contact beside the table,
- * a right click its menu; rows drag into the sidebar's books like the list's. The rows only render again when their
- * own contact or their tick changes, so hundreds of contacts stay quick.
+ * as in the list), the name always first, then the columns the account chose (the menu at the end of the head ticks
+ * them on and off, remembered on the server). A click on a column's head sorts by it, a second click the other way
+ * round. A click on a row opens the contact beside the table, a right click its menu; rows drag into the sidebar's
+ * books like the list's. Company, department, position, every number and mail address and the note change in place
+ * (N7): a pencil beside the value opens a small field over it. The rows only render again when their own contact or
+ * their tick changes, so hundreds of contacts stay quick.
  */
 import i18n from 'i18next'
-import { ArrowDown, ArrowUp, Check as Haken, Columns3, Star } from 'lucide-react'
-import { memo, useMemo, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Check as Haken, Columns3, Pencil, Star } from 'lucide-react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -15,7 +17,10 @@ import { Check } from '../components/Check'
 import { Menu } from '../components/Menu'
 import { formatDay } from '../vendor/nexui'
 import type { Kontakt } from './data'
-import { anzeigeName, ansichtSetzen, artText, buch, datumLesen, datumText, etikett, pers, S, sortName, SPALTEN, type Spalte } from './store'
+import { notiz } from './host'
+import {
+  anzeigeName, ansichtSetzen, artText, buch, darfAendern, datumLesen, datumText, etikett, kontaktSichern, laden, pers, S, sortName, SPALTEN, type Spalte,
+} from './store'
 import { BuchMark, KontaktBild } from './ui'
 
 export type Sortierung = { nach: 'name' | Spalte; ab: boolean }
@@ -69,7 +74,7 @@ export function tabellenSortiert(ks: readonly Kontakt[], sort: Sortierung): Kont
   })
 }
 
-function Zelle({ k, s }: { k: Kontakt; s: Spalte }) {
+function Zelle({ k, s, darf, aendern }: { k: Kontakt; s: Spalte; darf: boolean; aendern: (an: boolean) => void }) {
   const text = 'block max-w-[16rem] truncate'
   if (s === 'book') {
     const b = buch(k.buch)
@@ -100,27 +105,218 @@ function Zelle({ k, s }: { k: Kontakt; s: Spalte }) {
   }
   if (s === 'updated') return k.stand ? <span className={text}>{formatDay(k.stand, i18n.language)}</span> : null
   if (s === 'phone' || s === 'email') {
-    // Every number and address, one under the other, each with its kind as the contact shows it (N8).
+    // Every number and address, one under the other, each with its kind as the contact shows it (N8), each with its
+    // own pencil (N7); an empty cell has one that adds the first.
     const eintraege = s === 'phone' ? k.tel.map((x) => ({ wert: x.nr, art: x.art })) : k.mail.map((x) => ({ wert: x.adr, art: x.art }))
-    return eintraege.length ? (
+    if (!eintraege.length) return darf ? <Feld k={k} s={s} i={-1} start="" aendern={aendern} /> : null
+    return (
       <span className="flex flex-col">
         {eintraege.map((x, i) => (
-          <span key={i} className="flex max-w-[20rem] items-baseline gap-1.5" data-entry={i}>
+          <Feld key={i} k={k} s={s} i={i} start={x.wert} darf={darf} aendern={aendern}>
             <span className="truncate" title={x.wert}>
               {x.wert}
             </span>
             <span className="shrink-0 text-[11px] text-mist-500">{artText(x.art)}</span>
-          </span>
+          </Feld>
         ))}
       </span>
-    ) : null
+    )
   }
   const wert = spaltenWert(k, s)
-  return wert ? (
+  const inhalt = wert ? (
     <span className={text} title={wert}>
       {wert}
     </span>
   ) : null
+  if (einfach(s) && darf) {
+    const feld = EINFACH[s]
+    return (
+      <Feld k={k} s={s} i={0} start={k[feld]} aendern={aendern}>
+        {inhalt}
+      </Feld>
+    )
+  }
+  return inhalt
+}
+
+// ---- Changing one field in place (N7) -------------------------------------------------------------------------------
+
+/** The columns of one value that change in place, and the field of the contact each stands for. The note shows its
+ * first line but changes as a whole. */
+const EINFACH = { org: 'firma', department: 'abteilung', title: 'position', note: 'notiz' } as const
+type Bearbeitbar = keyof typeof EINFACH | 'phone' | 'email'
+const einfach = (s: Spalte): s is keyof typeof EINFACH => Object.hasOwn(EINFACH, s)
+
+/** The name of each pencil (literal keys, so the language tests find them). */
+const STIFT: Record<Bearbeitbar, string> = {
+  org: 'folk.table.edit.org',
+  department: 'folk.table.edit.department',
+  title: 'folk.table.edit.title',
+  note: 'folk.table.edit.note',
+  phone: 'folk.table.edit.phone',
+  email: 'folk.table.edit.email',
+}
+const DAZU: Record<'phone' | 'email', string> = { phone: 'folk.table.edit.addPhone', email: 'folk.table.edit.addEmail' }
+
+const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+/** The contact with only that one value changed: the `i`th number or address (`-1` adds one, of the kind the editor
+ * starts with; an empty one is left out when saving, so clearing removes it), or the field of the column. */
+function mitWert(k: Kontakt, s: Bearbeitbar, i: number, wert: string): Kontakt {
+  if (s === 'phone') return { ...k, tel: i < 0 ? [...k.tel, { art: 'handy', nr: wert }] : k.tel.map((x, j) => (j === i ? { ...x, nr: wert } : x)) }
+  if (s === 'email') return { ...k, mail: i < 0 ? [...k.mail, { art: 'privat', adr: wert }] : k.mail.map((x, j) => (j === i ? { ...x, adr: wert } : x)) }
+  return { ...k, [EINFACH[s]]: wert }
+}
+
+/**
+ * A value of a cell with its pencil, shown on hover and on keyboard focus (only where the account may change the
+ * contact). The pencil opens a small field over the value, filled and focused: Enter or the tick saves through
+ * `kontaktSichern` with that one value changed (the server checks the etag); Esc or a click elsewhere drops it.
+ */
+function Feld({ k, s, i, start, darf = true, aendern, children }: { k: Kontakt; s: Bearbeitbar; i: number; start: string; darf?: boolean; aendern: (an: boolean) => void; children?: ReactNode }) {
+  const { t } = useTranslation()
+  const [offen, setOffen] = useState(false)
+  const stift = useRef<HTMLButtonElement>(null)
+  const auf = (an: boolean, fokus = false) => {
+    setOffen(an)
+    aendern(an)
+    if (fokus) stift.current?.focus()
+  }
+  const label = i < 0 && (s === 'phone' || s === 'email') ? t(DAZU[s]) : t(STIFT[s], { value: start })
+  const liste = s === 'phone' || s === 'email'
+  return (
+    <span className={'group/feld relative flex min-w-0 items-baseline gap-1.5 ' + (liste ? 'max-w-[20rem]' : 'max-w-[17.5rem]')} data-entry={liste && i >= 0 ? i : undefined}>
+      {children}
+      {darf && (
+        <button
+          ref={stift}
+          type="button"
+          aria-label={label}
+          title={label}
+          data-edit={s}
+          draggable={false}
+          onDragStart={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+          onClick={(e) => {
+            e.stopPropagation()
+            auf(true)
+          }}
+          className={
+            'inline-flex h-5 w-5 shrink-0 items-center justify-center self-center rounded-md text-mist-400 opacity-0 group-hover/feld:opacity-100 hover:bg-ink-700 hover:text-mist-100 focus-visible:opacity-100 ' +
+            (i < 0 || !start ? 'group-hover/zelle:opacity-100' : '')
+          }
+        >
+          <Pencil className="h-3 w-3" aria-hidden />
+        </button>
+      )}
+      {offen && <Eingabe k={k} s={s} i={i} start={start} zu={(fokus) => auf(false, fokus)} />}
+    </span>
+  )
+}
+
+function Eingabe({ k, s, i, start, zu }: { k: Kontakt; s: Bearbeitbar; i: number; start: string; zu: (fokus: boolean) => void }) {
+  const { t } = useTranslation()
+  const [wert, setWert] = useState(start)
+  const [laeuft, setLaeuft] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+  const feld = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
+  const notizFeld = s === 'note'
+  // Read by the listener below, which is set once.
+  const jetzt = useRef({ zu, laeuft })
+  useEffect(() => {
+    jetzt.current = { zu, laeuft }
+  })
+
+  useEffect(() => {
+    const f = feld.current
+    f?.focus()
+    // The caret at the end; a field for a mail address has no caret to set (the browser refuses).
+    try {
+      f?.setSelectionRange(f.value.length, f.value.length)
+    } catch {
+      // nothing to do
+    }
+    // A press anywhere else drops the change; not while it is being saved.
+    const draussen = (e: MouseEvent) => {
+      if (!form.current?.contains(e.target as Node) && !jetzt.current.laeuft) jetzt.current.zu(false)
+    }
+    document.addEventListener('mousedown', draussen)
+    return () => document.removeEventListener('mousedown', draussen)
+  }, [])
+
+  const sichern = async () => {
+    if (laeuft) return
+    const neu = notizFeld ? wert : wert.trim()
+    if (neu === start || (i < 0 && !neu)) return zu(true)
+    if (s === 'email' && neu && !MAIL.test(neu)) return notiz(t('folk.editor.error.badMail', { address: neu }))
+    setLaeuft(true)
+    const aus = await kontaktSichern(mitWert(k, s, i, neu), k)
+    if (aus === 'konflikt') {
+      // Somebody changed the contact meanwhile: say so, close, and show their version.
+      notiz(t('folk.table.edit.conflict', { name: anzeigeName(k) }))
+      zu(false)
+      await laden().catch(() => undefined)
+      return
+    }
+    if (aus) return zu(true)
+    // Refused: the notice says why (`kontaktSichern`), the field stays open with what was typed.
+    setLaeuft(false)
+  }
+
+  const taste = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      zu(true)
+    } else if (e.key === 'Enter' && notizFeld && !e.shiftKey) {
+      // In the note a new line is Shift+Enter; Enter saves, as everywhere in the table.
+      e.preventDefault()
+      void sichern()
+    }
+  }
+  const spalte = t(`folk.table.col.${s}`)
+  return (
+    <form
+      ref={form}
+      noValidate
+      data-testid="table-edit"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void sichern()
+      }}
+      // Nothing of the row's own: no opening, no menu, no dragging from here.
+      onClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
+      onDragStart={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+      className={
+        'absolute left-[-6px] z-20 flex w-[max(calc(100%+12px),17rem)] items-start gap-1 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-lg shadow-black/30 ' +
+        (notizFeld ? 'top-[-5px]' : 'top-1/2 -translate-y-1/2')
+      }
+    >
+      {notizFeld ? (
+        <textarea ref={feld} rows={4} className="nn-field min-h-0 flex-1 px-2 py-1 text-[13px] whitespace-pre-wrap" value={wert} disabled={laeuft} onChange={(e) => setWert(e.target.value)} onKeyDown={taste} aria-label={spalte} />
+      ) : (
+        <input
+          ref={feld}
+          type={s === 'email' ? 'email' : s === 'phone' ? 'tel' : 'text'}
+          className="nn-field h-7 min-w-0 flex-1 px-2 text-[13px]"
+          value={wert}
+          disabled={laeuft}
+          onChange={(e) => setWert(e.target.value)}
+          onKeyDown={taste}
+          aria-label={spalte}
+        />
+      )}
+      <button type="submit" disabled={laeuft} aria-label={t('folk.table.edit.save')} title={t('folk.table.edit.save')} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-500 text-on-accent hover:opacity-90 disabled:opacity-50">
+        <Haken className="h-3.5 w-3.5" aria-hidden />
+      </button>
+    </form>
+  )
 }
 
 /** What every row calls back: the same object for the table's whole life, so the memoised rows stay as they are. */
@@ -135,12 +331,15 @@ type Rueckrufe = {
 const Zeile = memo(function Zeile({ k, spalten, waehlen, tick, offen, ziehbar, r }: { k: Kontakt; spalten: readonly Spalte[]; waehlen: boolean; tick: boolean; offen: boolean; ziehbar: boolean; r: Rueckrufe }) {
   const { t } = useTranslation()
   const name = anzeigeName(k, true)
+  const darf = darfAendern(k)
+  // While a value is changed in place the row does not drag, so the field's text can be marked with the mouse.
+  const [bearbeitet, setBearbeitet] = useState(false)
   return (
     <tr
       data-testid="table-row"
       data-id={k.id}
       aria-selected={tick}
-      draggable={ziehbar}
+      draggable={ziehbar && !bearbeitet}
       onDragStart={(e) => r.ziehen(e, k.id)}
       onClick={(e) => r.klick(e, k.id)}
       onContextMenu={(e) => r.menu(e, k.id)}
@@ -159,8 +358,8 @@ const Zeile = memo(function Zeile({ k, spalten, waehlen, tick, offen, ziehbar, r
         </Link>
       </td>
       {spalten.map((s) => (
-        <td key={s} className="py-1.5 pr-3 whitespace-nowrap text-mist-300" data-column={s}>
-          <Zelle k={k} s={s} />
+        <td key={s} className="group/zelle py-1.5 pr-3 whitespace-nowrap text-mist-300" data-column={s}>
+          <Zelle k={k} s={s} darf={darf} aendern={setBearbeitet} />
         </td>
       ))}
       <td aria-hidden />

@@ -14,5 +14,17 @@
     "updated": "Changed"
   },
   "columns": "Columns",
-  "sortBy": "Sort by {{column}}"
+  "sortBy": "Sort by {{column}}",
+  "edit": {
+    "org": "Edit company",
+    "department": "Edit department",
+    "title": "Edit position",
+    "note": "Edit note",
+    "phone": "Edit number {{value}}",
+    "email": "Edit email address {{value}}",
+    "addPhone": "Add a number",
+    "addEmail": "Add an email address",
+    "save": "Save",
+    "conflict": "{{name}} was changed in the meantime. The new version is loaded; change it again if need be."
+  }
 }

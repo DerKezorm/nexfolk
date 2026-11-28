@@ -14,5 +14,17 @@
     "updated": "Geändert"
   },
   "columns": "Spalten",
-  "sortBy": "Nach {{column}} sortieren"
+  "sortBy": "Nach {{column}} sortieren",
+  "edit": {
+    "org": "Firma bearbeiten",
+    "department": "Abteilung bearbeiten",
+    "title": "Position bearbeiten",
+    "note": "Notiz bearbeiten",
+    "phone": "Nummer {{value}} bearbeiten",
+    "email": "Mailadresse {{value}} bearbeiten",
+    "addPhone": "Nummer hinzufügen",
+    "addEmail": "Mailadresse hinzufügen",
+    "save": "Sichern",
+    "conflict": "{{name}} wurde inzwischen geändert. Jetzt steht hier der neue Stand; ändere ihn bei Bedarf noch einmal."
+  }
 }

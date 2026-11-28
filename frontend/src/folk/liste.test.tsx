@@ -1,6 +1,7 @@
 /**
  * The contact list of 0.2.0: the selection holds only what is shown (N5), the context menu (N1), dragging rows (N3),
- * the table with its columns (N4) and "Bearbeiten" for several (N6). A small server stands in for the API: what it
+ * the table with its columns (N4), its boxes only while selecting (N9), every number and address (N8), changing a value
+ * in place (N7) and "Bearbeiten" for several (N6). A small server stands in for the API: what it
  * changes comes back on the next load, as on the real one.
  */
 import { act, useEffect } from 'react'
@@ -8,9 +9,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 
 import i18n from '../i18n'
+import { problemText } from '../lib/errors'
 import { folkApi, type ApiBook, type ApiContact, type ApiState, type ApiView } from './api'
 import { ContactsPage } from './ContactsPage'
-import { Host } from './host'
+import { Host, schliessen } from './host'
 import { mailtoVon } from './mehrere'
 import { laden } from './store'
 
@@ -18,7 +20,7 @@ vi.mock('./api', async (importOriginal) => {
   const echt = await importOriginal<typeof import('./api')>()
   return {
     ...echt,
-    folkApi: { ...echt.folkApi, state: vi.fn(), label: vi.fn(), remove: vi.fn(), move: vi.fn(), bulk: vi.fn(), setView: vi.fn(), exportVcf: vi.fn(), merge: vi.fn() },
+    folkApi: { ...echt.folkApi, state: vi.fn(), label: vi.fn(), remove: vi.fn(), move: vi.fn(), bulk: vi.fn(), setView: vi.fn(), exportVcf: vi.fn(), merge: vi.fn(), update: vi.fn() },
   }
 })
 
@@ -73,6 +75,15 @@ function serverStart(contacts: ApiContact[], view: ApiView = { mode: 'list', col
   api.setView.mockImplementation(async (v: ApiView) => {
     server.view = v
   })
+  // As the real one: a change on top of another one is refused (409), else the card takes the fields and a new etag.
+  api.update.mockImplementation(async (id: string, body: unknown, etag?: string) => {
+    const c = server.contacts.find((x) => x.id === id)!
+    if (etag && etag !== c.etag) throw { code: 'contact_changed' }
+    const b = body as { fields?: ApiContact['fields'] }
+    if (b.fields) c.fields = structuredClone(b.fields)
+    c.etag = c.etag + '+'
+    return structuredClone(c)
+  })
 }
 
 // ---- The page ---------------------------------------------------------------------------------------------------------
@@ -120,8 +131,8 @@ async function rechtsklick(id: string) {
   const zeile = document.body.querySelector(`[data-id="${id}"]`)!
   await act(async () => zeile.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 50 })))
 }
-function tippen(feld: HTMLInputElement | HTMLSelectElement, wert: string) {
-  const proto = feld instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+function tippen(feld: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, wert: string) {
+  const proto = feld instanceof HTMLSelectElement ? HTMLSelectElement.prototype : feld instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
   Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(feld, wert)
   act(() => feld.dispatchEvent(new Event(feld instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })))
 }
@@ -138,6 +149,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // A dialog left open (the host keeps it beside the page) would take the next test's Escape.
+  act(() => schliessen())
   act(() => root.unmount())
   box.remove()
   document.body.innerHTML = ''
@@ -390,13 +403,147 @@ describe('the table (N4)', () => {
     )
     breit = true
     await zeigen('/')
-    const zeilen = (id: string, s: string) => [...document.body.querySelectorAll(`[data-id="${id}"] [data-column="${s}"] [data-entry]`)].map((e) => [...e.children].map((c) => c.textContent))
+    const zeilen = (id: string, s: string) => [...document.body.querySelectorAll(`[data-id="${id}"] [data-column="${s}"] [data-entry]`)].map((e) => [...e.children].filter((c) => c.tagName === 'SPAN').map((c) => c.textContent))
     expect(zeilen('v1', 'phone')).toEqual([['0171 1', 'mobile'], ['0241 2', 'work'], ['0241 3', 'home fax']])
     expect(zeilen('v1', 'email')).toEqual([['vera@example.com', 'home'], ['vera.work@example.com', 'work']])
     expect(zeilen('v2', 'email')).toEqual([])
     // Sorting still goes by the first number.
     await klick(document.body.querySelector('thead button[data-column="phone"]'))
     expect([...document.body.querySelectorAll('[data-testid="table-row"]')].map((r) => r.getAttribute('data-id'))).toEqual(['v1', 'v2'])
+  })
+})
+
+// ---- N7: changing a value in place ------------------------------------------------------------------------------------------
+
+describe('changing a value in the table (N7)', () => {
+  const leute = () => [
+    kontaktApi('p1', 'b1', {
+      given: 'Petra', family: 'Pohl', org: 'Moll', note: 'Erste Zeile\nZweite Zeile',
+      phones: [{ kind: 'mobile', value: '0171 1' }, { kind: 'work', value: '0241 2' }],
+      emails: [{ kind: 'home', value: 'petra@example.com' }],
+    }),
+    kontaktApi('p2', 'b1', { given: 'Otto', family: 'Pohl' }),
+    kontaktApi('p3', 'b9', { given: 'Lea', family: 'Pohl', org: 'Kern', phones: [{ kind: 'mobile', value: '0160 3' }] }),
+  ]
+  async function tabelle(columns = ['org', 'phone', 'email', 'note']) {
+    serverStart(leute(), { mode: 'table', columns })
+    breit = true
+    await zeigen('/')
+  }
+  const stift = (id: string, s: string, entry?: number) =>
+    document.body.querySelector<HTMLButtonElement>(`[data-id="${id}"] [data-column="${s}"] ${entry === undefined ? '' : `[data-entry="${entry}"] `}button[data-edit]`)
+  const eingabe = () => document.body.querySelector<HTMLInputElement & HTMLTextAreaElement>('[data-testid="table-edit"] input, [data-testid="table-edit"] textarea')
+  const sichern = () => klick(document.body.querySelector('[data-testid="table-edit"] button[type="submit"]'))
+  const nummern = (id: string) => server.contacts.find((c) => c.id === id)!.fields.phones
+  const zelle = (id: string, s: string) => [...document.body.querySelectorAll(`[data-id="${id}"] [data-column="${s}"] [data-entry]`)].map((e) => e.firstElementChild?.textContent)
+
+  it('offers a pencil for each value only where the account may change the contact', async () => {
+    await tabelle()
+    expect(stift('p1', 'org')).not.toBeNull()
+    expect(stift('p1', 'phone', 0)).not.toBeNull()
+    expect(stift('p1', 'phone', 1)?.getAttribute('aria-label')).toBe('Edit number 0241 2')
+    expect(stift('p1', 'email', 0)).not.toBeNull()
+    expect(stift('p1', 'note')?.getAttribute('aria-label')).toBe('Edit note')
+    expect(stift('p2', 'phone')?.getAttribute('aria-label')).toBe('Add a number')
+    expect(document.body.querySelectorAll('[data-id="p3"] button[data-edit]')).toHaveLength(0)
+  })
+
+  it('changes one number: only it changes, sent with the etag read, and the table shows it', async () => {
+    await tabelle()
+    await klick(stift('p1', 'phone', 1))
+    expect(eingabe()?.value).toBe('0241 2')
+    expect(document.activeElement).toBe(eingabe())
+    tippen(eingabe()!, '0241 999')
+    await sichern()
+    expect(api.update).toHaveBeenCalledTimes(1)
+    const [id, body, etag] = api.update.mock.calls[0] as [string, { fields: ApiContact['fields'] }, string]
+    expect([id, etag]).toEqual(['p1', 'e1'])
+    expect(body.fields.phones).toEqual([{ kind: 'mobile', value: '0171 1' }, { kind: 'work', value: '0241 999' }])
+    expect(body.fields.emails).toEqual([{ kind: 'home', value: 'petra@example.com' }])
+    expect(body.fields.org).toBe('Moll')
+    expect(eingabe()).toBeNull()
+    expect(zelle('p1', 'phone')).toEqual(['0171 1', '0241 999'])
+    // The pencil and the field neither opened the contact beside the table nor ticked anything.
+    expect(document.body.querySelector('[data-testid="table-detail"]')).toBeNull()
+    expect(document.body.textContent).not.toContain('selected')
+  })
+
+  it('drops the change on Esc and on a click elsewhere, without asking the server', async () => {
+    await tabelle()
+    await klick(stift('p1', 'org'))
+    tippen(eingabe()!, 'Anders')
+    await act(async () => eingabe()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(eingabe()).toBeNull()
+    await klick(stift('p1', 'org'))
+    tippen(eingabe()!, 'Anders')
+    await act(async () => document.body.querySelector('thead')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })))
+    expect(eingabe()).toBeNull()
+    expect(api.update).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[data-id="p1"] [data-column="org"]')?.textContent).toBe('Moll')
+  })
+
+  it('says so and loads anew when somebody changed the contact meanwhile', async () => {
+    await tabelle()
+    await klick(stift('p1', 'org'))
+    tippen(eingabe()!, 'Anders')
+    const c = server.contacts.find((x) => x.id === 'p1')!
+    c.etag = 'e7'
+    c.fields.org = 'Moll & Söhne'
+    await sichern()
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe('Petra Pohl was changed in the meantime. The new version is loaded; change it again if need be.')
+    expect(eingabe()).toBeNull()
+    expect(document.body.querySelector('[data-id="p1"] [data-column="org"]')?.textContent).toBe('Moll & Söhne')
+  })
+
+  it('keeps the field open with the reason when the server refuses', async () => {
+    await tabelle()
+    api.update.mockRejectedValueOnce({ code: 'internal_error' })
+    await klick(stift('p1', 'org'))
+    tippen(eingabe()!, 'Anders')
+    await sichern()
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe(problemText({ code: 'internal_error' }))
+    expect(eingabe()?.value).toBe('Anders')
+    expect(eingabe()?.disabled).toBe(false)
+  })
+
+  it('removes a number that was cleared, and adds one to an empty cell as a mobile number', async () => {
+    await tabelle()
+    await klick(stift('p1', 'phone', 0))
+    tippen(eingabe()!, '')
+    await sichern()
+    expect(nummern('p1')).toEqual([{ kind: 'work', value: '0241 2' }])
+    expect(zelle('p1', 'phone')).toEqual(['0241 2'])
+
+    await klick(stift('p2', 'phone'))
+    expect(eingabe()?.value).toBe('')
+    tippen(eingabe()!, '0170 5')
+    await sichern()
+    expect(nummern('p2')).toEqual([{ kind: 'mobile', value: '0170 5' }])
+    expect(zelle('p2', 'phone')).toEqual(['0170 5'])
+
+    await klick(stift('p2', 'email'))
+    tippen(eingabe()!, 'otto@example.com')
+    await sichern()
+    expect(server.contacts.find((c) => c.id === 'p2')!.fields.emails).toEqual([{ kind: 'home', value: 'otto@example.com' }])
+  })
+
+  it('changes the whole note in a small box, saved with Enter', async () => {
+    await tabelle()
+    expect(document.body.querySelector('[data-id="p1"] [data-column="note"]')?.textContent).toBe('Erste Zeile')
+    await klick(stift('p1', 'note'))
+    expect(eingabe()?.tagName).toBe('TEXTAREA')
+    expect(eingabe()?.value).toBe('Erste Zeile\nZweite Zeile')
+    tippen(eingabe()!, 'Neue Zeile\nZweite Zeile')
+    await act(async () => eingabe()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))
+    await settle()
+    expect(server.contacts.find((c) => c.id === 'p1')!.fields.note).toBe('Neue Zeile\nZweite Zeile')
+    expect(document.body.querySelector('[data-id="p1"] [data-column="note"]')?.textContent).toBe('Neue Zeile')
+  })
+
+  it('still opens the contact menu on a right click into a cell', async () => {
+    await tabelle()
+    await act(async () => document.body.querySelector('[data-id="p1"] [data-column="phone"] [data-entry="0"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 50 })))
+    expect(menuPunkte()[0]).toBe('Open')
   })
 })
 
