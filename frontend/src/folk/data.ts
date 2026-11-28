@@ -67,6 +67,8 @@ export type Kontakt = {
   etag?: string
   /** The card has a photo (`/api/contacts/<id>/photo`). */
   foto?: boolean
+  /** When the card was changed last, as the server says it (ISO): the table's column "Geändert" sorts by it. */
+  stand?: string
 }
 
 export type Etikett = { id: string; name: string; farbe: string }

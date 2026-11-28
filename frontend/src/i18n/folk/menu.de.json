@@ -1,0 +1,22 @@
+{
+  "open": "Öffnen",
+  "edit": "Bearbeiten",
+  "mail": "Mail schreiben",
+  "copy": "In Liste kopieren …",
+  "move": "In Liste verschieben …",
+  "labels": "Etiketten …",
+  "merge": "Zusammenführen …",
+  "export": "Exportieren",
+  "delete": "Löschen …",
+  "several_one": "{{count}} Kontakt",
+  "several_other": "{{count}} Kontakte",
+  "deleteOne": "{{name}} löschen?",
+  "mergeTitle": "„{{keep}}“ und „{{drop}}“ zusammenführen?",
+  "mergeText": "Der Kontakt in „{{book}}“ bleibt und bekommt fehlende Nummern und Adressen des anderen. Der andere wird dort herausgenommen.",
+  "mergeYes": "Zusammenführen",
+  "merged": "{{name}} ist jetzt ein Kontakt.",
+  "readAlong": "Aus {{source}} mitgelesen, nur lesen.",
+  "readOnly": "Nur lesen: Ändern darf {{name}}.",
+  "allReadOnly": "Nur lesen: keinen davon darfst du ändern.",
+  "exportFile": "Kontakte.vcf"
+}

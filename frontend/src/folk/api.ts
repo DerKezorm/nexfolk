@@ -33,7 +33,9 @@ export type ApiBook = {
   moved?: { kind: 'icloud' | 'google' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
 }
 export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
-export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string; kind?: 'number' | 'mail' | 'name'; value?: string }[] }
+export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string; kind?: 'number' | 'mail' | 'name'; value?: string }[]; view?: ApiView }
+/** How the account sees the contacts on a wide screen: the list or the table, and the table's columns. */
+export type ApiView = { mode: 'list' | 'table'; columns: string[] }
 
 const TEL_IN: Record<PhoneKind, TelArt> = { mobile: 'handy', home: 'privat', work: 'arbeit', home_fax: 'fax-privat', work_fax: 'fax-arbeit', pager: 'pager' }
 const TEL_OUT = Object.fromEntries(Object.entries(TEL_IN).map(([k, v]) => [v, k])) as Record<TelArt, PhoneKind>
@@ -61,7 +63,7 @@ export function kontaktVon(c: ApiContact, ich: number): Kontakt {
     pers: { [ich]: { favorit: c.personal.favorite, etiketten: c.personal.labels, ideen: c.personal.ideas.map((i) => ({ text: i.text, erledigt: i.done, jahr: i.year ?? undefined })) } },
     geaendert: c.updated_by ? { von: c.updated_by, am: tag(c.updated_at) } : undefined,
     vomHandy: c.from_device ? { geraet: c.from_device, am: tag(c.updated_at) } : undefined,
-    etag: c.etag, foto: c.has_photo,
+    etag: c.etag, foto: c.has_photo, stand: c.updated_at,
   }
 }
 
@@ -134,6 +136,9 @@ export const folkApi = {
   purge: (id: string) => api<void>(`/api/trash/${id}`, { method: 'DELETE' }),
   empty: () => api<{ deleted: number }>('/api/trash', { method: 'DELETE' }),
   merge: (keep: string, drop: string) => api<ApiContact>('/api/contacts/merge', { method: 'POST', body: { keep, drop } }),
+  setView: (view: ApiView) => api<void>('/api/folk/view', { method: 'PUT', body: view }),
+  bulk: (body: { ids: string[]; org?: string; department?: string; title?: string }) => api<{ changed: number; skipped: number }>('/api/contacts/bulk', { method: 'POST', body }),
+  exportVcf: (ids: string[]) => api<Blob>('/api/contacts/export', { method: 'POST', body: { ids }, blob: true }),
   dismiss: (a: string, b: string) => api<void>('/api/duplicates/dismiss', { method: 'POST', body: { a, b } }),
   sourceWrite: (book: string, write: boolean) => api<void>(`/api/sources/${book}`, { method: 'PATCH', body: { write } }),
   sourceSync: (book: string) => api<{ pushed: number; pulled: number; gone: number; error: string }>(`/api/sources/${book}/sync`, { method: 'POST' }),

@@ -1,0 +1,18 @@
+{
+  "col": {
+    "name": "Name",
+    "org": "Company",
+    "department": "Department",
+    "title": "Position",
+    "phone": "Phone",
+    "email": "Email",
+    "city": "Town",
+    "birthday": "Birthday",
+    "book": "Address book",
+    "labels": "Labels",
+    "note": "Note",
+    "updated": "Changed"
+  },
+  "columns": "Columns",
+  "sortBy": "Sort by {{column}}"
+}

@@ -1,0 +1,22 @@
+{
+  "open": "Open",
+  "edit": "Edit",
+  "mail": "Send an email",
+  "copy": "Copy to list …",
+  "move": "Move to list …",
+  "labels": "Labels …",
+  "merge": "Merge …",
+  "export": "Export",
+  "delete": "Delete …",
+  "several_one": "{{count}} contact",
+  "several_other": "{{count}} contacts",
+  "deleteOne": "Delete {{name}}?",
+  "mergeTitle": "Merge “{{keep}}” and “{{drop}}”?",
+  "mergeText": "The contact in “{{book}}” stays and gets the numbers and addresses the other one has and it lacks. The other one is taken out there.",
+  "mergeYes": "Merge",
+  "merged": "{{name}} is one contact now.",
+  "readAlong": "Read along from {{source}}, read only.",
+  "readOnly": "Read only: {{name}} may change it.",
+  "allReadOnly": "Read only: you may change none of them.",
+  "exportFile": "Contacts.vcf"
+}

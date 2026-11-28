@@ -1,10 +1,14 @@
 /**
  * The contacts: the list in a column as wide as set on this device (nexfolk' `ColumnHandle`, "list"), the open contact
  * beside it; on a phone the list alone and the contact alone with the way back. "Auswählen" ticks several at once
- * (move, labels, delete, Befund 5); in "Neu vom Handy" every row sorts with one click (Befund 10).
+ * (move, labels, edit, delete, Befund 5); in "Neu vom Handy" every row sorts with one click (Befund 10).
+ *
+ * On a wide screen the head switches to a table (N4, `KontaktTabelle`) as wide as list and contact together, the open
+ * contact in a panel on its right. In both a right click opens the contact menu (N1, `KontaktMenu`) and rows drag into
+ * the sidebar's books (N3). The selection only ever holds what is shown (N5, `auswahl.ts`).
  */
 import i18n from 'i18next'
-import { ArrowLeft, CheckSquare, Smartphone, Star, X } from 'lucide-react'
+import { ArrowLeft, CheckSquare, LayoutList, Smartphone, Star, Table2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -13,13 +17,17 @@ import { Check } from '../components/Check'
 import { ColumnHandle } from '../components/ColumnHandle'
 import { useColumnWidth } from '../lib/columns'
 import { useTitle } from '../lib/title'
+import { AuswahlLeiste } from './AuswahlLeiste'
+import { sichtbareAuswahl, useAuswahl, ziehenBeginnen, zugIds } from './auswahl'
 import { ContactEditor } from './ContactEditor'
 import { ContactView } from './ContactView'
 import type { Kontakt } from './data'
-import { bestaetigen, buchHinzu, etikettenDruck, etikettWahl, verschiebenDialog } from './dialogs'
+import { buchHinzu } from './dialogs'
 import { notiz } from './host'
+import { KontaktMenu } from './KontaktMenu'
+import { KontaktTabelle } from './KontaktTabelle'
 import {
-  buch, datumLesen, einsortiert, etikett, filterPfad, filterVon, kontakt, kontakteSichtbar, loeschen, meineBuecher, naechster,
+  ansichtSetzen, buch, datumLesen, einsortiert, etikett, filterPfad, filterVon, kontakt, kontakteSichtbar, meineBuecher, naechster,
   pers, passt, recht, S, schreibbareBuecher, sortName, sortiert, tageBis, useFolk, verschieben, vorname, type Filter,
 } from './store'
 import { KontaktBild, BuchMark, useWide } from './ui'
@@ -57,6 +65,37 @@ function GebPlakette({ k }: { k: Kontakt }) {
   return <span className={'shrink-0 rounded-md px-1.5 py-px text-[11px] font-semibold ' + (n <= 7 ? 'bg-accent-500 text-on-accent' : 'border border-ink-700 text-accent-400')}>{abstand(n)}</span>
 }
 
+const KOPFKNOPF = 'flex h-[30px] w-[30px] items-center justify-center rounded-lg hover:bg-ink-800 '
+
+/** List or table (wide screens only): switched at once, remembered for the account in the background. */
+function AnsichtWahl() {
+  const { t } = useTranslation()
+  const knopf = (modus: 'list' | 'table', Icon: typeof LayoutList, label: string) => {
+    const an = S.ansicht.modus === modus
+    return (
+      <button
+        type="button"
+        aria-pressed={an}
+        aria-label={label}
+        title={label}
+        data-testid={`view-${modus}`}
+        onClick={() => {
+          if (!an) void ansichtSetzen({ ...S.ansicht, modus })
+        }}
+        className={KOPFKNOPF + (an ? 'text-accent-400' : 'text-mist-300 hover:text-mist-100')}
+      >
+        <Icon className="h-4 w-4" aria-hidden />
+      </button>
+    )
+  }
+  return (
+    <span role="group" aria-label={t('folk.list.view.label')} className="flex items-center">
+      {knopf('list', LayoutList, t('folk.list.view.list'))}
+      {knopf('table', Table2, t('folk.list.view.table'))}
+    </span>
+  )
+}
+
 export function ContactsPage() {
   useFolk()
   const { t } = useTranslation()
@@ -69,13 +108,33 @@ export function ContactsPage() {
   const offen = q.get('k')
   const neu = q.get('neu') === '1'
   const bearbeiten = q.get('bearbeiten') === '1'
-  const [auswahl, setAuswahl] = useState<string[] | null>(null)
   useTitle(filterName(f))
 
   const ks = sortiert(kontakteSichtbar().filter((k) => passt(k, f)))
-  const aktuell = offen && kontakteSichtbar().some((k) => k.id === offen) ? offen : wide && !neu ? ks[0]?.id : undefined
+  const [auswahl, setAuswahl] = useAuswahl(ks)
+  const [menu, setMenu] = useState<{ x: number; y: number; ids: string[]; ausAuswahl: boolean } | null>(null)
+  const tabelle = wide && f.art !== 'neu' && S.ansicht.modus === 'table'
+  const aktuell = offen && kontakteSichtbar().some((k) => k.id === offen) ? offen : wide && !neu && !tabelle ? ks[0]?.id : undefined
   const hier = filterPfad(f)
   const zu = (id: string) => `${hier}?k=${encodeURIComponent(id)}`
+
+  /** A right click on a row: the menu for the whole selection when the row is part of it, else for that contact. */
+  const menuAuf = (e: React.MouseEvent, id: string) => {
+    e.preventDefault()
+    const ausAuswahl = Boolean(auswahl?.includes(id))
+    setMenu({ x: e.clientX, y: e.clientY, ids: ausAuswahl && auswahl ? auswahl : [id], ausAuswahl })
+  }
+  /** Dragging a row into the sidebar (desktop only): the selection when the row is part of it, else that contact. */
+  const ziehen = (e: React.DragEvent, id: string) => {
+    if (!wide) return
+    const ids = zugIds(id, auswahl)
+    ziehenBeginnen(e, ids, t('folk.list.dragging', { count: ids.length }))
+  }
+  // The menu, too, acts only on what is still shown.
+  const menuIds = menu ? (sichtbareAuswahl(menu.ids, ks) ?? []) : []
+  const kontextMenu = menu && menuIds.length > 0 && (
+    <KontaktMenu wo={menu} ids={menuIds} hier={hier} zu={() => setMenu(null)} fertig={menu.ausAuswahl ? () => setAuswahl(null) : () => undefined} />
+  )
 
   const rechts = neu ? (
     <ContactEditor key="neu" vorgabeBuch={f.art === 'buch' && schreibbareBuecher().some((b) => b.id === f.id) ? f.id : S.standardBuch[S.ich] || schreibbareBuecher()[0]?.id} vorgabeEtikett={f.art === 'etikett' ? f.id : undefined} zurueck={hier} />
@@ -85,50 +144,64 @@ export function ContactsPage() {
     <ContactView key={aktuell} k={kontakt(aktuell)!} zurueckPfad={hier} />
   ) : null
 
-  const liste = (
-    <section aria-label={filterName(f)} className="flex min-h-0 flex-col">
-      <header className="sticky top-0 z-10 border-b border-ink-700 bg-ink-950 px-4 pt-4 pb-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          {f.art === 'buch' && buch(f.id) && <BuchMark b={buch(f.id)!} size={18} />}
-          {f.art === 'neu' && <Smartphone aria-hidden className="h-[18px] w-[18px] text-accent-400" />}
-          {f.art === 'fav' && <Star aria-hidden className="h-[18px] w-[18px] text-accent-400" />}
-          <h1 className="min-w-0 truncate text-[22px] font-bold tracking-[-0.01em] text-mist-100">{filterName(f)}</h1>
-          <span className="shrink-0 text-[13px] text-mist-600 tabular-nums">{ks.length}</span>
-          <span className="ml-auto flex shrink-0 items-center gap-1">
-            {ks.length > 0 && f.art !== 'neu' && (
-              <button
-                type="button"
-                onClick={() => setAuswahl(auswahl ? null : [])}
-                title={auswahl ? t('folk.list.select.end') : t('folk.list.select.start')}
-                aria-label={auswahl ? t('folk.list.select.end') : t('folk.list.select.start')}
-                className={'flex h-[30px] w-[30px] items-center justify-center rounded-lg hover:bg-ink-800 ' + (auswahl ? 'text-accent-400' : 'text-mist-300 hover:text-mist-100')}
-              >
-                {auswahl ? <X className="h-4 w-4" aria-hidden /> : <CheckSquare className="h-4 w-4" aria-hidden />}
-              </button>
-            )}
-          </span>
-        </div>
-        <p className="mt-1 min-w-0 truncate text-[12px] text-mist-600">{listenZeile(f)}</p>
-        {auswahl && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <label className="mr-auto flex items-center gap-2 text-[13px] text-mist-300">
-              <Check checked={auswahl.length === ks.length && ks.length > 0} onChange={(an) => setAuswahl(an ? ks.map((k) => k.id) : [])} aria-label={t('folk.list.select.all')} />
-              {t('folk.list.select.count', { count: auswahl.length })}
-            </label>
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length || S.probe.offline} onClick={() => verschiebenDialog(auswahl, () => setAuswahl(null))}>{t('folk.list.select.move')}</button>
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length} onClick={() => etikettWahl(auswahl)}>{t('folk.list.select.labels')}</button>
-            <button type="button" className="nn-btn nn-btn-ghost h-8 px-3 text-[13px]" disabled={!auswahl.length || S.probe.offline} onClick={() => etikettenDruck({ art: 'auswahl', ids: auswahl })}>{t('folk.print.selectionButton')}</button>
+  const kopf = (
+    <header className="sticky top-0 z-10 border-b border-ink-700 bg-ink-950 px-4 pt-4 pb-2.5">
+      <div className="flex min-w-0 items-center gap-2">
+        {f.art === 'buch' && buch(f.id) && <BuchMark b={buch(f.id)!} size={18} />}
+        {f.art === 'neu' && <Smartphone aria-hidden className="h-[18px] w-[18px] text-accent-400" />}
+        {f.art === 'fav' && <Star aria-hidden className="h-[18px] w-[18px] text-accent-400" />}
+        <h1 className="min-w-0 truncate text-[22px] font-bold tracking-[-0.01em] text-mist-100">{filterName(f)}</h1>
+        <span className="shrink-0 text-[13px] text-mist-600 tabular-nums">{ks.length}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          {wide && f.art !== 'neu' && <AnsichtWahl />}
+          {(ks.length > 0 || auswahl) && f.art !== 'neu' && (
             <button
               type="button"
-              className="nn-btn nn-btn-ghost h-8 px-3 text-[13px] text-bad-500"
-              disabled={!auswahl.length || S.probe.offline}
-              onClick={() => bestaetigen({ titel: t('folk.list.select.deleteTitle', { count: auswahl.length }), text: t('folk.list.select.deleteText'), ja: t('folk.list.select.deleteYes'), gefahr: true, beiJa: () => { loeschen(auswahl); setAuswahl(null); notiz(t('folk.list.select.deleted')) } })}
+              onClick={() => setAuswahl(auswahl ? null : [])}
+              title={auswahl ? t('folk.list.select.end') : t('folk.list.select.start')}
+              aria-label={auswahl ? t('folk.list.select.end') : t('folk.list.select.start')}
+              className={KOPFKNOPF + (auswahl ? 'text-accent-400' : 'text-mist-300 hover:text-mist-100')}
             >
-              {t('folk.list.select.delete')}
+              {auswahl ? <X className="h-4 w-4" aria-hidden /> : <CheckSquare className="h-4 w-4" aria-hidden />}
             </button>
+          )}
+        </span>
+      </div>
+      <p className="mt-1 min-w-0 truncate text-[12px] text-mist-600">{listenZeile(f)}</p>
+      {auswahl && <AuswahlLeiste auswahl={auswahl} alle={ks.map((k) => k.id)} setAuswahl={setAuswahl} />}
+    </header>
+  )
+
+  if (tabelle)
+    return (
+      <div className="flex h-full min-h-0">
+        <section aria-label={filterName(f)} className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {kopf}
+          <div className="nn-scroll min-h-0 flex-1 overflow-auto">
+            {ks.length === 0 ? (
+              <Leer f={f} />
+            ) : (
+              <KontaktTabelle ks={ks} auswahl={auswahl} setAuswahl={setAuswahl} offen={rechts ? aktuell : undefined} hier={hier} ziehbar={wide} onMenu={menuAuf} onZiehen={ziehen} />
+            )}
           </div>
+        </section>
+        {rechts && (
+          <aside className="flex min-h-0 w-[min(560px,45%)] shrink-0 flex-col border-l border-ink-700" data-testid="table-detail">
+            <div className="flex justify-end px-2 pt-2">
+              <Link to={hier} aria-label={t('common.close')} title={t('common.close')} className={KOPFKNOPF + 'text-mist-300 hover:text-mist-100'}>
+                <X className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+            <div className="nn-scroll min-h-0 flex-1 overflow-y-auto">{rechts}</div>
+          </aside>
         )}
-      </header>
+        {kontextMenu}
+      </div>
+    )
+
+  const liste = (
+    <section aria-label={filterName(f)} className="flex min-h-0 flex-col">
+      {kopf}
       {ks.length === 0 ? (
         <Leer f={f} />
       ) : f.art === 'neu' ? (
@@ -137,13 +210,20 @@ export function ContactsPage() {
         <ul className="pb-6">
           {ks.map((k, i) => {
             const b = buchstabe(k)
-            const kopf = i === 0 || buchstabe(ks[i - 1]) !== b
+            const kopfZeile = i === 0 || buchstabe(ks[i - 1]) !== b
             const chosen = !auswahl && k.id === aktuell
             const tick = auswahl?.includes(k.id) ?? false
             return (
               <li key={k.id}>
-                {kopf && <div className="sticky top-[73px] z-[5] bg-ink-950 px-4 pt-2.5 pb-0.5 text-[11px] font-semibold tracking-[0.06em] text-mist-600">{b}</div>}
-                <div className={'group relative flex items-center gap-2.5 px-4 ' + (chosen ? 'bg-[var(--color-accent-wash)]' : 'hover:bg-ink-850')}>
+                {kopfZeile && <div className="sticky top-[73px] z-[5] bg-ink-950 px-4 pt-2.5 pb-0.5 text-[11px] font-semibold tracking-[0.06em] text-mist-600">{b}</div>}
+                <div
+                  data-testid="list-row"
+                  data-id={k.id}
+                  draggable={wide}
+                  onDragStart={(e) => ziehen(e, k.id)}
+                  onContextMenu={(e) => menuAuf(e, k.id)}
+                  className={'group relative flex items-center gap-2.5 px-4 ' + (chosen ? 'bg-[var(--color-accent-wash)]' : 'hover:bg-ink-850')}
+                >
                   {chosen && <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-[3px] bg-accent-500" />}
                   {auswahl && <Check checked={tick} onChange={(an) => setAuswahl(an ? [...auswahl, k.id] : auswahl.filter((x) => x !== k.id))} aria-label={`${k.vor} ${k.nach} ${k.firma}`.trim()} />}
                   <Link
@@ -173,6 +253,7 @@ export function ContactsPage() {
           })}
         </ul>
       )}
+      {kontextMenu}
     </section>
   )
 

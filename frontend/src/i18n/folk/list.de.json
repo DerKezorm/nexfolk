@@ -19,6 +19,8 @@
     "count": "{{count}} ausgewählt",
     "move": "Verschieben …",
     "labels": "Etiketten …",
+    "edit": "Bearbeiten …",
+    "export": "Exportieren",
     "delete": "Löschen …",
     "deleteTitle_one": "{{count}} Kontakt löschen?",
     "deleteTitle_other": "{{count}} Kontakte löschen?",
@@ -59,5 +61,12 @@
     "leave": "In {{book}} lassen",
     "stays": "{{name}} bleibt in „{{book}}“.",
     "moved": "{{name}} liegt jetzt in „{{book}}“ und ist auch bei {{names}}."
-  }
+  },
+  "view": {
+    "label": "Ansicht",
+    "list": "Als Liste",
+    "table": "Als Tabelle"
+  },
+  "dragging_one": "{{count}} Kontakt",
+  "dragging_other": "{{count}} Kontakte"
 }

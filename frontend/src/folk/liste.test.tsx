@@ -1,0 +1,381 @@
+/**
+ * The contact list of 0.2.0: the selection holds only what is shown (N5), the context menu (N1), dragging rows (N3),
+ * the table with its columns (N4) and "Bearbeiten" for several (N6). A small server stands in for the API: what it
+ * changes comes back on the next load, as on the real one.
+ */
+import { act, useEffect } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
+
+import i18n from '../i18n'
+import { folkApi, type ApiBook, type ApiContact, type ApiState, type ApiView } from './api'
+import { ContactsPage } from './ContactsPage'
+import { Host } from './host'
+import { mailtoVon } from './mehrere'
+import { laden } from './store'
+
+vi.mock('./api', async (importOriginal) => {
+  const echt = await importOriginal<typeof import('./api')>()
+  return {
+    ...echt,
+    folkApi: { ...echt.folkApi, state: vi.fn(), label: vi.fn(), remove: vi.fn(), move: vi.fn(), bulk: vi.fn(), setView: vi.fn(), exportVcf: vi.fn(), merge: vi.fn() },
+  }
+})
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const api = vi.mocked(folkApi)
+
+// ---- The server -------------------------------------------------------------------------------------------------------
+
+const leer = { prefix: '', given: '', middle: '', family: '', suffix: '', nickname: '', org: '', department: '', title: '', phones: [], emails: [], addresses: [], urls: [], birthday: '', note: '' }
+function kontaktApi(id: string, book: string, more: Partial<ApiContact['fields']> = {}, labels: string[] = []): ApiContact {
+  return {
+    id, book, fields: { ...leer, ...more }, has_photo: false, relations: [], anniversaries: [], account: null,
+    personal: { favorite: false, labels, ideas: [] }, etag: 'e1', updated_at: '2026-11-20T10:00:00Z', updated_by: null, from_device: '',
+  }
+}
+const buchApi = (id: string, name: string, more: Partial<ApiBook> = {}): ApiBook => ({ id, name, color: '#8a4f7d', owner: 1, right: 'own', origin: '', count: 0, shares: [], source: null, moved: null, ...more })
+
+let server: { contacts: ApiContact[]; books: ApiBook[]; view: ApiView }
+
+function serverStart(contacts: ApiContact[], view: ApiView = { mode: 'list', columns: ['org', 'phone', 'email', 'book'] }) {
+  server = {
+    contacts,
+    books: [buchApi('b1', 'Familie'), buchApi('b2', 'Arbeit'), buchApi('b3', 'Verein'), buchApi('b9', 'Von Herbert', { owner: 2, right: 'read' })],
+    view,
+  }
+  api.state.mockImplementation(async (): Promise<ApiState> => ({
+    me: 1,
+    people: [{ id: 1, name: 'ruth', display_name: 'Ruth Hollis', has_avatar: false, blocked: false }, { id: 2, name: 'herbert', display_name: 'Herbert Hollis', has_avatar: false, blocked: false }],
+    books: server.books,
+    default_book: 'b1',
+    labels: [{ id: 'l1', name: 'PP Aachen', color: '#c94c4c' }, { id: 'l2', name: 'Weihnachtskarte', color: '#3f8f63' }],
+    contacts: structuredClone(server.contacts),
+    duplicates: [],
+    view: server.view,
+  }))
+  api.label.mockImplementation(async (ids: string[], label: string, on: boolean) => {
+    for (const c of server.contacts) {
+      if (!ids.includes(c.id)) continue
+      c.personal.labels = on ? [...new Set([...c.personal.labels, label])] : c.personal.labels.filter((l) => l !== label)
+    }
+  })
+  api.remove.mockImplementation(async (ids: string[]) => {
+    server.contacts = server.contacts.filter((c) => !ids.includes(c.id))
+    return { deleted: ids.length }
+  })
+  api.move.mockImplementation(async (ids: string[], book: string) => {
+    for (const c of server.contacts) if (ids.includes(c.id)) c.book = book
+    return { moved: ids.length }
+  })
+  api.bulk.mockImplementation(async () => ({ changed: 0, skipped: 0 }))
+  api.setView.mockImplementation(async (v: ApiView) => {
+    server.view = v
+  })
+}
+
+// ---- The page ---------------------------------------------------------------------------------------------------------
+
+let box: HTMLDivElement
+let root: Root
+let gehe: (to: string) => void = () => undefined
+let breit = false
+
+function Wege() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    gehe = navigate
+  }, [navigate])
+  return null
+}
+
+async function zeigen(pfad: string) {
+  await laden()
+  act(() =>
+    root.render(
+      <MemoryRouter initialEntries={[pfad]}>
+        <Wege />
+        <Routes>
+          <Route path="/" element={<ContactsPage />} />
+          <Route path="/buch/:id" element={<ContactsPage />} />
+          <Route path="/etikett/:id" element={<ContactsPage />} />
+        </Routes>
+        <Host />
+      </MemoryRouter>,
+    ),
+  )
+}
+
+const settle = () => act(async () => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)) })
+const knopf = (text: string, wo: ParentNode = document.body) => [...wo.querySelectorAll('button')].find((b) => b.textContent?.trim() === text || b.getAttribute('aria-label') === text)
+const kaestchen = (label: string) => document.body.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+async function klick(element: Element | null | undefined) {
+  expect(element).toBeTruthy()
+  await act(async () => (element as HTMLElement).click())
+  await settle()
+}
+const menuPunkte = () => [...document.body.querySelectorAll('[data-testid="contact-menu"] [role="menuitem"]')].map((e) => `${e.textContent}${(e as HTMLButtonElement).disabled ? ' (off)' : ''}`)
+async function rechtsklick(id: string) {
+  const zeile = document.body.querySelector(`[data-id="${id}"]`)!
+  await act(async () => zeile.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 50 })))
+}
+function tippen(feld: HTMLInputElement | HTMLSelectElement, wert: string) {
+  const proto = feld instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+  Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(feld, wert)
+  act(() => feld.dispatchEvent(new Event(feld instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })))
+}
+
+beforeEach(() => {
+  breit = false
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: breit, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  // What a contact page asks besides (the other apps): nothing to say here.
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ apps: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+  for (const m of Object.values(api)) if (vi.isMockFunction(m)) m.mockReset()
+  box = document.createElement('div')
+  document.body.append(box)
+  root = createRoot(box)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  box.remove()
+  document.body.innerHTML = ''
+  vi.unstubAllGlobals()
+})
+
+const aachen = (n: number) => Array.from({ length: n }, (_, i) => kontaktApi(`a${i}`, 'b1', { given: `Person${i}`, family: 'Aachen' }, ['l1']))
+
+// ---- N5: the selection holds only what is shown --------------------------------------------------------------------------
+
+describe('the selection (N5)', () => {
+  it('is empty after the label that filtered the list was taken off all 46: delete asks for nobody', async () => {
+    serverStart([...aachen(46), kontaktApi('x1', 'b1', { given: 'Ohne' })])
+    await zeigen('/etikett/l1')
+    await klick(knopf('Select several'))
+    await klick(kaestchen('Select all'))
+    expect(document.body.textContent).toContain('46 selected')
+
+    // "Etiketten …", the label off for all of them: the list is empty now.
+    await klick(knopf('Labels …'))
+    await klick(kaestchen('PP Aachen'))
+    expect(api.label).toHaveBeenCalledWith(expect.any(Array), 'l1', false)
+    await klick(knopf('Done'))
+    expect(document.body.querySelectorAll('[data-testid="list-row"]')).toHaveLength(0)
+
+    expect(document.body.textContent).not.toContain('46 selected')
+    const loeschen = knopf('Delete …')
+    expect(loeschen === undefined || loeschen.disabled).toBe(true)
+    if (loeschen && !loeschen.disabled) await klick(loeschen)
+    expect(document.body.textContent).not.toContain('Delete 46 contacts?')
+  })
+
+  it('shrinks when the filter changes, and what left does not come back ticked', async () => {
+    serverStart([...aachen(3), kontaktApi('w1', 'b2', { given: 'Walter' }, ['l1'])])
+    await zeigen('/etikett/l1')
+    await klick(knopf('Select several'))
+    await klick(kaestchen('Select all'))
+    expect(document.body.textContent).toContain('4 selected')
+    act(() => gehe('/buch/b2'))
+    expect(document.body.textContent).toContain('1 selected')
+    act(() => gehe('/etikett/l1'))
+    expect(document.body.textContent).toContain('1 selected')
+  })
+
+  it('shrinks when a load brings another account\'s deletion, and the bar deletes only what is shown', async () => {
+    serverStart(aachen(5))
+    await zeigen('/etikett/l1')
+    await klick(knopf('Select several'))
+    await klick(kaestchen('Select all'))
+    server.contacts = server.contacts.filter((c) => c.id !== 'a0' && c.id !== 'a1')
+    await act(async () => laden())
+    expect(document.body.textContent).toContain('3 selected')
+    await klick(knopf('Delete …'))
+    await klick(knopf('Delete'))
+    expect(api.remove).toHaveBeenCalledWith(['a2', 'a3', 'a4'])
+  })
+})
+
+// ---- N1: the context menu ------------------------------------------------------------------------------------------------
+
+describe('the context menu (N1)', () => {
+  const leute = () => [
+    kontaktApi('c1', 'b1', { given: 'Ruth', family: 'Adler', emails: [{ kind: 'home', value: 'ruth@example.org' }] }),
+    kontaktApi('c2', 'b1', { given: 'Paul', family: 'Brandt' }),
+    kontaktApi('c3', 'b9', { given: 'Hanne', family: 'Christ', emails: [{ kind: 'work', value: 'hanne@example.org' }] }),
+  ]
+
+  it('offers one writable contact everything but merging', async () => {
+    serverStart(leute(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    await rechtsklick('c1')
+    expect(menuPunkte()).toEqual(['Open', 'Edit', 'Send an email', 'Copy to list … (off)', 'Move to list …', 'Labels …', 'Export', 'Delete …'])
+  })
+
+  it('offers a contact one may only read no changes', async () => {
+    serverStart(leute(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    await rechtsklick('c3')
+    expect(menuPunkte()).toEqual(['Open', 'Edit (off)', 'Send an email', 'Copy to list … (off)', 'Labels …', 'Export'])
+    expect(document.body.querySelector('[data-testid="contact-menu"]')?.textContent).toContain('Read only: Herbert may change it.')
+  })
+
+  it('acts on the whole selection when the row is part of it: two can be merged, and delete takes both', async () => {
+    serverStart(leute(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    await klick(kaestchen('Ruth Adler'))
+    await klick(kaestchen('Paul Brandt'))
+    await rechtsklick('c2')
+    expect(menuPunkte()).toEqual(['Send an email', 'Copy to list … (off)', 'Move to list …', 'Labels …', 'Merge …', 'Export', 'Delete …'])
+    await klick(knopf('Delete …', document.body.querySelector('[data-testid="contact-menu"]')!))
+    expect(document.body.textContent).toContain('Delete 2 contacts?')
+    await klick(knopf('Delete'))
+    expect(api.remove).toHaveBeenCalledWith(['c1', 'c2'])
+  })
+
+  it('acts on that contact alone when the row is not part of the selection', async () => {
+    serverStart(leute(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    await klick(kaestchen('Ruth Adler'))
+    await klick(kaestchen('Paul Brandt'))
+    await rechtsklick('c3')
+    expect(menuPunkte()[0]).toBe('Open')
+  })
+
+  it('writes one mail to everyone of them that has an address', async () => {
+    serverStart(leute())
+    await laden()
+    expect(mailtoVon(['c1', 'c2', 'c3'])).toBe('mailto:ruth@example.org,hanne@example.org')
+    expect(mailtoVon(['c2'])).toBe('')
+  })
+})
+
+// ---- N3: dragging rows ----------------------------------------------------------------------------------------------------
+
+describe('dragging rows (N3)', () => {
+  it('takes the whole selection along from a ticked row, and the row alone from another', async () => {
+    serverStart(aachen(3), { mode: 'table', columns: [] })
+    breit = true
+    await zeigen('/')
+    await klick(kaestchen('Person0 Aachen'))
+    await klick(kaestchen('Person1 Aachen'))
+    const ziehen = (id: string) => {
+      const daten: Record<string, string> = {}
+      const transfer = { setData: (art: string, wert: string) => (daten[art] = wert), effectAllowed: 'all', setDragImage: vi.fn() }
+      const e = new Event('dragstart', { bubbles: true, cancelable: true })
+      Object.defineProperty(e, 'dataTransfer', { value: transfer })
+      act(() => document.body.querySelector(`[data-id="${id}"]`)!.dispatchEvent(e))
+      return { ids: JSON.parse(daten['application/x-nexfolk-contacts']) as string[], erlaubt: transfer.effectAllowed }
+    }
+    expect(ziehen('a1')).toEqual({ ids: ['a0', 'a1'], erlaubt: 'copyMove' })
+    expect(ziehen('a2').ids).toEqual(['a2'])
+  })
+})
+
+// ---- N4: the table --------------------------------------------------------------------------------------------------------
+
+describe('the table (N4)', () => {
+  const firmen = () => [
+    kontaktApi('t1', 'b1', { given: 'Anna', family: 'Zeller', org: 'Bäckerei Moll', phones: [{ kind: 'mobile', value: '0171 1' }] }),
+    kontaktApi('t2', 'b1', { given: 'Bernd', family: 'Yilmaz', org: 'Autohaus Kern' }),
+    kontaktApi('t3', 'b2', { given: 'Carla', family: 'Xaver' }),
+  ]
+  const kopfZeile = () => [...document.body.querySelectorAll('thead th button[data-column]')].map((b) => b.textContent)
+  const reihen = () => [...document.body.querySelectorAll('[data-testid="table-row"]')].map((r) => r.getAttribute('data-id'))
+
+  it('switches from the list at once and saves the choice for the account', async () => {
+    serverStart(firmen())
+    breit = true
+    await zeigen('/')
+    expect(document.body.querySelector('[data-testid="contact-table"]')).toBeNull()
+    await klick(knopf('As a table'))
+    expect(document.body.querySelector('[data-testid="contact-table"]')).not.toBeNull()
+    expect(api.setView).toHaveBeenCalledWith({ mode: 'table', columns: ['org', 'phone', 'email', 'book'] })
+  })
+
+  it('shows the name and the chosen columns, and ticks a column on through its menu', async () => {
+    serverStart(firmen(), { mode: 'table', columns: ['org', 'phone'] })
+    breit = true
+    await zeigen('/')
+    expect(kopfZeile()).toEqual(['Name', 'Company', 'Phone'])
+    expect(document.body.querySelector('[data-id="t1"] [data-column="phone"]')?.textContent).toBe('0171 1')
+    await klick(document.body.querySelector('[data-testid="table-columns"]'))
+    await klick(document.body.querySelector('[data-testid="table-columns-menu"] [data-column="email"]'))
+    expect(api.setView).toHaveBeenCalledWith({ mode: 'table', columns: ['org', 'phone', 'email'] })
+    expect(kopfZeile()).toEqual(['Name', 'Company', 'Phone', 'Email'])
+  })
+
+  it('sorts by a column on a click on its head, the other way round on a second, empty values last', async () => {
+    serverStart(firmen(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    expect(reihen()).toEqual(['t3', 't2', 't1'])
+    await klick(document.body.querySelector('thead button[data-column="org"]'))
+    expect(reihen()).toEqual(['t2', 't1', 't3'])
+    await klick(document.body.querySelector('thead button[data-column="org"]'))
+    expect(reihen()).toEqual(['t1', 't2', 't3'])
+  })
+
+  it('opens a contact beside it on a click on its row, and closes it again', async () => {
+    serverStart(firmen(), { mode: 'table', columns: ['org'] })
+    breit = true
+    await zeigen('/')
+    expect(document.body.querySelector('[data-testid="table-detail"]')).toBeNull()
+    await klick(document.body.querySelector('[data-id="t2"] [data-column="org"]'))
+    expect(document.body.querySelector('[data-testid="table-detail"]')?.textContent).toContain('Bernd Yilmaz')
+    await klick(document.body.querySelector('[data-testid="table-detail"] a[aria-label="Close"]'))
+    expect(document.body.querySelector('[data-testid="table-detail"]')).toBeNull()
+  })
+})
+
+// ---- N6: editing several at once ------------------------------------------------------------------------------------------
+
+describe('editing several at once (N6)', () => {
+  it('sends only the filled fields, each changed label and the move of what may be changed, then closes', async () => {
+    serverStart([
+      kontaktApi('m1', 'b1', { given: 'Ada', family: 'Moll' }, ['l1']),
+      kontaktApi('m2', 'b2', { given: 'Bea', family: 'Moll' }),
+      kontaktApi('m3', 'b9', { given: 'Cem', family: 'Moll' }, ['l1']),
+    ])
+    api.bulk.mockResolvedValue({ changed: 2, skipped: 1 })
+    await zeigen('/')
+    await klick(knopf('Select several'))
+    await klick(kaestchen('Select all'))
+    await klick(knopf('Edit …'))
+    const dialog = document.body.querySelector('[data-testid="bulk-edit"]')!
+    expect(dialog.textContent).toContain('Edit 3 contacts')
+    expect(dialog.textContent).toContain('2 of 3 have it')
+    tippen(dialog.querySelectorAll('input')[0], 'ACME')
+    await klick(dialog.querySelector('[data-testid="bulk-label-l1"] [data-value="aus"]'))
+    await klick(dialog.querySelector('[data-testid="bulk-label-l2"] [data-value="an"]'))
+    tippen(dialog.querySelector('select')!, 'b3')
+    await klick(document.body.querySelector('[data-testid="bulk-save"]'))
+
+    expect(api.bulk).toHaveBeenCalledWith({ ids: ['m1', 'm2', 'm3'], org: 'ACME' })
+    expect(api.label.mock.calls).toEqual([[['m1', 'm2', 'm3'], 'l1', false], [['m1', 'm2', 'm3'], 'l2', true]])
+    expect(api.move).toHaveBeenCalledWith(['m1', 'm2'], 'b3')
+    expect(api.state).toHaveBeenCalledTimes(2)
+    expect(document.body.querySelector('[data-testid="bulk-edit"]')).toBeNull()
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe('3 contacts changed, 1 read-only skipped.')
+  })
+
+  it('stays open when the server refuses', async () => {
+    serverStart([kontaktApi('m1', 'b1', { given: 'Ada' }), kontaktApi('m2', 'b1', { given: 'Bea' })])
+    api.bulk.mockRejectedValue({ code: 'internal_error' })
+    await zeigen('/')
+    await klick(knopf('Select several'))
+    await klick(kaestchen('Select all'))
+    await klick(knopf('Edit …'))
+    tippen(document.body.querySelector<HTMLInputElement>('[data-testid="bulk-edit"] input')!, 'ACME')
+    await klick(document.body.querySelector('[data-testid="bulk-save"]'))
+    expect(document.body.querySelector('[data-testid="bulk-edit"]')).not.toBeNull()
+  })
+})
+
+afterAll(async () => {
+  await i18n.changeLanguage('en')
+})

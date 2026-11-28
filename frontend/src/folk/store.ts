@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
 
 import { problemText } from '../lib/errors'
 import { formatDay } from '../vendor/nexui'
-import { buchVon, etikettVon, felderVon, folkApi, gemeinsamVon, kontaktVon, kontoVon, persVon, RECHT_OUT } from './api'
+import { buchVon, etikettVon, felderVon, folkApi, gemeinsamVon, kontaktVon, kontoVon, persVon, RECHT_OUT, type ApiView } from './api'
 import {
   KONTEN,
   type Buch, type Etikett, type Geraet, type Kontakt, type KontoId, type Persoenlich, type QuelleKonto, type Recht,
@@ -16,6 +16,18 @@ import { notiz } from './host'
 
 export type Probe = { leer: boolean; konflikt: boolean; googleWeg: boolean; offline: boolean }
 export type Geloescht = Kontakt & { geloescht: string; von: KontoId; bleibt: number }
+
+/** The columns the table may show after the name, in their fixed order (the server's words). */
+export const SPALTEN = ['org', 'department', 'title', 'phone', 'email', 'city', 'birthday', 'book', 'labels', 'note', 'updated'] as const
+export type Spalte = (typeof SPALTEN)[number]
+/** The list or the table on a wide screen, and the table's columns: remembered per account on the server. */
+export type Ansicht = { modus: 'list' | 'table'; spalten: Spalte[] }
+export const ANSICHT_START: Ansicht = { modus: 'list', spalten: ['org', 'phone', 'email', 'book'] }
+/** What the server sent, with what this page does not know left out (a server of before sends nothing). */
+export function ansichtVon(v: ApiView | undefined): Ansicht {
+  if (!v) return { ...ANSICHT_START, spalten: [...ANSICHT_START.spalten] }
+  return { modus: v.mode === 'table' ? 'table' : 'list', spalten: SPALTEN.filter((s) => v.columns.includes(s)) }
+}
 
 export const S = {
   ich: 0 as KontoId,
@@ -36,6 +48,7 @@ export const S = {
   verbindungen: { nextime: { an: false, buecher: [] as string[], alter: true }, nextasks: { an: false }, nexpaper: { an: false }, nexdiary: { an: false } },
   einrichtung: { gesehen: false, schritte: { umzug: false, geteilt: false, handy: false, icloudAus: false } },
   freigabeNeu: 0,
+  ansicht: { ...ANSICHT_START } as Ansicht,
   version: 0,
 }
 
@@ -206,6 +219,8 @@ export const neuVomHandy = () => kontakteSichtbar().filter((k) => passt(k, { art
 // ---- Loading ----------------------------------------------------------------------------------------------------------
 
 let laufend: Promise<void> | null = null
+/** Choices of the list's look sent and not yet answered (`ansichtSetzen`): a load in the meantime keeps them. */
+let ansichtUnterwegs = 0
 /** The trash was asked for once: a change of the language asks again. */
 let papierkorbGeladen = false
 
@@ -223,6 +238,8 @@ export function laden(): Promise<void> {
       S.kontakte = st.contacts.map((c) => kontaktVon(c, st.me))
       S.standardBuch = { [st.me]: st.default_book }
       S.doppelte = st.duplicates.map((d) => ({ a: d.a, b: d.b, grund: grundText(d) }))
+      // A choice of this page still on its way to the server stays as chosen.
+      if (!ansichtUnterwegs) S.ansicht = ansichtVon(st.view)
       S.probe.leer = S.kontakte.length === 0
       S.einrichtung.schritte.geteilt = S.buecher.some((b) => b.besitzer === st.me && b.freigaben.length > 0)
       S.geladen = true
@@ -261,7 +278,7 @@ export const beimVergessen = (weg: () => void) => void beimAbmelden.push(weg)
 /** Signed out: nothing of the account stays in memory for the next one. */
 export function vergessen() {
   papierkorbGeladen = false
-  Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {}, geraete: [], quellen: [], doppelte: [] })
+  Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {}, geraete: [], quellen: [], doppelte: [], ansicht: ansichtVon(undefined) })
   for (const weg of beimAbmelden) weg()
   for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
   changed()
@@ -387,12 +404,15 @@ export const wiederherstellen = (id: string) => tun(async () => { await folkApi.
 export const endgueltig = (id: string) => tun(async () => { await folkApi.purge(id); await papierkorbLaden() })
 export const leeren = () => tun(async () => { await folkApi.empty(); await papierkorbLaden() })
 
+/** Of two contacts that are one person, the one that stays: the one in a book the account may change, else the first. */
+export const welcherBleibt = (a: Kontakt, b: Kontakt) => (recht(buch(b.buch)) !== 'lesen' && recht(buch(a.buch)) === 'lesen' ? b : a)
+
 /** Two contacts that are one person: the one in a book the account may change stays, the other goes into it. */
 export async function zusammenfuehren(d: { a: string; b: string }): Promise<Kontakt | undefined> {
   const a = kontakt(d.a)
   const b = kontakt(d.b)
   if (!a || !b) return undefined
-  const ziel = recht(buch(b.buch)) !== 'lesen' && recht(buch(a.buch)) === 'lesen' ? b : a
+  const ziel = welcherBleibt(a, b)
   const weg = ziel === a ? b : a
   const ok = await tun(() => folkApi.merge(ziel.id, weg.id))
   return ok ? kontakt(ziel.id) : undefined
@@ -400,5 +420,23 @@ export async function zusammenfuehren(d: { a: string; b: string }): Promise<Kont
 
 /** Two contacts that are two people: not offered again. */
 export const verschiedene = (d: { a: string; b: string }) => tun(() => folkApi.dismiss(d.a, d.b))
+
+// ---- The look of the list ---------------------------------------------------------------------------------------------
+
+/** List or table, and the table's columns: at once on the page, saved for the account in the background. */
+export async function ansichtSetzen(neu: Ansicht): Promise<boolean> {
+  S.ansicht = { modus: neu.modus, spalten: SPALTEN.filter((s) => neu.spalten.includes(s)) }
+  changed()
+  ansichtUnterwegs++
+  try {
+    await folkApi.setView({ mode: S.ansicht.modus, columns: S.ansicht.spalten })
+    return true
+  } catch (fehler) {
+    notiz(problemText(fehler))
+    return false
+  } finally {
+    ansichtUnterwegs--
+  }
+}
 
 export type { Persoenlich }

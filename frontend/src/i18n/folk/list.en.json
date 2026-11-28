@@ -19,6 +19,8 @@
     "count": "{{count}} selected",
     "move": "Move …",
     "labels": "Labels …",
+    "edit": "Edit …",
+    "export": "Export",
     "delete": "Delete …",
     "deleteTitle_one": "Delete {{count}} contact?",
     "deleteTitle_other": "Delete {{count}} contacts?",
@@ -59,5 +61,12 @@
     "leave": "Leave in {{book}}",
     "stays": "{{name}} stays in “{{book}}”.",
     "moved": "{{name}} is now in “{{book}}” and also with {{names}}."
-  }
+  },
+  "view": {
+    "label": "View",
+    "list": "As a list",
+    "table": "As a table"
+  },
+  "dragging_one": "{{count}} contact",
+  "dragging_other": "{{count}} contacts"
 }
