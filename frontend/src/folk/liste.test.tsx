@@ -332,7 +332,7 @@ describe('the table (N4)', () => {
     breit = true
     await zeigen('/')
     expect(kopfZeile()).toEqual(['Name', 'Company', 'Phone'])
-    expect(document.body.querySelector('[data-id="t1"] [data-column="phone"]')?.textContent).toBe('0171 1')
+    expect(document.body.querySelector('[data-id="t1"] [data-column="phone"]')?.textContent).toBe('0171 1mobile')
     await klick(document.body.querySelector('[data-testid="table-columns"]'))
     await klick(document.body.querySelector('[data-testid="table-columns-menu"] [data-column="email"]'))
     expect(api.setView).toHaveBeenCalledWith({ mode: 'table', columns: ['org', 'phone', 'email'] })
@@ -374,6 +374,29 @@ describe('the table (N4)', () => {
     expect(kaestchen('Anna Zeller')).not.toBeNull()
     await klick(knopf('Stop selecting'))
     expect(kaesten()).toBe(0)
+  })
+
+  it('lists every number and address of a contact one under the other, each with its kind (N8)', async () => {
+    serverStart(
+      [
+        kontaktApi('v1', 'b1', {
+          given: 'Vera', family: 'Viel',
+          phones: [{ kind: 'mobile', value: '0171 1' }, { kind: 'work', value: '0241 2' }, { kind: 'home_fax', value: '0241 3' }],
+          emails: [{ kind: 'home', value: 'vera@example.com' }, { kind: 'work', value: 'vera.work@example.com' }],
+        }),
+        kontaktApi('v2', 'b1', { given: 'Uwe', family: 'Viel', phones: [{ kind: 'mobile', value: '0175 9' }] }),
+      ],
+      { mode: 'table', columns: ['phone', 'email'] },
+    )
+    breit = true
+    await zeigen('/')
+    const zeilen = (id: string, s: string) => [...document.body.querySelectorAll(`[data-id="${id}"] [data-column="${s}"] [data-entry]`)].map((e) => [...e.children].map((c) => c.textContent))
+    expect(zeilen('v1', 'phone')).toEqual([['0171 1', 'mobile'], ['0241 2', 'work'], ['0241 3', 'home fax']])
+    expect(zeilen('v1', 'email')).toEqual([['vera@example.com', 'home'], ['vera.work@example.com', 'work']])
+    expect(zeilen('v2', 'email')).toEqual([])
+    // Sorting still goes by the first number.
+    await klick(document.body.querySelector('thead button[data-column="phone"]'))
+    expect([...document.body.querySelectorAll('[data-testid="table-row"]')].map((r) => r.getAttribute('data-id'))).toEqual(['v1', 'v2'])
   })
 })
 

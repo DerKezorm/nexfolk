@@ -15,7 +15,7 @@ import { Check } from '../components/Check'
 import { Menu } from '../components/Menu'
 import { formatDay } from '../vendor/nexui'
 import type { Kontakt } from './data'
-import { anzeigeName, ansichtSetzen, buch, datumLesen, datumText, etikett, pers, S, sortName, SPALTEN, type Spalte } from './store'
+import { anzeigeName, ansichtSetzen, artText, buch, datumLesen, datumText, etikett, pers, S, sortName, SPALTEN, type Spalte } from './store'
 import { BuchMark, KontaktBild } from './ui'
 
 export type Sortierung = { nach: 'name' | Spalte; ab: boolean }
@@ -99,6 +99,22 @@ function Zelle({ k, s }: { k: Kontakt; s: Spalte }) {
     return d ? <span className={text}>{datumText(d)}</span> : null
   }
   if (s === 'updated') return k.stand ? <span className={text}>{formatDay(k.stand, i18n.language)}</span> : null
+  if (s === 'phone' || s === 'email') {
+    // Every number and address, one under the other, each with its kind as the contact shows it (N8).
+    const eintraege = s === 'phone' ? k.tel.map((x) => ({ wert: x.nr, art: x.art })) : k.mail.map((x) => ({ wert: x.adr, art: x.art }))
+    return eintraege.length ? (
+      <span className="flex flex-col">
+        {eintraege.map((x, i) => (
+          <span key={i} className="flex max-w-[20rem] items-baseline gap-1.5" data-entry={i}>
+            <span className="truncate" title={x.wert}>
+              {x.wert}
+            </span>
+            <span className="shrink-0 text-[11px] text-mist-500">{artText(x.art)}</span>
+          </span>
+        ))}
+      </span>
+    ) : null
+  }
   const wert = spaltenWert(k, s)
   return wert ? (
     <span className={text} title={wert}>

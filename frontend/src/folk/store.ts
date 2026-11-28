@@ -98,6 +98,11 @@ export const etikett = (id: string) => etiketten().find((e) => e.id === id)
 export const QUELL_NAME: Record<string, string> = { icloud: 'iCloud', google: 'Google', carddav: 'CardDAV' }
 export const quellName = (b: Buch | undefined) => (b ? QUELL_NAME[b.quelle] ?? 'nexfolk' : '')
 
+// The stored kinds of numbers and addresses stay as they are; only their labels (`folk.view.kind.…`) are spoken in the
+// set language, the same in the contact and in the table.
+const ART: Record<string, string> = { handy: 'mobile', privat: 'home', arbeit: 'work', 'fax-privat': 'homeFax', 'fax-arbeit': 'workFax', pager: 'pager' }
+export const artText = (art: string) => (ART[art] ? i18n.t(`folk.view.kind.${ART[art]}`) : art)
+
 // ---- Names ----------------------------------------------------------------------------------------------------------
 
 export const hatPerson = (k: Kontakt) => Boolean(k.vor || k.nach)

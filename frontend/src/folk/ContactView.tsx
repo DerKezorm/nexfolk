@@ -17,14 +17,10 @@ import { bestaetigen, etikettWahl, verschiebenDialog } from './dialogs'
 import { ElsewhereLines, useElsewhere } from './elsewhere'
 import { notiz } from './host'
 import {
-  alterAm, anzeigeName, buch, changed, darfAendern, datumLesen, etikett, hatPerson, kontakt, kontakteSichtbar, kontaktSichern, loeschen, naechster, pers, persoenlichSichern,
+  alterAm, anzeigeName, artText, buch, changed, darfAendern, datumLesen, etikett, hatPerson, kontakt, kontakteSichtbar, kontaktSichern, loeschen, naechster, pers, persoenlichSichern,
   quellName, recht, S, schreibbareBuecher, tageBis, vorname, type Datum,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
-
-// The stored kinds stay as they are; only their labels (`folk.view.kind.…`) are spoken in the set language.
-const ART: Record<string, string> = { handy: 'mobile', privat: 'home', arbeit: 'work', 'fax-privat': 'homeFax', 'fax-arbeit': 'workFax', pager: 'pager' }
-const artText = (art: string) => (ART[art] ? i18n.t(`folk.view.kind.${ART[art]}`) : art)
 
 /** "heute", "morgen", "in 12 Tagen" in the set language. */
 const abstand = (n: number) => (n === 0 ? i18n.t('folk.view.soon.today') : n === 1 ? i18n.t('folk.view.soon.tomorrow') : i18n.t('folk.view.soon.inDays', { count: n }))
