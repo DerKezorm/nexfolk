@@ -177,7 +177,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
                 <>
                   {datumText(g)} · <strong className="text-accent-400">{t('folk.view.birthday.turns', { age: alterAm(g) })}</strong>{' '}
                   {tageBis(naechster(g)) <= 60 && <span className="text-mist-500">({abstand(tageBis(naechster(g)))})</span>}
-                  {S.verbindungen.nextime.an && <span className="block text-xs text-mist-500">{t('folk.view.birthday.inNextime')}</span>}
+                  {S.nextime.an && <span className="block text-xs text-mist-500">{t('folk.view.birthday.inNextime')}</span>}
                 </>
               ) : (
                 <>

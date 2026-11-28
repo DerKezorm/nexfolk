@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import secrets
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -265,6 +266,32 @@ def test_people_give_only_id_name_and_mail_addresses(client: TestClient, kim: di
                         else "nexdiary")
     refused = _get(client, "/api/v1/people?q=cleo", other)
     assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"
+
+
+def test_the_contacts_page_hears_whether_nextime_takes_the_birthdays(client: TestClient, kim: dict[str, Any]) -> None:
+    """N10: ``GET /api/folk`` says whether a connection with nextime reads the birthdays here (as the card "nextime"
+    shows it), and whether the calendar's titles carry the age."""
+    with new_client(kim["account"]) as browser:
+        assert browser.get("/api/folk").json()["nextime"] == {"connected": False, "age": True}
+        _connection(kim["account"].id, ("birthdays.read",), None, partner="nexdiary")
+        assert browser.get("/api/folk").json()["nextime"]["connected"] is False
+        _connection(kim["account"].id, ("people.read",), None, partner="nextime")
+        assert browser.get("/api/folk").json()["nextime"]["connected"] is False
+        with SessionLocal() as db:
+            store = VerbindenStore(db)
+            store.remove(store.connection(kim["account"].id, "nextime").id)
+            store.commit()
+        _connection(kim["account"].id, ("birthdays.read", "people.read"), [kim["home"]], partner="nextime")
+        assert browser.get("/api/folk").json()["nextime"] == {"connected": True, "age": True}
+        assert browser.put("/api/folk/feed", json={"on": True, "age": False}).status_code == 200
+        assert browser.get("/api/folk").json()["nextime"] == {"connected": True, "age": False}
+        with SessionLocal() as db:
+            store = VerbindenStore(db)
+            connection = store.connection(kim["account"].id, "nextime")
+            for state, standing in (("unreachable", True), ("refused", False), ("off", False)):
+                store.save(replace(connection, state=state))
+                store.commit()
+                assert browser.get("/api/folk").json()["nextime"]["connected"] is standing, state
 
 
 def test_the_box_in_the_card_and_the_older_setting_are_one_value(client: TestClient, operator: Account) -> None:

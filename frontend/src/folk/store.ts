@@ -45,7 +45,8 @@ export const S = {
   /** Where new contacts go when no address book is open, per account. */
   standardBuch: {} as Record<KontoId, string>,
   erinnern: { tag: true, woche: true, rund: true, tageAuch: true, uhr: '08:00', browser: true, mail: false },
-  verbindungen: { nextime: { an: false, buecher: [] as string[], alter: true }, nextasks: { an: false }, nexpaper: { an: false }, nexdiary: { an: false } },
+  /** Whether nextime takes the birthdays through its connection (the server's word, N10), with the age in the title. */
+  nextime: { an: false, alter: true },
   einrichtung: { gesehen: false, schritte: { umzug: false, geteilt: false, handy: false, icloudAus: false } },
   freigabeNeu: 0,
   ansicht: { ...ANSICHT_START } as Ansicht,
@@ -245,6 +246,7 @@ export function laden(): Promise<void> {
       S.doppelte = st.duplicates.map((d) => ({ a: d.a, b: d.b, grund: grundText(d) }))
       // A choice of this page still on its way to the server stays as chosen.
       if (!ansichtUnterwegs) S.ansicht = ansichtVon(st.view)
+      S.nextime = { an: Boolean(st.nextime?.connected), alter: st.nextime?.age ?? true }
       S.probe.leer = S.kontakte.length === 0
       S.einrichtung.schritte.geteilt = S.buecher.some((b) => b.besitzer === st.me && b.freigaben.length > 0)
       S.geladen = true
@@ -283,7 +285,7 @@ export const beimVergessen = (weg: () => void) => void beimAbmelden.push(weg)
 /** Signed out: nothing of the account stays in memory for the next one. */
 export function vergessen() {
   papierkorbGeladen = false
-  Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {}, geraete: [], quellen: [], doppelte: [], ansicht: ansichtVon(undefined) })
+  Object.assign(S, { ich: 0, geladen: false, buecher: [], etiketten: {}, kontakte: [], papierkorb: [], standardBuch: {}, geraete: [], quellen: [], doppelte: [], ansicht: ansichtVon(undefined), nextime: { an: false, alter: true } })
   for (const weg of beimAbmelden) weg()
   for (const id of Object.keys(KONTEN)) delete KONTEN[Number(id)]
   changed()

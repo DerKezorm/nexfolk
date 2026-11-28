@@ -35,7 +35,10 @@ export type ApiBook = {
   moved?: { kind: 'icloud' | 'google' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
 }
 export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
-export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string; kind?: 'number' | 'mail' | 'name'; value?: string }[]; view?: ApiView }
+export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string; kind?: 'number' | 'mail' | 'name'; value?: string }[]; view?: ApiView; nextime?: ApiNextime }
+/** Whether a connection with nextime reads the birthdays (Mein Konto › Verbindungen), and whether their titles carry
+ * the age; a server of before sends nothing. */
+export type ApiNextime = { connected: boolean; age: boolean }
 /** How the account sees the contacts on a wide screen: the list or the table, and the table's columns. */
 export type ApiView = { mode: 'list' | 'table'; columns: string[] }
 

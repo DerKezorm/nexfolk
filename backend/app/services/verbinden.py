@@ -297,6 +297,24 @@ def disconnected(store: VerbindenStore, account_id: Any, partner: str) -> None:
     elsewhere.forget(account_id, partner)
 
 
+#: The states in which a connection still stands: "unreachable" says only that nexfolk did not reach the partner the
+#: last time; the partner still reads here. "refused" and "off" (the partner refuses or is switched off) do not count.
+STANDING = ("connected", "unreachable")
+
+
+def birthdays_in_nextime(db: Session, account: AccountRow) -> dict[str, bool]:
+    """How the account's birthdays reach nextime, for the page "Geburtstage" and a contact's birthday (N10): through a
+    connection with nextime that may read them here (``birthdays.read``) and still stands, the card "nextime" in
+    Mein Konto › Verbindungen. ``age``: whether the calendar's titles carry the age, the setting the calendar is made
+    with for the connection as for the secret address (``birthdays.ics``)."""
+    from . import birthdays
+
+    row = db.scalar(select(AppConnection).where(AppConnection.account_id == account.id,
+                                                AppConnection.partner == "nextime"))
+    connected = row is not None and "birthdays.read" in (row.grants or ()) and row.state in STANDING
+    return {"connected": connected, "age": bool(birthdays.feed_of(account).get("age", True))}
+
+
 def end_all_of(db: Session, account_id: int) -> None:
     """The account is gone for good: its connections end, the partners hear it (or later, ``retry_waiting``)."""
     nexverbinden.end_all(VerbindenStore(db), CONFIG, account_id, datetime.now(UTC))

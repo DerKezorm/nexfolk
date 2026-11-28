@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..deps import Account, DbSession
 from ..errors import error
 from ..models import Account as AccountRow
-from ..services import avatars, birthdays, elsewhere, folk, settings_service, webpush
+from ..services import avatars, birthdays, elsewhere, folk, settings_service, verbinden, webpush
 
 router = APIRouter(prefix="/api", tags=["contacts"])
 
@@ -185,6 +185,7 @@ def everything(account: Account, db: DbSession) -> dict[str, Any]:
         "contacts": contacts,
         "duplicates": folk.duplicates(db, account, contacts),
         "view": folk.view_of(account),
+        "nextime": verbinden.birthdays_in_nextime(db, account),
     }
 
 

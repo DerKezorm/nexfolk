@@ -127,8 +127,8 @@ export function BirthdaysPage() {
           </section>
           <section className="rounded-[12px] border border-ink-700 bg-ink-850 p-4 text-sm">
             <h2 className="font-semibold text-mist-100">{t('folk.pages.birthdays.inNextime')}</h2>
-            {S.verbindungen.nextime.an ? (
-              <p className="mt-1 text-mist-300">{S.verbindungen.nextime.alter ? t('folk.pages.birthdays.nextimeOnAge') : t('folk.pages.birthdays.nextimeOn')}</p>
+            {S.nextime.an ? (
+              <p className="mt-1 text-mist-300">{S.nextime.alter ? t('folk.pages.birthdays.nextimeOnAge') : t('folk.pages.birthdays.nextimeOn')}</p>
             ) : (
               <p className="mt-1 text-mist-500">{t('folk.pages.birthdays.nextimeOff')}</p>
             )}
