@@ -173,6 +173,8 @@ class KontenStore:
             operator=row.role == OPERATOR,
             picture=picture,
             language=row.language or "",
+            # konten 1.2.0: nexfolk's own column of before (since 0.1.0), its values kept.
+            browser_language=row.browser_language or "",
             offered_email=self._offered(row),
             offered_email_provider=(row.provider_email_from or "") if self._offered(row) else "",
             # "No, thanks" of the module (0.3.4) is nexfolk's ``provider_email_off`` of 0.1.0: the same address stays
@@ -286,6 +288,7 @@ class KontenStore:
             password_hash=hash_password(new.password) if new.password else "",
             password_changed_at=utcnow() if new.password else None,
             language=new.language or "",
+            browser_language=new.browser_language or "",
             whats_new_seen=nexwasneu.seen_for_new_account(),
             # E45: a new account starts with "system"; only accounts of before take the browser's kept value once.
             theme=new.theme,
@@ -341,6 +344,24 @@ class KontenStore:
         if row is not None:
             row.language = language
             self.db.flush()
+
+    def set_browser_language(self, account_id: AccountId, language: str) -> None:
+        """konten 1.2.0: the language of the browser the account was last seen with; nothing committed here."""
+        row = self._row(account_id)
+        if row is not None:
+            row.browser_language = language
+            self.db.flush()
+
+    def first_operator(self) -> KontoAccount | None:
+        """konten 1.2.0: the operator who stands for the server where a mail needs a language: the oldest (smallest
+        id) that is neither blocked nor deleted."""
+        row = self.db.scalar(
+            select(Account)
+            .where(Account.role == OPERATOR, Account.blocked_at.is_(None), Account.deleted_at.is_(None))
+            .order_by(Account.id)
+            .limit(1)
+        )
+        return self._account(row) if row is not None else None
 
     # --- Passwords, failures, sessions ---------------------------------------------------------------------------
     def check_password(self, account_id: AccountId | None, password: str) -> bool:

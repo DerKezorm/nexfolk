@@ -206,14 +206,16 @@ class PostStore:
             self._pending = []
 
     def recipient(self, account: object) -> Recipient | None:
-        """Where a letter to an account goes: its address that counts, its language ("" for the operator's; nexfolk's
-        own letters pick theirs with ``mailer.language_for``) and its name; nexfolk keeps no time zone per account."""
+        """Where a letter to an account goes: its address that counts, its language in the account module's chain
+        (konten 1.2.0, ``mailer.mail_language``: own, browser's, the operator's own and browser's) and its name;
+        nexfolk keeps no time zone per account."""
         from ..models import Account
+        from . import mailer
 
         row = self.db.get(Account, int(account)) if str(account).isdigit() else None  # type: ignore[call-overload]
         if row is None or not row.email or not row.email_confirmed:
             return None
-        return Recipient(row.email, row.language or "", row.display_name or row.name, "")
+        return Recipient(row.email, mailer.mail_language(self.db, row.id), row.display_name or row.name, "")
 
     def commit(self) -> None:
         self.db.commit()

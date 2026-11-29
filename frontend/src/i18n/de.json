@@ -237,12 +237,6 @@
     "emailDeclined": "nexfolk fragt nicht mehr nach dieser Adresse.",
     "emailTaken": "Adresse übernommen.",
     "linked": "Dein Konto ist mit {{name}} verknüpft.",
-    "looks": {
-      "browser": "Wie der Browser",
-      "byOperator": "(vom Betreiber)",
-      "language": "Sprache",
-      "languageHint": "(gilt auf allen deinen Geräten)"
-    },
     "password": {
       "done": "Passwort geändert. Andere Browser und verbundene Geräte müssen sich neu anmelden.",
       "submit": "Passwort ändern"

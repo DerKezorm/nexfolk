@@ -222,10 +222,11 @@ def mail_test(payload: TestMailIn, operator: OperatorAccount, db: DbSession) -> 
     to = payload.to.strip()
     if not accounts.EMAIL_PATTERN.match(to):
         raise error("invalid_email", "This is not a mail address.", 422)
-    # In the language of whoever receives it, as the invitation: an account with this address, else the operator's
-    # own language, else the page's, else English.
+    # In the language of whoever receives it: an account with this address (its own, its browser's), else the
+    # operator's own language, the page's, the operator's browser's, else the server's (konten 1.2.0), else English.
     known = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == to.lower()).limit(1))
-    language = mailer.language_for(db, known, *mailer.languages(operator, payload.language))
+    language = mailer.language_for(db, known, *mailer.sender_languages(operator, payload.language),
+                                   languages=nexpost.letters.LANGUAGES)
     try:
         # The test mail of the shared post module (nexfolk's logo, the same in every app), as on Server › Mail.
         nexpost.outbox.test_mail(PostStore(db), to, language=language)
