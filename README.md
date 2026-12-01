@@ -1,7 +1,7 @@
 # nexfolk
 
 Contacts for families and small groups, on your own server. Several address books per person, shared with others to
-read or to change, on every phone through CardDAV, with birthdays in view.
+read or to edit, on every phone through CardDAV, with birthdays in view.
 
 > **Early days.** Everything below is built and in daily use; this is the first release, so keep a backup and open an
 > issue when something is wrong.
@@ -23,9 +23,9 @@ browser, and as a calendar to subscribe to.*
 *Changing a contact. The left side is what every phone understands; relations, anniversaries and everything personal
 stay in nexfolk.*
 
-![Sharing the address book "Family": one person may change it, one may read it, a third can be added](docs/screenshots/share-dark.png)
+![Sharing the address book "Family": the people of the server as pictures, one may edit it, one may read it, a third is added with a tap](docs/screenshots/share-dark.png)
 
-*Share an address book with other accounts, to read or to change.*
+*Share an address book with other accounts, to read or to edit: pick them by their profile pictures.*
 
 ![Setting up an iPhone: a QR code and three steps](docs/screenshots/devices-light.png)
 
@@ -47,7 +47,7 @@ The pictures show a made-up family.
 - **One container.** FastAPI and SQLite, the interface built in. The first account is the operator; it needs the
   setup code from the log or the one you set.
 - **Address books, shared.** As many as you need (Private, Family, Emergency), each shared with other accounts to read
-  or to change, and a default book for new contacts. Favourites, labels and gift ideas stay yours alone, also in
+  or to edit (picked by their profile pictures, the same dialog in every nex app), and a default book for new contacts. Favourites, labels and gift ideas stay yours alone, also in
   shared books. Relations, anniversaries and a birthday without a year are kept beside the card.
 - **On every phone through CardDAV.** iPhone and iPad, Android with DAVx5, Thunderbird, Outlook (with the add-in
   CalDav Synchronizer), macOS Contacts. A QR code sets up the phone; each device gets its own password and the books
@@ -99,7 +99,7 @@ services:
 ```
 
 Then `docker compose up -d`. Images for `linux/amd64` and `linux/arm64` are on the GitHub Container Registry and on
-Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.2.1`) and `latest`. The [docker-compose.yml](docker-compose.yml)
+Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.3.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
 in this repository has the same service with every option explained.
 
 Open `http://<your-host>:8660` and create the first account: it becomes the operator and needs the setup code from the

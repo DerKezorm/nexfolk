@@ -1,4 +1,24 @@
 {
+  "0.3.0": {
+    "lead": "Sharing now looks the same in every nex app: you choose people by their profile pictures.",
+    "sections": [
+      {
+        "title": "Share address books with profile pictures",
+        "where": "Sidebar › Address book › Share",
+        "body": "At the top you search by name or address; below are all accounts of the server with picture and name. Tap a person and they have the address book, with the access chosen above it, “Read” or “Edit”. Under “Has access” you change the access per person or remove them. Every change counts at once, there is no saving any more. Whoever gets an address book newly hears of it by mail. It reaches their devices as before, once they choose it there."
+      },
+      {
+        "title": "“Change” is now called “Edit”",
+        "where": "Share, Settings › My account › Sharing",
+        "body": "The access has the same name in every nex app. Whoever could change an address book before can now edit it; nothing changes in the shares, the devices or the sync."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Address books read along still cannot be shared.",
+      "Labels, favourites and gift ideas stay with each person."
+    ]
+  },
   "0.2.1": {
     "lead": "A birthday can be entered properly again, with a year and without one.",
     "sections": [

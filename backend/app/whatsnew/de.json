@@ -1,4 +1,24 @@
 {
+  "0.3.0": {
+    "lead": "Teilen sieht jetzt in allen nex-Apps gleich aus: Personen wählst du über ihre Profilbilder.",
+    "sections": [
+      {
+        "title": "Adressbücher teilen mit Profilbildern",
+        "where": "Seitenleiste › Adressbuch › Teilen",
+        "body": "Oben suchst du nach Name oder Adresse, darunter stehen alle Konten des Servers mit Bild und Namen. Tipp eine Person an, und sie hat das Adressbuch, mit dem Recht „Lesen“ oder „Bearbeiten“, das du darüber gewählt hast. Unter „Hat Zugriff“ änderst du das Recht je Person oder entfernst sie. Jede Änderung gilt sofort, Speichern gibt es nicht mehr. Wer ein Adressbuch neu bekommt, erfährt es per Mail. Auf die Geräte kommt es wie bisher, sobald die Person es dort wählt."
+      },
+      {
+        "title": "„Ändern“ heißt jetzt „Bearbeiten“",
+        "where": "Teilen, Einstellungen › Mein Konto › Freigaben",
+        "body": "Das Recht heißt in allen nex-Apps gleich. Wer ein Adressbuch bisher ändern durfte, darf es jetzt bearbeiten; an den Freigaben, den Geräten und dem Abgleich ändert sich nichts."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Mitgelesene Adressbücher lassen sich wie bisher nicht teilen.",
+      "Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich."
+    ]
+  },
   "0.2.1": {
     "lead": "Ein Geburtstag lässt sich wieder sauber eingeben, mit Jahr und ohne.",
     "sections": [
