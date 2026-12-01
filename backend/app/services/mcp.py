@@ -27,7 +27,7 @@ from sqlalchemy import delete, func, select, update
 from .. import __version__
 from ..models import TOKEN_MCP, ApiToken
 from ..models import Account as AccountRow
-from ..models_folk import RIGHT_WRITE, Label
+from ..models_folk import RIGHT_EDIT, Label
 from ..models_mcp import McpClient, McpCode, McpRequest, McpSpent, McpToolRight
 from ..vendor import nexmcp, nexschluessel
 from ..vendor.nexmcp import Caller, Client, Code, Grant, Program
@@ -126,7 +126,7 @@ def _out(ctx: Any, contact: Any) -> dict[str, Any]:
 def list_address_books(ctx: Any, _args: dict[str, Any]) -> dict[str, Any]:
     reached = set(_book_ids(ctx))
     return {"address_books": [
-        {"id": book["id"], "name": book["name"], "right": book["right"], "contacts": book["count"],
+        {"id": book["id"], "name": book["name"], **folk.outside(book["right"]), "contacts": book["count"],
          "read_along": book["source"] is not None}
         for book in folk.books_out(ctx.store.db, _account(ctx)) if book["id"] in reached
     ]}
@@ -201,7 +201,7 @@ def create_contact(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
         book = _reachable_book(ctx, args["book_id"])
     else:
         # The account's standard address book, where the key reaches it; else the first it may change.
-        writable = [found.id for found, right in _books(ctx) if right in (folk.OWN, RIGHT_WRITE)]
+        writable = [found.id for found, right in _books(ctx) if right in (folk.OWN, RIGHT_EDIT)]
         standard = folk.default_book(db, account)
         book = standard if standard in writable else (writable[0] if writable else "")
         if not book:
@@ -244,7 +244,7 @@ def set_labels(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
 
 def trash_contact(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
     contact, right = _contact(ctx, args["contact_id"])
-    if right not in (folk.OWN, RIGHT_WRITE):
+    if right not in (folk.OWN, RIGHT_EDIT):
         raise nexmcp.ToolError("You may only read this address book.")
     folk.delete_contacts(ctx.store.db, _account(ctx), [contact.id])
     return {"id": contact.id, "trashed": True, "days": folk.TRASH_DAYS}

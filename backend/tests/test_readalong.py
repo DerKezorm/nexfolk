@@ -207,7 +207,12 @@ def test_a_book_read_along_handed_on_becomes_the_heirs_own(client: TestClient, o
 
     _, book = _connect(client, monkeypatch)
     nora = make_account("nora")
-    assert client.put(f"/api/books/{book}/shares/{nora.id}", json={"right": "write"}).status_code in (200, 204)
+    # Since 0.3.0 a book read along cannot be shared any more (teilen: ``share_not_shareable``, as the page always
+    # said); a share from before stays, and the heir rule still holds for it.
+    assert client.put(f"/api/books/{book}/shares/{nora.id}", json={"right": "edit"}).status_code == 409
+    with SessionLocal() as db:
+        folk.grant(db, book, nora.id, "edit")
+        db.commit()
     with SessionLocal() as db:
         content.account_purged(db, operator.id)
     with SessionLocal() as db:

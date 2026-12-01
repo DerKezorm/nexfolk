@@ -1,4 +1,5 @@
-"""The contacts in the browser: address books and their shares, contacts, labels, the trash.
+"""The contacts in the browser: address books and their shares, contacts, labels, the trash. Sharing itself runs
+through the shared module teilen (``routers/sharing.py``); the two routes of before stay here.
 
 ``GET /api/folk`` brings everything the page shows at once (a family's contacts are a few hundred); the changes go
 through the routes below, each answering with what it changed.
@@ -14,7 +15,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..deps import Account, DbSession
 from ..errors import error
 from ..models import Account as AccountRow
+from ..models_folk import LEGACY_WRITE, RIGHT_EDIT
 from ..services import avatars, birthdays, elsewhere, folk, settings_service, verbinden, webpush
+from ..services.teilen_store import TeilenStore
+from . import sharing
+from .devices import base_url
 
 router = APIRouter(prefix="/api", tags=["contacts"])
 
@@ -120,7 +125,8 @@ class BookPatch(Strict):
 
 
 class ShareIn(Strict):
-    right: Literal["read", "write"]
+    #: ``write`` is the name of before 0.3.0 for ``edit`` (both are taken).
+    right: Literal["read", "edit", "write"]
 
 
 class LabelIn(Strict):
@@ -213,8 +219,11 @@ def delete_book(book_id: str, account: Account, db: DbSession) -> None:
     status_code=204,
     summary="Share an own address book with an account, to read or to change",
 )
-def set_share(book_id: str, account_id: int, payload: ShareIn, account: Account, db: DbSession) -> None:
-    folk.set_share(db, account, book_id, account_id, payload.right)
+def set_share(book_id: str, account_id: int, payload: ShareIn, request: Request, account: Account,
+              db: DbSession) -> None:
+    # Since 0.3.0 through the shared module teilen, like the dialog "Share" (``routers/sharing.py``).
+    level = RIGHT_EDIT if payload.right == LEGACY_WRITE else payload.right
+    sharing.share_old(TeilenStore(db, base=base_url(request, db)), account, book_id, account_id, level)
 
 
 @router.delete(
@@ -223,7 +232,7 @@ def set_share(book_id: str, account_id: int, payload: ShareIn, account: Account,
     summary="End a share (the owner), or leave a book shared with oneself",
 )
 def remove_share(book_id: str, account_id: int, account: Account, db: DbSession) -> None:
-    folk.remove_share(db, account, book_id, account_id)
+    sharing.unshare_old(TeilenStore(db), account, book_id, account_id)
 
 
 @router.put("/folk/default-book", status_code=204, summary="Where new contacts go when no book is open")

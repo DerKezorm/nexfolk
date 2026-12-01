@@ -65,7 +65,8 @@ def family() -> dict[str, Any]:
         home = folk.create_book(db, me, "Family", "#8a4f7d")
         work = folk.create_book(db, me, "Work", "#8a4f7d")
         theirs = folk.create_book(db, other, "Neighbours", "#8a4f7d")
-        folk.set_share(db, other, theirs.id, me.id, "read")
+        folk.grant(db, theirs.id, me.id, "read")
+        db.commit()
         mum = folk.create_contact(db, me, home.id, {"fields": {
             "given": "Ada", "family": "Example", "birthday": "1960-01-02",
             "emails": [{"kind": "home", "value": "ada@example.com"}]}})
@@ -108,6 +109,9 @@ def test_the_whole_account_but_never_more(client: TestClient, family: dict[str, 
              ["address_books"]}
     assert set(books) == {family["home"], family["work"], family["theirs"]}
     assert books[family["theirs"]]["right"] == "read"
+    # Since 0.3.0 also in the names of the shared module teilen; ``right`` stays as it was for programs of before.
+    assert (books[family["theirs"]]["level"], books[family["home"]]["level"]) == ("read", "owner")
+    assert books[family["home"]]["right"] == "own"
     found = {contact["id"] for contact in _call(client, secret, "search_contacts", query="e")["structuredContent"]
              ["contacts"]}
     assert family["neighbour"] in found

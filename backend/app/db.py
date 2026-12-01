@@ -97,6 +97,27 @@ def init_db() -> None:
     from .services import konten_wanderung
 
     konten_wanderung.run(engine, added=added)
+    _levels_of_teilen()
+
+
+def _levels_of_teilen() -> int:
+    """0.3.0 shares address books through the shared module teilen, whose level for "may change" is ``edit``; before,
+    nexfolk stored ``write``. Every such share becomes ``edit`` once, at the first start of 0.3.0 (a backup of the data
+    of before is made first, ``main._backup_before_update``); nothing else of the share changes, so a phone keeps the
+    book with the same right and sync state. A backup of before restored later is turned at its start the same way.
+    Answers how many shares it turned."""
+    from .models_folk import LEGACY_WRITE, RIGHT_EDIT
+
+    with engine.begin() as connection:
+        if not inspect(connection).has_table("book_shares"):
+            return 0
+        turned = connection.execute(
+            text('UPDATE book_shares SET "right" = :edit WHERE "right" = :write'),
+            {"edit": RIGHT_EDIT, "write": LEGACY_WRITE},
+        ).rowcount
+    if turned:
+        logger.info("Shares of address books moved to the level edit count=%s", turned)
+    return int(turned or 0)
 
 
 def _sql_literal(value: Any) -> str:

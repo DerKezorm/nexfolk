@@ -21,7 +21,8 @@ from ..db import sort_key
 from ..errors import error
 from ..models import Account, utcnow
 from ..models_folk import (
-    RIGHT_WRITE,
+    LEGACY_WRITE,
+    RIGHT_EDIT,
     RIGHTS,
     AddressBook,
     BookShare,
@@ -63,7 +64,7 @@ def _shares(db: Session, book_ids: list[str]) -> dict[str, list[BookShare]]:
 
 
 def visible_books(db: Session, account: Account) -> list[tuple[AddressBook, str]]:
-    """The books an account sees, each with its right: ``own``, ``write`` or ``read``."""
+    """The books an account sees, each with its right: ``own``, ``edit`` or ``read``."""
     own = db.scalars(select(AddressBook).where(AddressBook.owner_id == account.id)).all()
     shared = db.execute(
         select(AddressBook, BookShare.right)
@@ -73,6 +74,15 @@ def visible_books(db: Session, account: Account) -> list[tuple[AddressBook, str]
     ).all()
     books = [(book, OWN) for book in own] + [(book, right) for book, right in shared]
     return sorted(books, key=lambda pair: (pair[1] != OWN, sort_key(pair[0].name)))
+
+
+def outside(right: str) -> dict[str, str]:
+    """A right as ``/api/v1`` and MCP name it: ``right`` as before 0.3.0 (``own``, ``write``, ``read``), so that a
+    program written against it keeps working, and ``level`` in the names of the shared module teilen (``owner``,
+    ``edit``, ``read``)."""
+    if right == OWN:
+        return {"right": OWN, "level": "owner"}
+    return {"right": LEGACY_WRITE if right == RIGHT_EDIT else right, "level": right}
 
 
 def right_of(db: Session, account: Account, book_id: str) -> tuple[AddressBook, str]:
@@ -89,7 +99,7 @@ def right_of(db: Session, account: Account, book_id: str) -> tuple[AddressBook, 
 
 def writable(db: Session, account: Account, book_id: str) -> AddressBook:
     book, right = right_of(db, account, book_id)
-    if right not in (OWN, RIGHT_WRITE) or (book.source_kind and not book.source_write):
+    if right not in (OWN, RIGHT_EDIT) or (book.source_kind and not book.source_write):
         raise error("book_read_only", "You may only read this address book.", 403)
     return book
 
@@ -222,32 +232,24 @@ def delete_book(db: Session, account: Account, book_id: str) -> None:
     logger.info("Address book deleted owner=%s", account.name)
 
 
-def set_share(db: Session, account: Account, book_id: str, other_id: int, right: str) -> None:
-    book = owned(db, account, book_id)
-    if right not in RIGHTS:
+def grant(db: Session, book_id: str, other_id: int, level: str) -> None:
+    """Shares the book with an account at ``level`` (``read``, ``edit``), or changes the level of its share; the
+    shared module teilen decided before that the asker may (``services/teilen_store.py``). The caller commits."""
+    if level not in RIGHTS:
         raise error("invalid_input", "The input is not valid.", 422)
-    other = db.get(Account, other_id)
-    if other is None or other.deleted_at is not None or other.id == account.id:
-        raise error("account_not_found", "This account does not exist.", 404)
-    share = db.scalar(select(BookShare).where(BookShare.book_id == book.id, BookShare.account_id == other.id))
+    share = db.scalar(select(BookShare).where(BookShare.book_id == book_id, BookShare.account_id == other_id))
     if share is None:
-        db.add(BookShare(book_id=book.id, account_id=other.id, right=right))
-        logger.info("Address book shared owner=%s with=%s right=%s", account.name, other.name, right)
+        db.add(BookShare(book_id=book_id, account_id=other_id, right=level))
+        logger.info("Address book shared with=%s right=%s", other_id, level)
     else:
-        share.right = right
-    db.commit()
+        share.right = level
 
 
-def remove_share(db: Session, account: Account, book_id: str, other_id: int) -> None:
-    """The owner ends a share, or somebody leaves a book shared with them."""
-    book = db.get(AddressBook, book_id)
-    if book is None:
-        raise error("book_not_found", "This address book does not exist or is not shared with you.", 404)
-    if book.owner_id != account.id and other_id != account.id:
-        raise error("book_not_yours", "Only the owner may do this.", 403)
+def ungrant(db: Session, book_id: str, other_id: int) -> None:
+    """Ends a share: taken back by the owner, or left by the person itself. The book stops being the person's
+    standard book. The caller commits."""
     db.execute(delete(BookShare).where(BookShare.book_id == book_id, BookShare.account_id == other_id))
-    db.commit()
-    _forget_default(db, book_id, other_id)
+    _forget_default(db, book_id, other_id, commit=False)
 
 
 def people(db: Session) -> list[dict[str, Any]]:
@@ -272,7 +274,7 @@ def default_book(db: Session, account: Account, books: list[dict[str, Any]] | No
     prefs = account.preferences if isinstance(account.preferences, dict) else {}
     chosen = str(prefs.get("default_book") or "")
     books = books if books is not None else books_out(db, account)
-    writable_ids = [b["id"] for b in books if b["right"] in (OWN, RIGHT_WRITE)]
+    writable_ids = [b["id"] for b in books if b["right"] in (OWN, RIGHT_EDIT)]
     if chosen in writable_ids:
         return chosen
     own = [b["id"] for b in books if b["right"] == OWN]
@@ -289,14 +291,15 @@ def set_default_book(db: Session, account: Account, book_id: str) -> None:
     db.commit()
 
 
-def _forget_default(db: Session, book_id: str, account_id: int | None = None) -> None:
+def _forget_default(db: Session, book_id: str, account_id: int | None = None, *, commit: bool = True) -> None:
     rows = db.scalars(select(Account)).all() if account_id is None else [db.get(Account, account_id)]
     for row in rows:
         if row is not None and isinstance(row.preferences, dict) and row.preferences.get("default_book") == book_id:
             prefs = dict(row.preferences)
             prefs.pop("default_book", None)
             row.preferences = prefs
-    db.commit()
+    if commit:
+        db.commit()
 
 
 # ---- The view of the list ----
@@ -522,7 +525,7 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
     contact, right = visible_contact(db, account, contact_id)
     shared_changes = any(key in data for key in ("fields", "relations", "anniversaries", "account", "book"))
     if shared_changes:
-        if right not in (OWN, RIGHT_WRITE):
+        if right not in (OWN, RIGHT_EDIT):
             raise error("book_read_only", "You may only read this address book.", 403)
         if etag and etag != contact.etag:
             raise error("contact_changed", "Somebody changed this contact in the meantime.", 409)
@@ -597,7 +600,7 @@ def move_contacts(db: Session, account: Account, ids: list[str], target_id: str)
     writable(db, account, target_id)
     for contact_id in ids:
         contact, right = visible_contact(db, account, contact_id)
-        if right in (OWN, RIGHT_WRITE) and contact.book_id != target_id:
+        if right in (OWN, RIGHT_EDIT) and contact.book_id != target_id:
             _move(db, account, contact, target_id)
             contact.updated_at, contact.updated_by = utcnow(), account.id
             moved += 1
@@ -663,7 +666,7 @@ def bulk_edit(db: Session, account: Account, ids: list[str], values: dict[str, s
     changed = skipped = 0
     for contact_id in dict.fromkeys(ids):
         contact, right = visible_contact(db, account, contact_id)
-        if right not in (OWN, RIGHT_WRITE):
+        if right not in (OWN, RIGHT_EDIT):
             skipped += 1
             continue
         lines, old = vcard.parse(contact.vcard)
@@ -695,7 +698,7 @@ def export_selection(db: Session, account: Account, ids: list[str]) -> str:
 
 def sorted_in(db: Session, account: Account, contact_id: str) -> None:
     contact, right = visible_contact(db, account, contact_id)
-    if right not in (OWN, RIGHT_WRITE):
+    if right not in (OWN, RIGHT_EDIT):
         raise error("book_read_only", "You may only read this address book.", 403)
     contact.from_device = ""
     db.commit()
@@ -717,7 +720,7 @@ def set_photo(db: Session, account: Account, contact_id: str, picture: bytes | N
     import base64
 
     contact, right = visible_contact(db, account, contact_id)
-    if right not in (OWN, RIGHT_WRITE):
+    if right not in (OWN, RIGHT_EDIT):
         raise error("book_read_only", "You may only read this address book.", 403)
     lines, old = vcard.parse(contact.vcard)
     new = vcard.Fields(**old.as_dict())
@@ -801,7 +804,7 @@ def delete_contacts(db: Session, account: Account, ids: list[str]) -> int:
     now = utcnow()
     for contact_id in ids:
         contact, right = visible_contact(db, account, contact_id)
-        if right not in (OWN, RIGHT_WRITE):
+        if right not in (OWN, RIGHT_EDIT):
             continue
         contact.deleted_at, contact.deleted_by = now, account.id
         book = db.get(AddressBook, contact.book_id)
@@ -813,7 +816,7 @@ def delete_contacts(db: Session, account: Account, ids: list[str]) -> int:
 
 
 def trash_out(db: Session, account: Account) -> list[dict[str, Any]]:
-    ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_WRITE)]
+    ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_EDIT)]
     rows = (
         db.scalars(
             select(Contact)
@@ -837,7 +840,7 @@ def trash_out(db: Session, account: Account) -> list[dict[str, Any]]:
 
 def restore(db: Session, account: Account, contact_id: str) -> Contact:
     contact, right = visible_contact(db, account, contact_id, deleted=True)
-    if right not in (OWN, RIGHT_WRITE):
+    if right not in (OWN, RIGHT_EDIT):
         raise error("book_read_only", "You may only read this address book.", 403)
     contact.deleted_at = contact.deleted_by = None
     book = db.get(AddressBook, contact.book_id)
@@ -851,13 +854,13 @@ def purge(db: Session, account: Account, contact_id: str | None) -> int:
     """One contact from the trash for good, or (``None``) every contact of the trash the account may change."""
     if contact_id is not None:
         contact, right = visible_contact(db, account, contact_id, deleted=True)
-        if right not in (OWN, RIGHT_WRITE):
+        if right not in (OWN, RIGHT_EDIT):
             raise error("book_read_only", "You may only read this address book.", 403)
         _remember_remote(db, [contact])
         db.delete(contact)
         db.commit()
         return 1
-    ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_WRITE)]
+    ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_EDIT)]
     _remember_remote(
         db, list(db.scalars(select(Contact).where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None))))
     )
@@ -912,7 +915,7 @@ def hand_on(db: Session, account_id: int) -> None:
         heir = db.scalar(
             select(BookShare)
             .join(Account, Account.id == BookShare.account_id)
-            .where(BookShare.book_id == book.id, BookShare.right == RIGHT_WRITE, Account.deleted_at.is_(None))
+            .where(BookShare.book_id == book.id, BookShare.right == RIGHT_EDIT, Account.deleted_at.is_(None))
             .order_by(BookShare.id)
         )
         if heir is None:
@@ -1164,7 +1167,7 @@ def merge(db: Session, account: Account, keep_id: str, drop_id: str) -> Contact:
     may change its book, else it stays where it is."""
     keep, keep_right = visible_contact(db, account, keep_id)
     drop, drop_right = visible_contact(db, account, drop_id)
-    if keep_right not in (OWN, RIGHT_WRITE):
+    if keep_right not in (OWN, RIGHT_EDIT):
         raise error("book_read_only", "You may only read this address book.", 403)
     mine = _personal(db, account, [keep.id, drop.id])
     a, b = contact_out(keep, mine.get(keep.id)), contact_out(drop, mine.get(drop.id))
@@ -1193,7 +1196,7 @@ def merge(db: Session, account: Account, keep_id: str, drop_id: str) -> Contact:
         },
     }
     update_contact(db, account, keep.id, data, None)
-    if drop_right in (OWN, RIGHT_WRITE):
+    if drop_right in (OWN, RIGHT_EDIT):
         delete_contacts(db, account, [drop.id])
     else:
         dismiss(db, account, keep.id, drop.id)

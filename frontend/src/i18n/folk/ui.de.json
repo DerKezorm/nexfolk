@@ -1,7 +1,7 @@
 {
   "from": "von {{name}}",
   "sharedByRead": "Von {{name}} geteilt, du darfst lesen",
-  "sharedByWrite": "Von {{name}} geteilt, du darfst ändern",
+  "sharedByWrite": "Von {{name}} geteilt, du darfst bearbeiten",
   "sharedWith": "Geteilt mit {{names}}",
   "shared": "geteilt",
   "onlyHere": "nur in nexfolk",

@@ -89,7 +89,8 @@ def test_sharing_to_read_and_to_change(client: TestClient, operator: Account) ->
         changed = other.patch(f"/api/contacts/{contact['id']}", json={"fields": {**RUTH, "note": "von Nora"}})
         assert changed.status_code == 200 and changed.json()["updated_by"] == nora.id
     owner_view = client.get("/api/folk").json()
-    assert owner_view["books"][0]["shares"] == [{"account": nora.id, "right": "write"}]
+    # The page's own answer names the level of the module teilen (``write`` before 0.3.0).
+    assert owner_view["books"][0]["shares"] == [{"account": nora.id, "right": "edit"}]
     # What Nora keeps for herself the owner never sees.
     assert owner_view["contacts"][0]["personal"]["favorite"] is False
     assert owner_view["contacts"][0]["fields"]["note"] == "von Nora"

@@ -27,10 +27,10 @@ export type ApiContact = {
   deleted_at?: string; deleted_by?: number | null; purge_at?: string
 }
 export type ApiBook = {
-  id: string; name: string; color: string; owner: number; right: 'own' | 'read' | 'write'; origin: string; count: number
+  id: string; name: string; color: string; owner: number; right: 'own' | 'read' | 'edit'; origin: string; count: number
   /** A symbol of `lib/symbols.ts`, "" for the book's default look; a server of before sends none. */
   icon?: string
-  shares: { account: number; right: 'read' | 'write' }[]
+  shares: { account: number; right: 'read' | 'edit' }[]
   source: { kind: 'icloud' | 'google' | 'carddav'; write: boolean; user: string; last_sync_at: string | null; error: string } | null
   moved?: { kind: 'icloud' | 'google' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
 }
@@ -53,8 +53,8 @@ const TEL_IN: Record<PhoneKind, TelArt> = { mobile: 'handy', home: 'privat', wor
 const TEL_OUT = Object.fromEntries(Object.entries(TEL_IN).map(([k, v]) => [v, k])) as Record<TelArt, PhoneKind>
 const PA_IN = (k: Kind): PaArt => (k === 'work' ? 'arbeit' : 'privat')
 const PA_OUT = (a: PaArt): Kind => (a === 'arbeit' ? 'work' : 'home')
-export const RECHT_IN = (r: 'read' | 'write'): Recht => (r === 'write' ? 'aendern' : 'lesen')
-export const RECHT_OUT = (r: Recht): 'read' | 'write' => (r === 'aendern' ? 'write' : 'read')
+/** The level of a share (the names of the shared module teilen since 0.3.0) in the page's words. */
+export const RECHT_IN = (r: 'read' | 'edit'): Recht => (r === 'edit' ? 'aendern' : 'lesen')
 
 // A day in the page's language ("24.02.2027", "24/02/2027"); the store loads anew when the language changes.
 const tag = (iso: string) => formatDay(iso, i18n.language)
@@ -134,8 +134,8 @@ export const folkApi = {
   createBook: (name: string, color: string, icon = '') => api<{ id: string }>('/api/books', { method: 'POST', body: { name, color, ...(icon ? { icon } : {}) } }),
   updateBook: (id: string, body: { name?: string; color?: string; icon?: string }) => api<void>(`/api/books/${id}`, { method: 'PATCH', body }),
   deleteBook: (id: string) => api<void>(`/api/books/${id}`, { method: 'DELETE' }),
-  share: (id: string, account: number, right: 'read' | 'write') => api<void>(`/api/books/${id}/shares/${account}`, { method: 'PUT', body: { right } }),
-  unshare: (id: string, account: number) => api<void>(`/api/books/${id}/shares/${account}`, { method: 'DELETE' }),
+  /** Leave a book shared with oneself (the module teilen; sharing itself happens in its dialog). */
+  leave: (id: string, account: number) => api<void>(`/api/sharing/address_book/${encodeURIComponent(id)}/people/${account}`, { method: 'DELETE' }),
   defaultBook: (book: string) => api<void>('/api/folk/default-book', { method: 'PUT', body: { book } }),
   create: (body: unknown) => api<ApiContact>('/api/contacts', { method: 'POST', body }),
   update: (id: string, body: unknown, etag?: string) => api<ApiContact>(`/api/contacts/${id}`, { method: 'PATCH', body, headers: etag ? { 'If-Match': etag } : {} }),

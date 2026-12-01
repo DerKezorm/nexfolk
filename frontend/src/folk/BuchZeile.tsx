@@ -14,7 +14,7 @@ import type { Buch } from './data'
 import { bestaetigen, buchDialog, etikettenDruck, kopierenOderVerschieben, teilenDialog } from './dialogs'
 import { notiz } from './host'
 import { sichern as vcardSichern } from './quellen'
-import { abgleichen, buchLoeschen, filterPfad, freigabeWeg, quellName, recht, S, vorname, zaehle } from './store'
+import { abgleichen, buchLoeschen, filterPfad, verlassen as buchVerlassen, quellName, recht, S, vorname, zaehle } from './store'
 import { BuchMark, BuchZusatz } from './ui'
 import { KONTAKTE_TYP, zeileKlasse } from './zeile'
 
@@ -157,7 +157,7 @@ function verlassen(b: Buch, navigate: (to: string) => void) {
     ja: i18n.t('folk.sidebar.book.leaveYes'),
     gefahr: true,
     beiJa: async () => {
-      if ((await freigabeWeg(b, S.ich)) !== undefined) navigate('/')
+      if ((await buchVerlassen(b)) !== undefined) navigate('/')
     },
   })
 }

@@ -37,7 +37,7 @@
     "changesGoBack": "Änderungen gehen zurück",
     "readOnly": "nur lesen",
     "sharedByRead": "Von {{name}} geteilt · du darfst lesen",
-    "sharedByWrite": "Von {{name}} geteilt · du darfst ändern",
+    "sharedByWrite": "Von {{name}} geteilt · du darfst bearbeiten",
     "sharedWith": "geteilt mit {{names}}",
     "onlyYou": "nur du",
     "label": "Etikett · nur für dich, kommt auf kein Handy",

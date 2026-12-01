@@ -11,16 +11,17 @@ import { api } from '../api/client'
 import { Check } from '../components/Check'
 import { SymbolPicker } from '../components/SymbolPicker'
 import { problemText } from '../lib/errors'
-import { Badge, Button, CheckboxRow, Field, Notice, Row, Rows, SelectField } from '../vendor/nexui'
+import { Button, CheckboxRow, Field, NexuiLanguage, Notice, Row, Rows } from '../vendor/nexui'
+import { ShareDialog, type ShareRequest } from '../vendor/nexteilen'
 import { Dialog } from '../components/Dialog'
-import { KONTEN, type Buch, type Etikett, type KontoId, type Recht } from './data'
+import { type Buch, type Etikett } from './data'
 import { BUCH_FARBE, ETIKETT_FARBE, farbeZeigen } from './farben'
 import { FarbFeld } from './FarbFeld'
 import { Fehler, Fenster, Leise } from './fenster'
 import { neuAnmelden, NeuVerbinden } from './google'
 import { notiz, oeffnen } from './host'
 import {
-  anzeigeName, buch, buchAendern, buchAnlegen, eigeneBuecher, laden, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, freigabeSetzen, freigabeWeg, kontakt,
+  anzeigeName, buch, buchAendern, buchAnlegen, eigeneBuecher, laden, etikettAendern, etikettAnlegen, etikettSetzen, etiketten, kontakt,
   kopieren, recht, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle,
 } from './store'
 import { BuchMark } from './ui'
@@ -173,55 +174,23 @@ export { quelleDialog, vcardDialog } from './quellen'
 const quellName = (art: string) => i18n.t(`folk.dialogs.sourceName.${art}`)
 import { quelleDialog as QuelleNeu, vcardDialog as VcardNeu } from './quellen'
 
-// ---- Share an address book (as nexfolk' share dialog: invite, right, owner) ---------------------------------------------
+// ---- Share an address book: the dialog of the shared module teilen (since 0.3.0) --------------------------------------
 
-function Teilen({ b: start, zu }: { b: Buch; zu: () => void }) {
-  const { t } = useTranslation()
-  useFolk()
-  // The book as the server has it now: every change loads it anew.
-  const b = buch(start.id) ?? start
-  const andere = Object.values(KONTEN).filter((k) => k.id !== b.besitzer && !b.freigaben.some((f) => f.konto === k.id))
-  const [wahl, setWer] = useState<KontoId | ''>('')
-  const wer: KontoId | '' = wahl !== '' && andere.some((k) => k.id === wahl) ? wahl : (andere[0]?.id ?? '')
-  const [rechtNeu, setRechtNeu] = useState<Recht>('aendern')
-  const RECHTE = [{ value: 'aendern', label: t('folk.dialogs.share.mayChange') }, { value: 'lesen', label: t('folk.dialogs.share.mayRead') }]
+/** nexfolk's client in the form the module asks for (its `ApiError` carries the module's code). */
+const teilenAnfrage: ShareRequest = (path, init) => api(path, init ?? {})
+
+/**
+ * "Share" of an own address book: the module's dialog (`vendor/nexteilen`), the same in every nex app: the people of
+ * the server with their pictures, read or edit, no invitations (the operator makes new accounts). Labels, favourites
+ * and gift ideas stay with each person; the card "What you share" in the settings says so, the module's dialog has no
+ * place for an app's sentence. The lists load anew after every change.
+ */
+function Teilen({ b, zu }: { b: Buch; zu: () => void }) {
+  const { i18n: sprache } = useTranslation()
   return (
-    <Fenster titel={t('folk.dialogs.share.title', { name: b.name })} zu={zu} breit testId="share-dialog" knoepfe={<Button kind="primary" icon="Check" onClick={zu}>{t('common.done')}</Button>}>
-      <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]">
-        <SelectField
-          label={t('folk.dialogs.share.person')}
-          value={String(wer)}
-          onChange={(e) => setWer(Number(e.target.value))}
-          options={andere.length ? andere.map((k) => ({ value: String(k.id), label: k.name })) : [{ value: '', label: t('folk.dialogs.share.everyoneHas') }]}
-        />
-        <SelectField label={t('folk.dialogs.share.right')} value={rechtNeu} onChange={(e) => setRechtNeu(e.target.value as Recht)} options={RECHTE} />
-        <Button kind="secondary" icon="Plus" disabled={typeof wer !== 'number'} onClick={() => { if (typeof wer === 'number') void freigabeSetzen(b, wer, rechtNeu) }} testId="share-add">
-          {t('folk.dialogs.share.add')}
-        </Button>
-      </div>
-      <Leise>{t('folk.dialogs.share.missing')}</Leise>
-      <Rows label={t('folk.dialogs.share.who')} testId="share-rows">
-        <Row name={KONTEN[b.besitzer]?.name ?? t('folk.dialogs.unknown')} badge={<Badge tone="off">{t('folk.dialogs.share.owner')}</Badge>} />
-        {b.freigaben.map((f) => (
-          <Row
-            key={f.konto}
-            name={KONTEN[f.konto]?.name ?? t('folk.dialogs.unknown')}
-            testId="share-row"
-            sub={
-              <select className="mt-1 h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={f.recht} onChange={(e) => void freigabeSetzen(b, f.konto, e.target.value as Recht)} aria-label={t('folk.dialogs.share.rightFor', { name: KONTEN[f.konto]?.name ?? '' })}>
-                {RECHTE.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select>
-            }
-            action={
-              <Button kind="danger" icon="Trash2" size="sm" onClick={() => void freigabeWeg(b, f.konto)} testId="share-remove">
-                {t('folk.dialogs.share.remove')}
-              </Button>
-            }
-          />
-        ))}
-      </Rows>
-      <Leise>{t('folk.dialogs.share.hint')}</Leise>
-    </Fenster>
+    <NexuiLanguage language={sprache.language}>
+      <ShareDialog kind="address_book" id={b.id} name={b.name} request={teilenAnfrage} accountsHref="/settings/accounts" onChange={() => void laden().catch(() => undefined)} onClose={zu} />
+    </NexuiLanguage>
   )
 }
 export const teilenDialog = (b: Buch) => oeffnen((zu) => <Teilen b={b} zu={zu} />)

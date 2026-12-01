@@ -2,7 +2,7 @@
   "unknown": "Unbekannt",
   "from": "von {{name}}",
   "mayRead": "du darfst lesen",
-  "mayWrite": "du darfst ändern",
+  "mayWrite": "du darfst bearbeiten",
   "books": {
     "title": "Adressbücher",
     "subtitle": "Wo ein Kontakt liegt. Das Adressbuch bestimmt, wer ihn sieht und auf welche Geräte er kommt.",
@@ -40,7 +40,7 @@
     "mine": "Was du teilst",
     "mineSubtitle": "Wer ein Adressbuch sieht, wählt selbst, ob es auf seine Geräte kommt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.",
     "read": "{{name}} (lesen)",
-    "write": "{{name}} (ändern)",
+    "write": "{{name}} (bearbeiten)",
     "readAlong": "Mitgelesen, lässt sich nicht teilen",
     "onlyYou": "Nur du",
     "share": "Teilen",

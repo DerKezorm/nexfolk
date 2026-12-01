@@ -2,7 +2,7 @@
   "unknown": "Unknown",
   "from": "from {{name}}",
   "mayRead": "you may read",
-  "mayWrite": "you may change",
+  "mayWrite": "you may edit",
   "books": {
     "title": "Address books",
     "subtitle": "Where a contact lives. The address book decides who sees it and which devices it reaches.",
@@ -40,7 +40,7 @@
     "mine": "What you share",
     "mineSubtitle": "Whoever sees an address book chooses whether it goes to their devices. Labels, favourites and gift ideas stay with each person.",
     "read": "{{name}} (read)",
-    "write": "{{name}} (change)",
+    "write": "{{name}} (edit)",
     "readAlong": "Read along, cannot be shared",
     "onlyYou": "Only you",
     "share": "Share",

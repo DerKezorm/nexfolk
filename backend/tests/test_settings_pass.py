@@ -124,7 +124,8 @@ def test_a_share_with_a_deleted_account_is_unseen_and_comes_back_with_it(client:
     with SessionLocal() as db:
         owner = db.get(Account, operator.id)
         book = folk.create_book(db, owner, "Family", "#8a4f7d")
-        folk.set_share(db, owner, book.id, kim.id, "write")
+        folk.grant(db, book.id, kim.id, "edit")
+        db.commit()
         book_id = book.id
 
     def shared() -> list[int]:

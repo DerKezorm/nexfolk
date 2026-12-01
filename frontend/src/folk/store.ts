@@ -7,10 +7,10 @@ import { useSyncExternalStore } from 'react'
 
 import { problemText } from '../lib/errors'
 import { formatDay } from '../vendor/nexui'
-import { buchVon, etikettVon, felderVon, folkApi, gemeinsamVon, kontaktVon, kontoVon, persVon, RECHT_OUT, type ApiView } from './api'
+import { buchVon, etikettVon, felderVon, folkApi, gemeinsamVon, kontaktVon, kontoVon, persVon, type ApiView } from './api'
 import {
   KONTEN,
-  type Buch, type Etikett, type Geraet, type Kontakt, type KontoId, type Persoenlich, type QuelleKonto, type Recht,
+  type Buch, type Etikett, type Geraet, type Kontakt, type KontoId, type Persoenlich, type QuelleKonto,
 } from './data'
 import { notiz } from './host'
 
@@ -421,8 +421,8 @@ export const buchAnlegen = (name: string, farbe: string, icon = '') => imDialog(
 export const buchAendern = (id: string, name: string, farbe: string, icon?: string) =>
   imDialog(() => folkApi.updateBook(id, { name, color: farbe, ...(icon !== undefined ? { icon } : {}) }))
 export const buchLoeschen = (id: string) => tun(() => folkApi.deleteBook(id))
-export const freigabeSetzen = (b: Buch, konto: KontoId, r: Recht) => tun(() => folkApi.share(b.id, konto, RECHT_OUT(r)))
-export const freigabeWeg = (b: Buch, konto: KontoId) => tun(() => folkApi.unshare(b.id, konto))
+/** Leave a book someone shared with oneself. */
+export const verlassen = (b: Buch) => tun(() => folkApi.leave(b.id, S.ich))
 export const zurueckschreiben = (b: Buch, an: boolean) => tun(() => folkApi.sourceWrite(b.id, an))
 export const abgleichen = (b: Buch) => tun(() => folkApi.sourceSync(b.id))
 export const standardSetzen = (id: string) => tun(() => folkApi.defaultBook(id))

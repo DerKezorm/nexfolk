@@ -4,7 +4,6 @@
   "namePlaceholder": "for example Club",
   "save": "Save",
   "create": "Create",
-  "unknown": "Unknown",
   "check": "Check",
   "contacts_one": "{{count}} contact",
   "contacts_other": "{{count}} contacts",
@@ -51,21 +50,6 @@
       "carddav": { "title": "Another CardDAV server", "text": "Nextcloud, Fastmail, Synology and others." },
       "vcard": { "title": "Load a vCard file", "text": "A .vcf file from another program." }
     }
-  },
-  "share": {
-    "title": "Share “{{name}}”",
-    "mayChange": "May change",
-    "mayRead": "May read",
-    "person": "Person",
-    "right": "Access",
-    "rightFor": "Access for {{name}}",
-    "everyoneHas": "Every account has access already",
-    "add": "Add",
-    "missing": "Someone missing? The operator invites new people under Settings › Server › Accounts.",
-    "who": "Who sees it",
-    "owner": "Owner",
-    "remove": "Remove",
-    "hint": "Whoever sees the address book gets it on their devices once they choose it there. Labels, favourites and gift ideas stay private to each person."
   },
   "label": {
     "editTitle": "Edit label",

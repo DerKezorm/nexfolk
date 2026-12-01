@@ -37,7 +37,7 @@
     "changesGoBack": "Changes go back",
     "readOnly": "read only",
     "sharedByRead": "Shared by {{name}} · you may read",
-    "sharedByWrite": "Shared by {{name}} · you may change",
+    "sharedByWrite": "Shared by {{name}} · you may edit",
     "sharedWith": "shared with {{names}}",
     "onlyYou": "only you",
     "label": "Label · only for you, reaches no phone",

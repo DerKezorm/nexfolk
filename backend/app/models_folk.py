@@ -16,9 +16,12 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .models import Base, UtcDateTime, new_uuid, utcnow
 
+#: The levels of a share, the names of the shared module teilen (``vendor/nexteilen``). Before 0.3.0 "change" was
+#: stored as ``write`` (``LEGACY_WRITE``); ``db._levels_of_teilen`` turns such rows into ``edit`` once at start.
 RIGHT_READ = "read"
-RIGHT_WRITE = "write"
-RIGHTS = (RIGHT_READ, RIGHT_WRITE)
+RIGHT_EDIT = "edit"
+RIGHTS = (RIGHT_READ, RIGHT_EDIT)
+LEGACY_WRITE = "write"
 
 
 class AddressBook(Base):

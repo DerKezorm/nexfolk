@@ -33,7 +33,7 @@ from ..config import get_settings
 from ..db import SessionLocal
 from ..deps import client_ip
 from ..models import Account, Setting
-from ..models_folk import RIGHT_WRITE, AddressBook, Contact
+from ..models_folk import RIGHT_EDIT, AddressBook, Contact
 from ..security import brake
 from ..services import devices, folk, vcard
 
@@ -272,7 +272,7 @@ def principal_props(caller: Caller, path_is_principal: bool) -> dict[str, Any]:
 
 def book_props(db: Session, caller: Caller, book: AddressBook, right: str) -> dict[str, Any]:
     owner = db.get(Account, book.owner_id)
-    writable = right in (folk.OWN, RIGHT_WRITE)
+    writable = right in (folk.OWN, RIGHT_EDIT)
     return {
         q(D, "resourcetype"): [el(q(D, "collection")), el(q(CARD, "addressbook"))],
         q(D, "displayname"): book.name,
@@ -462,7 +462,7 @@ def _card(
 ) -> Response:
     method = request.method
     contact = folk.card_of(db, book.id, resource)
-    writable = right in (folk.OWN, RIGHT_WRITE)
+    writable = right in (folk.OWN, RIGHT_EDIT)
     if method == "PROPFIND":
         if contact is None:
             return Response(status_code=404)

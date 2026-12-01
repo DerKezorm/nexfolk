@@ -78,7 +78,6 @@
   "errors": {
     "account_blocked": "Dieses Konto ist gesperrt. Wende dich an den Betreiber.",
     "account_locked": "Zu viele falsche Passwörter. Das Konto wartet eine Viertelstunde.",
-    "account_not_found": "Dieses Konto gibt es nicht.",
     "already_set_up": "nexfolk ist schon eingerichtet.",
     "avatar_not_a_picture": "Das ist kein Bild, das nexfolk annimmt (JPEG, PNG, WebP, GIF, HEIC oder AVIF).",
     "avatar_too_large": "Das Bild ist zu groß (höchstens {{max_mb}} MB).",

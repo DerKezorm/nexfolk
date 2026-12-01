@@ -4,7 +4,6 @@
   "namePlaceholder": "zum Beispiel Verein",
   "save": "Sichern",
   "create": "Anlegen",
-  "unknown": "Unbekannt",
   "check": "Nachsehen",
   "contacts_one": "{{count}} Kontakt",
   "contacts_other": "{{count}} Kontakte",
@@ -51,21 +50,6 @@
       "carddav": { "title": "Anderer CardDAV-Server", "text": "Nextcloud, Fastmail, Synology und andere." },
       "vcard": { "title": "vCard-Datei laden", "text": "Eine .vcf-Datei aus einem anderen Programm." }
     }
-  },
-  "share": {
-    "title": "„{{name}}“ teilen",
-    "mayChange": "Darf ändern",
-    "mayRead": "Darf lesen",
-    "person": "Person",
-    "right": "Recht",
-    "rightFor": "Recht für {{name}}",
-    "everyoneHas": "Alle Konten haben schon Zugriff",
-    "add": "Hinzufügen",
-    "missing": "Fehlt jemand? Unter Einstellungen › Server › Konten lädt der Betreiber neue Personen ein.",
-    "who": "Wer es sieht",
-    "owner": "Eigentümer",
-    "remove": "Entfernen",
-    "hint": "Wer das Adressbuch sieht, bekommt es auf seine Geräte, wenn er es dort wählt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich."
   },
   "label": {
     "editTitle": "Etikett bearbeiten",

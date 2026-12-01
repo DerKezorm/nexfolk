@@ -78,7 +78,6 @@
   "errors": {
     "account_blocked": "This account is blocked. Ask the operator.",
     "account_locked": "Too many wrong passwords. The account waits a quarter of an hour.",
-    "account_not_found": "This account does not exist.",
     "already_set_up": "nexfolk is set up already.",
     "avatar_not_a_picture": "That is not a picture nexfolk accepts (JPEG, PNG, WebP, GIF, HEIC or AVIF).",
     "avatar_too_large": "The picture is too large (at most {{max_mb}} MB).",

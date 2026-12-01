@@ -21,7 +21,7 @@ import { beimVergessen, buch, changed, meineBuecher, quellName, S, useFolk, vorn
 type ApiDevice = { id: number; name: string; client: string; books: string[] | null; created_at: string; last_used_at: string | null }
 type Overview = { devices: ApiDevice[]; https: boolean; address: string; user: string; minutes: number }
 type Made = { device: ApiDevice; password: string; address: string; user: string; code: string; link: string; qr: string; minutes: number }
-type SetupBook = { id: string; name: string; color: string; right: 'own' | 'read' | 'write' }
+type SetupBook = { id: string; name: string; color: string; right: 'own' | 'read' | 'edit' }
 type Credentials = { address: string; user: string; password: string; device: string; books: SetupBook[] }
 
 const geraeteApi = {

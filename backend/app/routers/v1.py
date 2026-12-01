@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..deps import DbSession
 from ..errors import error
 from ..models import Account as AccountRow
-from ..models_folk import RIGHT_WRITE
+from ..models_folk import RIGHT_EDIT
 from ..services import birthdays, folk
 from ..services.schluessel_store import CONFIG as KEYS
 from ..services.schluessel_store import SchluesselStore
@@ -94,7 +94,7 @@ def address_books(request: Request, db: DbSession) -> dict[str, Any]:
     account, areas = _caller(request, db, CONTACTS_READ)
     reached = {book.id for book, _ in _books(db, account, areas)}
     return {"address_books": [
-        {"id": book["id"], "name": book["name"], "right": book["right"], "contacts": book["count"]}
+        {"id": book["id"], "name": book["name"], **folk.outside(book["right"]), "contacts": book["count"]}
         for book in folk.books_out(db, account) if book["id"] in reached
     ]}
 
@@ -104,7 +104,7 @@ def writable_books(request: Request, db: DbSession) -> dict[str, Any]:
     account, areas = _caller(request, db, CONTACTS_WRITE)
     return {"address_books": [
         {"id": book.id, "name": book.name} for book, right in _books(db, account, areas)
-        if right in (folk.OWN, RIGHT_WRITE) and not (book.source_kind and not book.source_write)
+        if right in (folk.OWN, RIGHT_EDIT) and not (book.source_kind and not book.source_write)
     ]}
 
 

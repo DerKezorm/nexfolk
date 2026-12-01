@@ -88,7 +88,7 @@ def _remote_cards(db: Session, account: Account, origin: MoveOrigin, user: str, 
 
 def _known(db: Session, account: Account) -> dict[str, Contact]:
     """The owner's contacts by UID, in every book it may change, those in the trash too."""
-    ids = [book.id for book, right in folk.visible_books(db, account) if right in (folk.OWN, folk.RIGHT_WRITE)]
+    ids = [book.id for book, right in folk.visible_books(db, account) if right in (folk.OWN, folk.RIGHT_EDIT)]
     out: dict[str, Contact] = {}
     for contact in db.scalars(select(Contact).where(Contact.book_id.in_(ids))) if ids else []:
         out.setdefault(contact.uid, contact)

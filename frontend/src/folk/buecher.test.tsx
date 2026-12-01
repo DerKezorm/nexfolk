@@ -198,7 +198,7 @@ describe('the menu of an address book (finding N1)', () => {
   })
 
   it('a book shared for reading: no editing, sharing or new contact, but leaving', async () => {
-    const weg = vi.spyOn(folkApi, 'unshare').mockResolvedValue(undefined)
+    const weg = vi.spyOn(folkApi, 'leave').mockResolvedValue(undefined)
     zeigen(<BuchZeile b={buch('b2')!} />, '/buch/b2')
     rechtsklick('b2')
     expect(eintraege()).toEqual(['Exportieren', 'Adressetiketten drucken …', 'Auf welche Geräte …', 'Freigabe verlassen …'])
