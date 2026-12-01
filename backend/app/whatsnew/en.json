@@ -1,4 +1,16 @@
 {
+  "0.2.1": {
+    "lead": "A birthday can be entered properly again, with a year and without one.",
+    "sections": [
+      {
+        "title": "Birthday as day, month and year",
+        "where": "Contact › Edit › Birthday",
+        "body": "The birthday now has a field each for the day, the month and the year. If you do not know the year, tick “Year unknown”; that works at any time now. Before, the box stayed locked while the year was missing, and a year typed on a birthday without one was overwritten at once. When something is missing on saving, nexfolk says what."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.2.0": {
     "lead": "After the first days of everyday use: contacts can now be changed many at once, dragged between address books and seen as a table.",
     "sections": [

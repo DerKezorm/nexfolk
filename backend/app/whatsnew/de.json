@@ -1,4 +1,16 @@
 {
+  "0.2.1": {
+    "lead": "Ein Geburtstag lässt sich wieder sauber eingeben, mit Jahr und ohne.",
+    "sections": [
+      {
+        "title": "Geburtstag mit Tag, Monat und Jahr",
+        "where": "Kontakt › Bearbeiten › Geburtstag",
+        "body": "Der Geburtstag hat jetzt je ein Feld für Tag, Monat und Jahr. Kennst du das Jahr nicht, setz den Haken bei „Jahr unbekannt“; das geht jetzt jederzeit. Vorher blieb der Haken gesperrt, solange das Jahr fehlte, und ein Jahr, das du bei einem Geburtstag ohne Jahr eingetippt hast, wurde gleich wieder überschrieben. Fehlt beim Sichern etwas, sagt nexfolk, was."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.2.0": {
     "lead": "Nach den ersten Tagen im Alltag: Kontakte lassen sich jetzt in Mengen bearbeiten, zwischen Adressbüchern ziehen und als Tabelle ansehen.",
     "sections": [
