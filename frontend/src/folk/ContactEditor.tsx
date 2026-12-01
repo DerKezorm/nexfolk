@@ -14,7 +14,7 @@ import { Logo } from '../components/Logo'
 import { KONTEN, type Adr, type Kontakt, type KontoId, type Mail, type PaArt, type Persoenlich, type Tel, type TelArt, type Web } from './data'
 import { notiz, oeffnen } from './host'
 import { adrGefuellt } from './api'
-import { anzeigeName, buch, datumLesen, hatPerson, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
+import { anzeigeName, buch, datumLesen, gebAus, type GebTeile, hatPerson, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
 import { KontaktBild } from './ui'
 
 // The stored kinds stay as they are; only their labels (`folk.editor.kind.…`) are spoken in the set language.
@@ -64,6 +64,8 @@ function Mehr({ onClick, aus, children }: { onClick: () => void; aus?: boolean; 
   )
 }
 
+const monatsNamen = (sprache: string) => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(sprache, { month: 'long' }).format(new Date(2000, i, 1)))
+
 export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id?: string; vorgabeBuch?: string; vorgabeEtikett?: string; zurueck: string }) {
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
@@ -92,6 +94,15 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   const std = !orig || recht(buch(orig.buch)) !== 'lesen'
   const gem = !orig || buch(orig.buch)?.besitzer === S.ich || recht(buch(orig.buch)) === 'aendern'
   const g = datumLesen(e.geb)
+  // The birthday is typed in three parts of its own, not in the browser's date box: that one knows no date without a
+  // year, reports a half typed date as none and so cleared the birthday and locked "year unknown" while typing.
+  const [gt, setGt] = useState<GebTeile>(() => ({ tag: g ? String(g.tag) : '', monat: g ? String(g.monat + 1) : '', jahr: g?.jahr ? String(g.jahr) : '', ohneJahr: Boolean(g && !g.jahr) }))
+  const gebSetzen = (patch: Partial<GebTeile>) => {
+    const n = { ...gt, ...patch }
+    setGt(n)
+    const r = gebAus(n)
+    set({ geb: 'geb' in r ? r.geb : e.geb })
+  }
 
   const set = (patch: Partial<Kontakt>) => {
     setE({ ...e, ...patch })
@@ -117,8 +128,11 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
     const kaputt = e.mail.find((m) => m.adr.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.adr.trim()))
     if (kaputt) return setFehler(t('folk.editor.error.badMail', { address: kaputt.adr }))
     if (!e.buch) return setFehler(t('folk.editor.error.noBook'))
+    const gr = gebAus(gt)
+    if ('fehler' in gr) return setFehler(t(`folk.editor.birthday.error.${gr.fehler}`))
     const fertig: Kontakt = {
       ...e,
+      geb: gr.geb,
       tel: e.tel.filter((x) => x.nr.trim()),
       mail: e.mail.filter((m) => m.adr.trim()),
       adr: e.adr.filter(adrGefuellt),
@@ -265,21 +279,37 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
           <Mehr aus={!std} onClick={() => set({ web: [...e.web, { art: 'privat', url: '' }] })}>{t('folk.editor.web.title')}</Mehr>
           <p className="text-xs text-mist-500">{t('folk.editor.web.hint')}</p>
           <Unter>{t('folk.editor.birthday.title')}</Unter>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <input
-              className="nn-field w-48"
-              type="date"
+              className="nn-field w-16"
+              inputMode="numeric"
+              maxLength={2}
               disabled={!std}
-              aria-label={t('folk.editor.birthday.title')}
-              value={g ? `${g.jahr ?? 2000}-${String(g.monat + 1).padStart(2, '0')}-${String(g.tag).padStart(2, '0')}` : ''}
-              onChange={(x) => set({ geb: x.target.value ? (g && !g.jahr ? '--' + x.target.value.slice(5) : x.target.value) : '' })}
+              value={gt.tag}
+              placeholder={t('folk.editor.birthday.day')}
+              aria-label={t('folk.editor.birthday.day')}
+              onChange={(x) => gebSetzen({ tag: x.target.value.replace(/\D/g, '') })}
             />
-            <label className="flex items-center gap-2 text-sm text-mist-300">
-              <Check checked={Boolean(g && !g.jahr)} disabled={!std || !g} onChange={(an) => g && set({ geb: an ? `--${String(g.monat + 1).padStart(2, '0')}-${String(g.tag).padStart(2, '0')}` : `2000-${String(g.monat + 1).padStart(2, '0')}-${String(g.tag).padStart(2, '0')}` })} />
+            <select className="nn-field w-36" disabled={!std} value={gt.monat} aria-label={t('folk.editor.birthday.month')} onChange={(x) => gebSetzen({ monat: x.target.value })}>
+              <option value="">{t('folk.editor.birthday.month')}</option>
+              {monatsNamen(i18n.language).map((m, i) => <option key={i} value={String(i + 1)}>{m}</option>)}
+            </select>
+            <input
+              className="nn-field w-24"
+              inputMode="numeric"
+              maxLength={4}
+              disabled={!std || gt.ohneJahr}
+              value={gt.ohneJahr ? '' : gt.jahr}
+              placeholder={t('folk.editor.birthday.year')}
+              aria-label={t('folk.editor.birthday.year')}
+              onChange={(x) => gebSetzen({ jahr: x.target.value.replace(/\D/g, '') })}
+            />
+            <label className="ml-1 flex items-center gap-2 text-sm text-mist-300">
+              <Check checked={gt.ohneJahr} disabled={!std} onChange={(an) => gebSetzen({ ohneJahr: an })} />
               {t('folk.editor.birthday.yearUnknown')}
             </label>
           </div>
-          {g && !g.jahr && <p className="text-xs text-warn-500">{t('folk.editor.birthday.noYear')}</p>}
+          {gt.ohneJahr && <p className="text-xs text-warn-500">{t('folk.editor.birthday.noYear')}</p>}
           <Unter>{t('folk.editor.note.title')}</Unter>
           <textarea className="nn-field h-auto min-h-20 py-2" rows={3} disabled={!std} value={e.notiz} placeholder={t('folk.editor.note.placeholder')} onChange={(x) => set({ notiz: x.target.value })} aria-label={t('folk.editor.note.title')} />
           <Unter>{t('folk.editor.photo.title')}</Unter>

@@ -105,7 +105,15 @@
   "birthday": {
     "title": "Geburtstag",
     "yearUnknown": "Jahr unbekannt",
-    "noYear": "Ohne Jahr bleibt der Geburtstag in nexfolk und kommt nicht aufs Handy."
+    "noYear": "Ohne Jahr bleibt der Geburtstag in nexfolk und kommt nicht aufs Handy.",
+    "day": "Tag",
+    "month": "Monat",
+    "year": "Jahr",
+    "error": {
+      "incomplete": "Gib beim Geburtstag Tag und Monat ein.",
+      "year": "Gib beim Geburtstag das Jahr mit vier Ziffern ein oder setze den Haken bei „Jahr unbekannt“.",
+      "invalid": "Diesen Tag gibt es in dem Monat nicht."
+    }
   },
   "note": {
     "title": "Notiz",

@@ -165,6 +165,23 @@ export function datumLesen(g: string): Datum | null {
   if (!m) return null
   return { jahr: m[1] === '-' ? null : Number(m[1]), monat: Number(m[2]) - 1, tag: Number(m[3]) }
 }
+export type GebTeile = { tag: string; monat: string; jahr: string; ohneJahr: boolean }
+
+/** The stored birthday from its three parts: `YYYY-MM-DD`, `--MM-DD` without a year, '' when all is empty. */
+export function gebAus(x: GebTeile): { geb: string } | { fehler: 'incomplete' | 'year' | 'invalid' } {
+  const jahr = x.ohneJahr ? '' : x.jahr
+  if (!x.tag && !x.monat && !jahr) return { geb: '' }
+  if (!x.tag || !x.monat) return { fehler: 'incomplete' }
+  if (!x.ohneJahr && !/^\d{4}$/.test(jahr)) return { fehler: 'year' }
+  const tag = Number(x.tag)
+  const monat = Number(x.monat)
+  const j = x.ohneJahr ? 2000 : Number(jahr) // 2000 is a leap year: the 29th of February stays possible without a year
+  const d = new Date(j, monat - 1, tag)
+  if (tag < 1 || d.getMonth() !== monat - 1 || d.getDate() !== tag) return { fehler: 'invalid' }
+  const mt = `${String(monat).padStart(2, '0')}-${String(tag).padStart(2, '0')}`
+  return { geb: x.ohneJahr ? `--${mt}` : `${jahr}-${mt}` }
+}
+
 const tagAnfang = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 export function naechster(d: Datum): Date {
   const heute = tagAnfang(JETZT)

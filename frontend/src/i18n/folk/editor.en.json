@@ -105,7 +105,15 @@
   "birthday": {
     "title": "Birthday",
     "yearUnknown": "Year unknown",
-    "noYear": "Without a year the birthday stays in nexfolk and does not reach the phone."
+    "noYear": "Without a year the birthday stays in nexfolk and does not reach the phone.",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "error": {
+      "incomplete": "Enter the day and the month of the birthday.",
+      "year": "Enter the year of the birthday with four digits, or tick “Year unknown”.",
+      "invalid": "That month has no such day."
+    }
   },
   "note": {
     "title": "Note",
