@@ -94,6 +94,12 @@ def contact_photo(data: bytes) -> bytes:
     return _square(data, PHOTO_SIZE, "JPEG", "photo")
 
 
+def card_photo(data: bytes, size: int) -> bytes:
+    """A contact's photo for another nex app (verbinden 0.3.0, ``cards.read``): a small square JPEG drawn anew from
+    the stored photo, whatever a phone put into the card. ``AvatarError`` with ``photo_…`` codes."""
+    return _square(data, size, "JPEG", "photo")
+
+
 def _square(data: bytes, size: int, kind: str, codes: str) -> bytes:
     if len(data) > MAX_BYTES:
         raise AvatarError(f"{codes}_too_large")

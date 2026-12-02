@@ -168,23 +168,29 @@ class Adapter(StandardAdapter):
             "birthdays.read": "/api/v1/birthdays?days=366",
             "contacts.write": "/api/v1/address-books/writable",
             "people.read": "/api/v1/people?q=friend",
+            # verbinden 0.3.0 (V64): business cards for nexnotes.
+            "cards.read": "/api/v1/cards?q=friend",
         }[purpose]
 
     def people(self, answer: Any) -> list[dict[str, Any]]:
         return list(answer["people"])
+
+    def cards(self, answer: Any) -> list[dict[str, Any]]:
+        return list(answer["cards"])
 
     def areas_seen(self, purpose: str, answer: Any) -> set[str]:
         if purpose == "contacts.read":
             return {str(contact["book"]) for contact in answer["contacts"]}
         if purpose == "birthdays.read":
             return {str(occasion["book"]) for occasion in answer["occasions"]}
-        if purpose == "people.read":
-            # A person names no book (only id, name, mail addresses): the book of each, as nexfolk keeps it.
+        if purpose in ("people.read", "cards.read"):
+            # A person or a card names no book (only id, name, mail addresses …): the book of each, as nexfolk keeps it.
             from app.db import SessionLocal
             from app.models_folk import Contact
 
+            found = answer["people"] if purpose == "people.read" else answer["cards"]
             with SessionLocal() as db:
-                return {str(db.get(Contact, person["id"]).book_id) for person in answer["people"]}
+                return {str(db.get(Contact, person["id"]).book_id) for person in found}
         return {str(book["id"]) for book in answer["address_books"]}
 
     def write_into(self, purpose: str, area: Any) -> tuple[str, str, Any]:

@@ -1,12 +1,13 @@
-"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.2.1).
+"""Connections with other nex apps: nexfolk's side of the shared module ``vendor/nexverbinden`` (verbinden 0.3.0).
 
-nexfolk grants ``birthdays.read``, ``people.read``, ``contacts.read`` and ``contacts.write`` (catalog V2/V5) and,
-since verbinden 0.1.13 (V49 to V53), uses one narrow purpose about a person at nextime, nextasks, nexmail and nexpaper
-for the card "In den anderen Apps" (``services/elsewhere.py``). Its partners read here: nextime (birthdays and
-contacts, "Teilnehmer aus Kontakten"), nexmail (contacts, read and change) and nexdiary (contacts, "Personen im
-Eintrag"). The areas a partner may reach are
-address books (V16: chosen on the consent page, or in nexfolk's card before the click). What a connection opens are
-nexfolk's routes under ``/api/v1`` (``routers/v1.py``); each asks ``nexverbinden.require`` for its purpose.
+nexfolk grants ``birthdays.read``, ``people.read``, ``contacts.read``, ``contacts.write`` (catalog V2/V5) and, since
+verbinden 0.3.0 (V64), ``cards.read`` for nexnotes (business cards for a contact in a note), and, since verbinden 0.1.13
+(V49 to V53), uses one narrow purpose about a person at nextime, nextasks, nexmail and nexpaper for the card "In den
+anderen Apps" (``services/elsewhere.py``). Its partners read here: nextime (birthdays and contacts, "Teilnehmer aus
+Kontakten"), nexmail (contacts, read and change) and nexdiary (contacts, "Personen im Eintrag") and nexnotes (business
+cards, "Einfügen › Kontakt"). The areas a partner may reach are address books (V16: chosen on the consent page, or in
+nexfolk's card before the click). What a connection opens are nexfolk's routes under ``/api/v1`` (``routers/v1.py``);
+each asks ``nexverbinden.require`` for its purpose.
 
 Older ways stay as they are (V1 8a): the birthday calendar's secret address and the device passwords for CardDAV keep
 working for nextime, nexmail and every phone; they are no connections of the module and appear in their own cards.
@@ -48,8 +49,9 @@ CONFIG = nexverbinden.AppConfig(
     code_prefix="nfvo_",
     # V20: every partner of nexfolk has a use here (CardDAV and contacts for nexmail, the birthday calendar and
     # participants for nextime, people for nexdiary; since 0.1.13 "In den anderen Apps" asks nextime, nextasks,
-    # nexmail and nexpaper about the contact looked at).
-    in_use=("nextime", "nexmail", "nexdiary", "nextasks", "nexpaper"),
+    # nexmail and nexpaper about the contact looked at; since verbinden 0.3.0 nexnotes reads business cards for a
+    # contact in a note, V64).
+    in_use=("nextime", "nexmail", "nexdiary", "nextasks", "nexpaper", "nexnotes"),
 )
 
 #: The module's settings under nexfolk's names: the switch "Verbindungen mit anderen nex-Apps" (``None``: on, V1 7a),

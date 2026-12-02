@@ -305,3 +305,85 @@ def test_the_box_in_the_card_and_the_older_setting_are_one_value(client: TestCli
         assert VerbindenStore(db).local_allowed() is True
     assert client.put("/api/settings", json={"connections_local_network": False}).status_code == 200
     assert client.get("/api/connect/admin").json()["local"] is False
+
+
+def _picture() -> bytes:
+    """A small JPEG, as the editor of a contact keeps one."""
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (900, 600), (138, 79, 125)).save(out, "JPEG")
+    return out.getvalue()
+
+
+@pytest.fixture
+def cleo(kim: dict[str, Any]) -> dict[str, Any]:
+    with SessionLocal() as db:
+        me = db.get(Account, kim["account"].id)
+        assert me is not None
+        made = folk.create_contact(db, me, kim["home"], {"fields": {
+            "given": "Cleo", "family": "Example", "org": "Example Ltd", "title": "Chief", "note": "private",
+            "birthday": "1990-05-06", "addresses": [{"kind": "home", "street": "Main St 1", "city": "Town"}],
+            "emails": [{"kind": "work", "value": "cleo@example.com"}],
+            "phones": [{"kind": "mobile", "value": "+49 30 1234567"}]}})
+        folk.set_photo(db, me, made.id, _picture())
+        db.commit()
+    return {**kim, "cleo": made.id}
+
+
+def test_cards_give_a_note_only_what_a_business_card_holds(client: TestClient, cleo: dict[str, Any]) -> None:
+    """verbinden 0.3.0 (V64), nexnotes NOTES-30: ``cards.read`` finds contacts by words (name, company, mail, number)
+    and reads them by id, only in the books given and never from the trash; a card names id, name, company, numbers,
+    mail addresses, a tag of its photo and the path that opens it here, nothing else (no address, birthday, note)."""
+    token = _connection(cleo["account"].id, ("cards.read",), [cleo["home"]], partner="nexnotes")
+    for words in ("cleo", "EXAMPLE LTD", "cleo@example", "1234567"):
+        answer = _get(client, f"/api/v1/cards?q={words}", token).json()
+        assert [card["id"] for card in answer["cards"]] == [cleo["cleo"]], words
+    card = _get(client, "/api/v1/cards?q=cleo", token).json()["cards"][0]
+    assert set(card) == {"id", "name", "company", "phones", "emails", "photo", "open"}
+    assert card["name"] == "Cleo Example" and card["company"] == "Example Ltd"
+    assert card["phones"] == [{"kind": "mobile", "value": "+49 30 1234567"}]
+    assert card["emails"] == [{"kind": "work", "value": "cleo@example.com"}]
+    assert card["photo"] and card["open"] == f"/?k={cleo['cleo']}"
+    # By id, in the order asked; one in a book not given, an unknown one and the same twice are left out.
+    by_id = _get(client, f"/api/v1/cards?id={cleo['boss']}&id={cleo['cleo']}&id=nothing&id={cleo['mum']}"
+                         f"&id={cleo['cleo']}", token).json()
+    assert [found["id"] for found in by_id["cards"]] == [cleo["cleo"], cleo["mum"]]
+    assert _get(client, "/api/v1/cards?q=bea", token).json()["cards"] == []
+    assert _get(client, "/api/v1/cards", token).status_code == 422
+    many = "&".join(f"id=c{index}" for index in range(51))
+    assert _get(client, f"/api/v1/cards?{many}", token).status_code == 422
+    # It opens nothing else of the contacts.
+    for path in ("/api/v1/contacts", f"/api/v1/contacts/{cleo['cleo']}", "/api/v1/people?q=cleo", "/api/v1/birthdays"):
+        refused = _get(client, path, token)
+        assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing", path
+    # A contact in the trash is no card any more.
+    with SessionLocal() as db:
+        me = db.get(Account, cleo["account"].id)
+        assert me is not None
+        folk.delete_contacts(db, me, [cleo["cleo"]])
+    assert _get(client, f"/api/v1/cards?id={cleo['cleo']}", token).json()["cards"] == []
+    assert _get(client, "/api/v1/cards?q=cleo", token).json()["cards"] == []
+
+
+def test_the_photo_of_a_card_is_a_small_square_jpeg(client: TestClient, cleo: dict[str, Any]) -> None:
+    """V64: the photo of a card comes drawn anew as a 256 px square JPEG in JSON (the module reads JSON only); a
+    contact without a photo or outside the books given answers 404, a connection without ``cards.read`` 403."""
+    import io
+
+    from PIL import Image
+
+    token = _connection(cleo["account"].id, ("cards.read",), [cleo["home"]], partner="nexnotes")
+    answer = _get(client, f"/api/v1/cards/{cleo['cleo']}/photo", token)
+    assert answer.status_code == 200 and answer.json()["type"] == "image/jpeg"
+    with Image.open(io.BytesIO(base64.b64decode(answer.json()["data"]))) as picture:
+        assert picture.format == "JPEG" and picture.size == (256, 256)
+    assert answer.json()["tag"] == _get(client, "/api/v1/cards?q=cleo", token).json()["cards"][0]["photo"]
+    assert _get(client, f"/api/v1/cards/{cleo['mum']}/photo", token).json()["detail"]["code"] == "photo_not_found"
+    assert _get(client, f"/api/v1/cards/{cleo['boss']}/photo", token).status_code == 404
+    other = _connection(cleo["account"].id, ("people.read",), None, partner="nextime")
+    refused = _get(client, f"/api/v1/cards/{cleo['cleo']}/photo", other)
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "purpose_missing"
+    assert _get(client, "/api/v1/cards?q=cleo", other).status_code == 403

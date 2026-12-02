@@ -8,7 +8,8 @@ Two kinds of callers, both with ``Authorization: Bearer``:
 - a connection with another nex app (``nfv_``, the module ``verbinden``): it opens what its purposes name, and only the
   address books the account gave it. ``contacts.read``: address books and contacts; ``people.read``: people with only
   id, name and mail addresses; ``birthdays.read``: the birthdays and anniversaries ahead; ``contacts.write``: the books
-  it may change, adding and changing contacts.
+  it may change, adding and changing contacts; ``cards.read`` (since verbinden 0.3.0, V64, for nexnotes): business
+  cards (name, company, telephone numbers, mail addresses, photo), found by words or read by id, and their photos.
 
 Every route goes through ``services/folk.py`` with the account of the key or connection, the same rules as the pages:
 a contact in a book the caller does not reach answers 404 like one that is not there. A change reaches the phones at
@@ -17,18 +18,20 @@ their next sync.
 
 from __future__ import annotations
 
+import base64
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 
 from ..deps import DbSession
 from ..errors import error
 from ..models import Account as AccountRow
-from ..models_folk import RIGHT_EDIT
-from ..services import birthdays, folk
+from ..models_folk import RIGHT_EDIT, Contact
+from ..services import avatars, birthdays, folk
 from ..services.schluessel_store import CONFIG as KEYS
 from ..services.schluessel_store import SchluesselStore
 from ..services.verbinden import CONFIG as CONNECTIONS
@@ -43,6 +46,13 @@ CONTACTS_READ, CONTACTS_WRITE, BIRTHDAYS_READ = "contacts.read", "contacts.write
 #: addresses of a person. ``/people`` opens with ``contacts.read`` too, so a connection made before 0.1.3 goes on until
 #: it is renewed.
 PEOPLE_READ = "people.read"
+#: V64 (verbinden 0.3.0): the narrow purpose for nexnotes ("Einfügen › Kontakt", NOTES-30): what a business card holds
+#: (name, company, telephone numbers, mail addresses, photo) and the path that opens the contact here; nothing else.
+CARDS_READ = "cards.read"
+#: How many cards one answer names at most, by words or by id.
+MAX_CARDS = 50
+#: The photo of a card, square, in pixels: small enough for a tooltip and a card in a note, sent as base64 in JSON.
+CARD_PHOTO_SIZE = 256
 
 
 def _bearer(request: Request) -> str:
@@ -156,6 +166,83 @@ def people(
         if words in " ".join([name, fields.get("nickname") or "", *emails]).casefold():
             found.append({"id": contact["id"], "name": name, "emails": emails})
     return {"people": found[:limit], "more": len(found) > limit}
+
+
+def _name_of(fields: dict[str, Any]) -> str:
+    """The name as nexfolk shows it to partners (as ``/people`` does): given and family name, else the company, else
+    the nickname."""
+    return " ".join(part for part in (fields.get("given"), fields.get("family")) if part) or fields.get("org") \
+        or fields.get("nickname") or ""
+
+
+def _card_out(contact: dict[str, Any]) -> dict[str, Any]:
+    """V64: a contact as a business card for another app: only id, name, company, telephone numbers, mail addresses,
+    a tag of the photo (it changes with the contact, ``None`` without a photo) and the path that opens it here."""
+    fields = contact["fields"]
+    return {
+        "id": contact["id"],
+        "name": _name_of(fields),
+        "company": fields.get("org") or "",
+        "phones": [{"kind": item.get("kind") or "", "value": item["value"]}
+                   for item in fields.get("phones") or [] if item.get("value")],
+        "emails": [{"kind": item.get("kind") or "", "value": item["value"]}
+                   for item in fields.get("emails") or [] if item.get("value")],
+        "photo": contact["etag"] if contact["has_photo"] else None,
+        "open": f"/?k={contact['id']}",
+    }
+
+
+@router.get("/cards", summary="Business cards by words or by id: name, company, telephone numbers, mail addresses")
+def cards(
+    request: Request,
+    db: DbSession,
+    q: Annotated[str, Query(max_length=200)] = "",
+    card_id: Annotated[list[Id] | None, Query(alias="id")] = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_CARDS)] = 20,
+) -> dict[str, Any]:
+    """V64 (verbinden 0.3.0): what nexnotes needs for a contact in a note and nothing more. With ``id`` (repeated, at
+    most 50) the cards of these contacts, in that order, leaving out any that is gone or not in the books given; else
+    the cards whose name, company, nickname, mail address or number holds the words. Only the books the caller
+    reaches, never a contact in the trash."""
+    account, areas = _caller(request, db, CARDS_READ)
+    books = [book.id for book, _ in _books(db, account, areas)]
+    if card_id is not None:
+        wanted = list(dict.fromkeys(card_id))
+        if len(wanted) > MAX_CARDS:
+            raise error("too_many_cards", f"At most {MAX_CARDS} cards at once.", 422)
+        rows = db.scalars(select(Contact).where(Contact.id.in_(wanted), Contact.book_id.in_(books),
+                                                Contact.deleted_at.is_(None))).all() if books and wanted else []
+        found = {row.id: _card_out(folk.contact_out(row, None, set())) for row in rows}
+        return {"cards": [found[key] for key in wanted if key in found], "more": False}
+    words = q.casefold().strip()
+    if not words:
+        raise error("words_missing", "Say what to look for, or which cards by id.", 422)
+    matched = []
+    for contact in folk.contacts_out(db, account, books):
+        fields = contact["fields"]
+        text = " ".join([_name_of(fields), fields.get("nickname") or "", fields.get("org") or ""]
+                        + [item["value"] for item in [*fields.get("emails", []), *fields.get("phones", [])]])
+        if words in text.casefold():
+            matched.append(contact)
+    return {"cards": [_card_out(contact) for contact in matched[:limit]], "more": len(matched) > limit}
+
+
+@router.get("/cards/{contact_id}/photo", summary="The photo of a business card: a square JPEG as base64")
+def card_photo(contact_id: Id, request: Request, db: DbSession) -> dict[str, Any]:
+    """V64: the photo of a contact for a note, drawn anew as a small square JPEG (nothing of the stored file but its
+    pixels), as JSON because the module reads JSON only. 404 when the contact is not reached or has no photo."""
+    account, areas = _caller(request, db, CARDS_READ)
+    found, _right = folk.visible_contact(db, account, contact_id)
+    if areas is not None and found.book_id not in areas:
+        raise error("contact_not_found", "This contact does not exist.", 404)
+    if not found.has_photo:
+        raise error("photo_not_found", "This contact has no photo.", 404)
+    data, _media = folk.photo(db, account, contact_id)
+    try:
+        picture = avatars.card_photo(data, CARD_PHOTO_SIZE)
+    except avatars.AvatarError:
+        raise error("photo_not_found", "This contact has no photo.", 404) from None
+    return {"type": "image/jpeg", "data": base64.b64encode(picture).decode("ascii"), "tag": found.etag}
 
 
 @router.get("/contacts/{contact_id}", summary="One contact")
