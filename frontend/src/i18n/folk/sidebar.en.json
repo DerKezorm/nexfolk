@@ -23,7 +23,7 @@
     "disconnect": "Disconnect …",
     "delete": "Delete …",
     "fromRead": "From {{name}} · you may read",
-    "fromWrite": "From {{name}} · you may change",
+    "fromWrite": "From {{name}} · you may edit",
     "disconnectAsk": "Disconnect “{{name}}”?",
     "deleteAsk": "Delete “{{name}}”?",
     "disconnectText": "The contacts disappear from nexfolk. They stay in {{source}}, and your phone keeps getting them from there.",

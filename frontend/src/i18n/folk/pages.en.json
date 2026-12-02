@@ -94,7 +94,7 @@
     },
     "share": {
       "title": "Create an address book to share",
-      "text": "For example “Friends and family”. Share it with your family or your team, to change or only to read.",
+      "text": "For example “Friends and family”. Share it with your family or your team, to edit or only to read.",
       "create": "Create address book",
       "book": "Share “{{name}}”"
     },

@@ -15,7 +15,7 @@
     "countContacts_other": "{{count}} Kontakten",
     "countSharedBooks_one": "{{count}} geteilten Adressbuch",
     "countSharedBooks_other": "{{count}} geteilten Adressbüchern",
-    "removeNumbers": "Es hat {{books}} mit {{contacts}}, davon {{shared}}. Ein Adressbuch, das andere ändern dürfen, geht an eine von ihnen, statt zu verschwinden.",
+    "removeNumbers": "Es hat {{books}} mit {{contacts}}, davon {{shared}}. Ein Adressbuch, das andere bearbeiten dürfen, geht an eine von ihnen, statt zu verschwinden.",
     "withdrawn": "Einladung zurückgezogen.",
     "privacy": "Als Betreiber siehst du Namen, Mailadressen, wie sich jemand anmeldet und wann ein Konto zuletzt da war, aber nie Kontakte, Adressbücher oder Geräte-Passwörter."
   },
@@ -291,7 +291,7 @@
       "own": "Namen stehen nur bei Kontakten in deinen eigenen Adressbüchern.",
       "remove": "Weg: {{names}}"
     },
-    "backupHolds": "Eine Sicherung enthält alle Adressbücher und Kontakte samt Papierkorb, alle Fotos, die Konten mit ihren Freigaben, Geräten und API-Schlüsseln, die Einstellungen und den Schlüssel des Servers. Nicht dabei: Log, Zwischenspeicher und eigene Sprachdateien, auch kein über NEXFOLK_SECRET_KEY gesetzter Schlüssel.",
+    "backupHolds": "Eine Sicherung enthält alle Adressbücher und Kontakte samt Papierkorb, alle Fotos, die Konten mit ihren Geräten und API-Schlüsseln und was sie teilen, die Einstellungen und den Schlüssel des Servers. Nicht dabei: Log, Zwischenspeicher und eigene Sprachdateien, auch kein über NEXFOLK_SECRET_KEY gesetzter Schlüssel.",
     "countContacts_one": "{{count}} Kontakt",
     "countContacts_other": "{{count}} Kontakte",
     "countBooks_one": "{{count}} Adressbuch",

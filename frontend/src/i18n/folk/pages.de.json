@@ -94,7 +94,7 @@
     },
     "share": {
       "title": "Ein Adressbuch zum Teilen anlegen",
-      "text": "Zum Beispiel „Freunde und Familie“. Teile es mit deiner Familie oder deinem Team, darf ändern oder nur lesen.",
+      "text": "Zum Beispiel „Freunde und Familie“. Teile es mit deiner Familie oder deinem Team, zum Bearbeiten oder nur zum Lesen.",
       "create": "Adressbuch anlegen",
       "book": "„{{name}}“ teilen"
     },

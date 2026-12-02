@@ -43,7 +43,7 @@
     "write": "{{name}} (edit)",
     "readAlong": "Read along, cannot be shared",
     "onlyYou": "Only you",
-    "othersSubtitle": "When an account is deleted, a shared address book goes to a person who may change it instead of disappearing.",
+    "othersSubtitle": "When an account is deleted, a shared address book goes to a person who may edit it instead of disappearing.",
     "none": "Nobody shares an address book with you."
   },
   "feed": {

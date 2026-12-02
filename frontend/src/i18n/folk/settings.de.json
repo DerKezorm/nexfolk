@@ -43,7 +43,7 @@
     "write": "{{name}} (bearbeiten)",
     "readAlong": "Mitgelesen, lässt sich nicht teilen",
     "onlyYou": "Nur du",
-    "othersSubtitle": "Wird ein Konto gelöscht, geht ein geteiltes Adressbuch an eine Person, die es ändern darf, statt zu verschwinden.",
+    "othersSubtitle": "Wird ein Konto gelöscht, geht ein geteiltes Adressbuch an eine Person, die es bearbeiten darf, statt zu verschwinden.",
     "none": "Niemand teilt ein Adressbuch mit dir."
   },
   "feed": {

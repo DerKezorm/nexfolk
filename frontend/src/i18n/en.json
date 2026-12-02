@@ -15,7 +15,7 @@
     "countContacts_other": "{{count}} contacts",
     "countSharedBooks_one": "{{count}} shared address book",
     "countSharedBooks_other": "{{count}} shared address books",
-    "removeNumbers": "It has {{books}} with {{contacts}}, {{shared}} among them. An address book others may change goes to one of them instead of disappearing.",
+    "removeNumbers": "It has {{books}} with {{contacts}}, {{shared}} among them. An address book others may edit goes to one of them instead of disappearing.",
     "withdrawn": "Invitation withdrawn.",
     "privacy": "As the operator you see names, addresses, how someone signs in and when an account was last here, but never contacts, address books or device passwords."
   },
@@ -291,7 +291,7 @@
       "own": "Names are given only for contacts in your own address books.",
       "remove": "Removed: {{names}}"
     },
-    "backupHolds": "A backup contains all address books and contacts with their trash, all photos, the accounts with their shares, devices and API keys, the settings and the server’s key. Not included: the log, caches and your own language files, nor a key set through NEXFOLK_SECRET_KEY.",
+    "backupHolds": "A backup contains all address books and contacts with their trash, all photos, the accounts with their devices and API keys and what they share, the settings and the server’s key. Not included: the log, caches and your own language files, nor a key set through NEXFOLK_SECRET_KEY.",
     "countContacts_one": "{{count}} contact",
     "countContacts_other": "{{count}} contacts",
     "countBooks_one": "{{count}} address book",
