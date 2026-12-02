@@ -101,11 +101,14 @@
     "title": "Photo",
     "new": "New picture, used when you save.",
     "gone": "The picture goes when you save, on the phones too.",
-    "hint": "A picture reaches the phone square and scaled down.",
+    "hint": "You choose the crop; it goes to the phone square and made smaller.",
     "input": "Picture for the contact",
     "remove": "Remove picture",
     "other": "Other picture",
-    "choose": "Choose picture"
+    "choose": "Choose picture",
+    "crop": "Change crop",
+    "fromImmich": "From Immich",
+    "immichFor": "Photo for {{name}}"
   },
   "onlyHere": {
     "title": "Only in nexfolk",
@@ -148,5 +151,17 @@
     "gifts": "Gift ideas",
     "idea": "Idea",
     "removeIdea": "Remove idea"
+  },
+  "crop": {
+    "title": "Crop",
+    "hint": "Drag the picture into place. Zoom in or out with the slider, the mouse wheel or + and −.",
+    "face": "Cropped around the face Immich recognised. You can move it and zoom in.",
+    "window": "Crop, can be moved",
+    "keys": "Arrow keys move it, plus and minus zoom in and out.",
+    "zoom": "Size of the crop",
+    "smaller": "More of the picture",
+    "larger": "Closer",
+    "round": "This is how the photo goes to the phone. Many phones show it round, without the corners.",
+    "take": "Use"
   }
 }

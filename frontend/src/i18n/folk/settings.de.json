@@ -100,5 +100,10 @@
     "redirect": "Weiterleitungsadresse für Google",
     "save": "Sichern",
     "saved": "Gesichert."
+  },
+  "immich": {
+    "subtitle": "Kontaktfotos aus deinem Immich wählen.",
+    "how": "Du verbindest dein Immich-Konto mit einem eigenen API-Schlüssel, den du in Immich anlegst. Danach wählst du Kontaktfotos aus Immich wie eine Datei, auf Wunsch gleich bei der Person mit demselben Namen.",
+    "copies": "Das Foto wird eine Kopie im Kontakt: Es bleibt, auch wenn du trennst oder es in Immich löschst."
   }
 }

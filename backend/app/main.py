@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import (  # noqa: F401  (the contact, MCP, connection tables)
     __version__,
     models_folk,
+    models_immich,
     models_mcp,
     models_push,
     models_verbinden,
@@ -37,6 +38,7 @@ from .routers import (
     devices,
     folk,
     health,
+    immich,
     invites,
     mcp,
     notify,
@@ -60,7 +62,18 @@ from .routers import passkeys as passkeys_router
 from .routers import settings as settings_router
 from .routers import totp as totp_router
 from .security import HashingBusy, purge_sessions
-from .services import backups, cleanup, locales, logs, oidc_store, post_store, settings_service, teilen_store, totp
+from .services import (
+    backups,
+    cleanup,
+    immich_store,
+    locales,
+    logs,
+    oidc_store,
+    post_store,
+    settings_service,
+    teilen_store,
+    totp,
+)
 from .services import birthdays as birthdays_service
 from .services import folk as folk_service
 from .services import readalong as readalong_service
@@ -83,7 +96,7 @@ ROUTERS = [
     backups_router, avatars_router,
 ]
 #: Routers of the contact features (address books, contacts, CardDAV ...), registered after the frame's.
-FEATURE_ROUTERS: list = [folk, sharing, devices, sources, dav, notify, address_labels_router, google_router]
+FEATURE_ROUTERS: list = [folk, sharing, immich, devices, sources, dav, notify, address_labels_router, google_router]
 
 
 def _read_log_mode() -> tuple[str, datetime | None]:
@@ -272,6 +285,8 @@ for module in ROUTERS + FEATURE_ROUTERS:
 folk_service.install()
 # The shared module teilen: the dialog "Share" of an address book (since 0.3.0).
 teilen_store.configure()
+# The shared module immich: "Aus Immich" for a contact's photo, its cards under My account and Server › Connections.
+immich_store.configure()
 birthdays_service.install()
 readalong_service.install()
 

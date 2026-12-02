@@ -4,17 +4,22 @@
  * stays locked, with the reason above it. A relation reads "<person> ist <kind>": what the other person is to this
  * contact; the line under it says what the other person will say back (`beziehungen.ts`).
  */
-import { Lock, Smartphone, Star, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Crop, Lock, Smartphone, Star, X } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { Check } from '../components/Check'
 import { Dialog } from '../components/Dialog'
 import { Logo } from '../components/Logo'
+import { fotoAusImmich, immichRequest, useImmich } from '../immich/api'
+import { problemText } from '../lib/errors'
+import { ImmichMark, ImmichPicker } from '../vendor/neximmich'
+import { type Ausschnitt, type Bildvorlage } from './ausschnitt'
+import { alsBlob, Bildausschnitt } from './Bildausschnitt'
 import { KONTEN, type Adr, type Kontakt, type KontoId, type Mail, type PaArt, type Persoenlich, type Tel, type TelArt, type Web } from './data'
 import { notiz, oeffnen } from './host'
-import { adrGefuellt } from './api'
+import { adrGefuellt, folkApi } from './api'
 import { bezGeaendert, geschlechtVon, hatLuecke, spracheVon, vorschau as bezVorschau, vorschlaege } from './beziehungen'
 import { anzeigeName, buch, datumLesen, gebAus, type GebTeile, hatPerson, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
 import { KontaktBild } from './ui'
@@ -92,10 +97,12 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   const [p, setP] = useState<Persoenlich>(() => copy(e.pers[S.ich] ?? { ideen: [], etiketten: [], favorit: false }))
   const [fehler, setFehler] = useState('')
   const [dirty, setDirty] = useState(false)
-  /** The photo chosen here: a picture to take, `null` to remove the card's photo, `undefined` unchanged. */
-  const [foto, setFoto] = useState<Blob | null | undefined>(undefined)
-  const vorschau = useMemo(() => (foto ? URL.createObjectURL(foto) : undefined), [foto])
-  useEffect(() => () => { if (vorschau) URL.revokeObjectURL(vorschau) }, [vorschau])
+  /** The photo chosen here: a picture with the square chosen in it, `null` to remove the card's photo, `undefined`
+   * unchanged. Every photo goes through "Bildausschnitt" first, a file as well as one from Immich. */
+  const [foto, setFoto] = useState<{ bild: Blob; vorlage: Bildvorlage; ausschnitt: Ausschnitt } | null | undefined>(undefined)
+  const vorschau = foto ? foto.vorlage.picture : undefined
+  const immich = useImmich()
+  const [holt, setHolt] = useState(false)
   const dateiwahl = useRef<HTMLInputElement>(null)
   const hatFoto = foto !== undefined ? foto !== null : Boolean(e.foto)
   const b = buch(e.buch)
@@ -158,7 +165,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       return konflikt()
     }
     if (!gesichert) return setLaeuft(false)
-    const fotoGut = foto === undefined || (await fotoSetzen(gesichert.id, foto))
+    const fotoGut = foto === undefined || (await fotoSetzen(gesichert.id, foto ? foto.bild : null, foto?.ausschnitt))
     setLaeuft(false)
     // A refused photo of a contact that exists already: stay, its reason shows; a new contact exists now anyway.
     if (!fotoGut && orig) return
@@ -183,6 +190,69 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
         </Dialog>
       )
     })
+
+  /** "Bildausschnitt" over a picture; "Übernehmen" keeps it with its square until "Sichern". */
+  const zuschneiden = (vorlage: Bildvorlage, bild?: Blob) =>
+    oeffnen((zu) => (
+      <Bildausschnitt
+        vorlage={vorlage}
+        onClose={zu}
+        onTake={(ausschnitt) => {
+          zu()
+          setFehler('')
+          setFoto({ bild: bild ?? alsBlob(vorlage.picture), vorlage, ausschnitt })
+        }}
+      />
+    ))
+  /** A file chosen: drawn anew by the server (a HEIC of an iPhone shows in every browser), then its square. */
+  const dateiGewaehlt = async (datei: File) => {
+    setHolt(true)
+    try {
+      zuschneiden(await folkApi.preparePhoto(datei))
+    } catch (problem) {
+      setFehler(problemText(problem))
+    } finally {
+      setHolt(false)
+    }
+  }
+  /** "Ausschnitt ändern": the square of the photo chosen here, or of the contact's photo from the picture it was cut
+   * from (or the photo itself, where a phone put another one into the card). */
+  const ausschnittAendern = async () => {
+    if (foto) return zuschneiden({ ...foto.vorlage, crop: foto.ausschnitt, face: false }, foto.bild)
+    if (!orig) return
+    setHolt(true)
+    try {
+      zuschneiden(await folkApi.photoSource(orig.id))
+    } catch (problem) {
+      setFehler(problemText(problem))
+    } finally {
+      setHolt(false)
+    }
+  }
+  /** "Aus Immich": one photo, the dialog at the person of the contact's name; the square starts around the face. */
+  const ausImmich = () => {
+    if (immich?.state !== 'connected') return
+    const wer = [e.vor, e.nach].map((x) => x.trim()).filter(Boolean).join(' ')
+    let genommen: Bildvorlage | null = null
+    oeffnen((zu) => (
+      <ImmichPicker
+        request={immichRequest}
+        language={i18n.language}
+        info={immich.picker}
+        title={wer ? t('folk.editor.photo.immichFor', { name: wer }) : undefined}
+        app="nexfolk"
+        copies={t('folk.settings.immich.copies')}
+        personName={wer || undefined}
+        single
+        onPick={async (assets, form) => {
+          const asset = assets[0]
+          if (!asset) return
+          genommen = await fotoAusImmich(asset.id, form, orig ? { contact: orig.id, name: wer } : { book: e.buch, name: wer })
+        }}
+        onClose={() => (genommen ? zuschneiden(genommen) : zu())}
+      />
+    ))
+  }
 
   const sp = spracheVon(i18n.language)
   const ichName = hatPerson(e) || e.firma ? anzeigeName(e) : ''
@@ -215,7 +285,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       }}
     >
       <div className="flex flex-wrap items-start gap-4">
-        <KontaktBild k={e} size={64} bild={foto === undefined ? undefined : (vorschau ?? null)} />
+        <KontaktBild k={e} size={64} bild={foto === undefined ? undefined : (vorschau ?? null)} schnitt={foto ? { a: foto.ausschnitt, breite: foto.vorlage.width, hoehe: foto.vorlage.height } : undefined} />
         <div className="min-w-[220px] flex-1">
           <h1 className="text-2xl font-bold tracking-tight text-mist-100">{orig ? name(orig, true) : t('folk.editor.newContact')}</h1>
           <label className="mt-2 inline-flex items-center gap-2 text-sm text-mist-400">
@@ -352,11 +422,23 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
                 if (!datei) return
                 if (datei.size > 20 * 1024 * 1024) return setFehler(t('folk.editor.error.photoTooBig'))
                 setFehler('')
-                setFoto(datei)
+                void dateiGewaehlt(datei)
               }}
             />
             {hatFoto && <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => setFoto(null)}>{t('folk.editor.photo.remove')}</button>}
-            <button type="button" className="nn-btn nn-btn-ghost" disabled={!std} onClick={() => dateiwahl.current?.click()}>{hatFoto ? t('folk.editor.photo.other') : t('folk.editor.photo.choose')}</button>
+            {hatFoto && (
+              <button type="button" className="nn-btn nn-btn-ghost" disabled={!std || holt} onClick={() => void ausschnittAendern()} data-testid="foto-ausschnitt">
+                <Crop className="h-3.5 w-3.5" aria-hidden />
+                {t('folk.editor.photo.crop')}
+              </button>
+            )}
+            <button type="button" className="nn-btn nn-btn-ghost" disabled={!std || holt} onClick={() => dateiwahl.current?.click()}>{hatFoto ? t('folk.editor.photo.other') : t('folk.editor.photo.choose')}</button>
+            {std && immich?.state === 'connected' && (
+              <button type="button" className="nn-btn nn-btn-ghost" disabled={holt} onClick={ausImmich} data-testid="foto-immich">
+                <ImmichMark size={16} />
+                {t('folk.editor.photo.fromImmich')}
+              </button>
+            )}
           </div>
         </Teil>
 

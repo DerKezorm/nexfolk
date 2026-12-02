@@ -198,7 +198,8 @@ describe('every card in its area', () => {
     ['notifications', ['notify-ways', 'birthdays', 'sharing']],
     ['connections', ['nextime', 'nexmail', 'nexdiary', 'nex-apps-later', 'api-keys', 'ai-tools']],
     ['general', ['languages']],
-    ['server-connections', ['nex-apps', 'interfaces']],
+    // The operator's card "Immich" (module immich) after the other nex apps.
+    ['server-connections', ['nex-apps', 'immich', 'interfaces']],
     ['security', ['security']],
     ['sign-in', ['sign-in-ready', 'sign-in', 'sign-in-providers', 'sign-in-authentik']],
     ['accounts', ['accounts', 'accounts-what-you-see', 'all-api-keys']],
@@ -273,7 +274,7 @@ describe('every card in its area', () => {
     expect(heading()).toBe(areaText(KIT, 'server-connections', { app: 'nexfolk' })!.title)
     expect(heading()).toBe('Connections')
     expect(current()).toEqual(['settings-nav-server-connections'])
-    expect(cards()).toEqual(['nex-apps', 'interfaces'])
+    expect(cards()).toEqual(['nex-apps', 'immich', 'interfaces'])
     expect($('settings-area-server-connections')!.textContent).toContain(areaText(KIT, 'server-connections', { app: 'nexfolk' })!.text)
     // Every switch of both cards is there: the other nex apps, the local network, the API and MCP.
     const area = $('settings-area-server-connections')!

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, Request, Response
+from fastapi import APIRouter, Header, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..deps import Account, DbSession
@@ -291,14 +291,57 @@ def photo(contact_id: str, account: Account, db: DbSession) -> Response:
 
 
 @router.put("/contacts/{contact_id}/photo", summary="Set the photo of a contact (the picture itself as the body)")
-async def set_photo(contact_id: str, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+async def set_photo(
+    contact_id: str,
+    request: Request,
+    account: Account,
+    db: DbSession,
+    x: float | None = Query(None, ge=0, le=1, description="Left edge of the square, by the picture's width"),
+    y: float | None = Query(None, ge=0, le=1, description="Top edge of the square, by the picture's height"),
+    size: float | None = Query(None, gt=0, le=1, description="Side of the square, by the picture's shorter side"),
+) -> dict[str, Any]:
+    """The photo is the square chosen in the picture (``x``, ``y``, ``size``, relative, upright as the picture is
+    shown), or its middle without them. The card carries only that square as a JPEG of 512 pixels; nexfolk keeps the
+    picture it was cut from (1600 pixels at most) beside the card, so the square can be moved again later."""
     data = await request.body()
     try:
-        picture = avatars.contact_photo(data)
+        source, width, height = avatars.photo_source(data)
+        given = None if x is None or y is None or size is None else avatars.Crop(x, y, size)
+        crop = avatars.fitted(given, width, height) if given else avatars.middle(width, height)
+        picture = avatars.cut(source, crop)
     except avatars.AvatarError as exc:
         raise error(exc.code, exc.message, 422, max_mb=avatars.MAX_BYTES // (1024 * 1024)) from exc
-    folk.set_photo(db, account, contact_id, picture)
+    folk.set_photo(db, account, contact_id, picture, (source, width, height, crop))
     return _contact(db, account, contact_id)
+
+
+@router.post("/photo/prepare", summary="A picture chosen for a contact's photo, ready to choose its square in")
+async def prepare_photo(request: Request, account: Account) -> dict[str, Any]:
+    """What the page shows in the dialog "Bildausschnitt" for a file chosen: the picture drawn anew as nexfolk keeps it
+    (upright, 1600 pixels at most, a JPEG without anything of the file but its pixels; so a photo from an iPhone in
+    HEIC shows in every browser), with its middle as the square to start from. Nothing is kept."""
+    import base64
+
+    del account
+    data = await request.body()
+    try:
+        source, width, height = avatars.photo_source(data)
+    except avatars.AvatarError as exc:
+        raise error(exc.code, exc.message, 422, max_mb=avatars.MAX_BYTES // (1024 * 1024)) from exc
+    return {"picture": "data:image/jpeg;base64," + base64.b64encode(source).decode("ascii"), "width": width,
+            "height": height, "crop": avatars.middle(width, height).json()}
+
+
+@router.get("/contacts/{contact_id}/photo/source", summary="The picture the photo of a contact is cut from")
+def photo_source(contact_id: str, account: Account, db: DbSession, response: Response) -> dict[str, Any]:
+    """To move the square again: the picture nexfolk cut the photo from with the square chosen then (``kept``), or,
+    where a phone put another photo into the card since, the card's photo itself, all of it chosen."""
+    import base64
+
+    data, width, height, crop, kept = folk.photo_source(db, account, contact_id)
+    response.headers["Cache-Control"] = "no-store"
+    return {"picture": "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii"), "width": width,
+            "height": height, "crop": crop.json(), "kept": kept}
 
 
 @router.delete("/contacts/{contact_id}/photo", summary="Remove the photo of a contact")

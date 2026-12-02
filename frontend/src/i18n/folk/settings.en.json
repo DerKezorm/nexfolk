@@ -100,5 +100,10 @@
     "redirect": "Redirect address for Google",
     "save": "Save",
     "saved": "Saved."
+  },
+  "immich": {
+    "subtitle": "Choose contact photos from your Immich.",
+    "how": "You connect your Immich account with an API key of your own that you create in Immich. Then you choose contact photos from Immich like a file, starting with the person of the same name.",
+    "copies": "The photo becomes a copy in the contact: it stays when you disconnect or delete it in Immich."
   }
 }

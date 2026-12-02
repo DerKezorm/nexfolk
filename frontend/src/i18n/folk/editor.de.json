@@ -101,11 +101,14 @@
     "title": "Foto",
     "new": "Neues Bild, übernommen beim Sichern.",
     "gone": "Das Bild geht beim Sichern weg, auch auf den Handys.",
-    "hint": "Ein Bild kommt quadratisch und verkleinert aufs Handy.",
+    "hint": "Den Ausschnitt wählst du selbst; aufs Handy kommt er quadratisch und verkleinert.",
     "input": "Bild für den Kontakt",
     "remove": "Bild entfernen",
     "other": "Anderes Bild",
-    "choose": "Bild wählen"
+    "choose": "Bild wählen",
+    "crop": "Ausschnitt ändern",
+    "fromImmich": "Aus Immich",
+    "immichFor": "Foto für {{name}}"
   },
   "onlyHere": {
     "title": "Nur in nexfolk",
@@ -148,5 +151,17 @@
     "gifts": "Geschenkideen",
     "idea": "Idee",
     "removeIdea": "Idee entfernen"
+  },
+  "crop": {
+    "title": "Bildausschnitt",
+    "hint": "Zieh das Bild an die richtige Stelle. Mit dem Regler, dem Mausrad oder + und − wird es größer oder kleiner.",
+    "face": "Ausgeschnitten um das Gesicht, das Immich erkannt hat. Du kannst es verschieben und vergrößern.",
+    "window": "Bildausschnitt, verschiebbar",
+    "keys": "Pfeiltasten verschieben, Plus und Minus vergrößern und verkleinern.",
+    "zoom": "Größe des Ausschnitts",
+    "smaller": "Mehr vom Bild",
+    "larger": "Näher heran",
+    "round": "So kommt das Foto aufs Handy. Viele Handys zeigen es rund, die Ecken dann nicht.",
+    "take": "Übernehmen"
   }
 }

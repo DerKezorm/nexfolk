@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react'
 
 import { problemText } from '../lib/errors'
 import { formatDay } from '../vendor/nexui'
+import type { Ausschnitt } from './ausschnitt'
 import { buchVon, etikettVon, felderVon, folkApi, gemeinsamVon, kontaktVon, kontoVon, persVon, type ApiView } from './api'
 import {
   KONTEN,
@@ -398,9 +399,9 @@ export async function kontaktSichern(k: Kontakt, orig?: Kontakt, trotz = false, 
 export const persoenlichSichern = (k: Kontakt) => tun(() => folkApi.update(k.id, { personal: persVon(k, S.ich) }))
 
 /** A new photo of a contact, or none (`null`). True when the server took it; else its reason shows as a notice. */
-export async function fotoSetzen(id: string, bild: Blob | null): Promise<boolean> {
+export async function fotoSetzen(id: string, bild: Blob | null, ausschnitt?: Ausschnitt): Promise<boolean> {
   try {
-    if (bild) await folkApi.setPhoto(id, bild)
+    if (bild) await folkApi.setPhoto(id, bild, ausschnitt)
     else await folkApi.removePhoto(id)
     await laden()
     return true

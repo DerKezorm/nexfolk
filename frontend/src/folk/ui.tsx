@@ -4,6 +4,7 @@ import { createElement, useState, useSyncExternalStore, type ReactNode } from 'r
 import { useTranslation } from 'react-i18next'
 
 import { symbolIcon } from '../lib/symbolLook'
+import { ausschnittLage, type Ausschnitt } from './ausschnitt'
 import type { Buch, Kontakt } from './data'
 import { farbeZeigen } from './farben'
 import { farbIdx, hatPerson, kuerzel, recht, S, vorname } from './store'
@@ -31,7 +32,7 @@ const AV = [
 
 /** A contact's picture: its photo where the card has one, else initials on a soft color; round for people, square
  * for firms. `bild` shows another picture instead (the editor's choice before saving), `null` none at all. */
-export function KontaktBild({ k, size = 34, bild }: { k: Kontakt; size?: number; bild?: string | null }) {
+export function KontaktBild({ k, size = 34, bild, schnitt }: { k: Kontakt; size?: number; bild?: string | null; schnitt?: { a: Ausschnitt; breite: number; hoehe: number } }) {
   const [lb, lf, db, df] = AV[farbIdx(k.id)]
   const adresse = bild !== undefined ? bild : k.foto && k.id ? `/api/contacts/${encodeURIComponent(k.id)}/photo?v=${encodeURIComponent(k.etag ?? '')}` : null
   const [kaputt, setKaputt] = useState('')
@@ -42,7 +43,16 @@ export function KontaktBild({ k, size = 34, bild }: { k: Kontakt; size?: number;
       className="folk-av inline-flex shrink-0 items-center justify-center overflow-hidden font-bold"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.37), borderRadius: hatPerson(k) ? '50%' : Math.round(size * 0.26), ['--lb' as string]: lb, ['--lf' as string]: lf, ['--db' as string]: db, ['--df' as string]: df }}
     >
-      {zeigen ? <img src={adresse} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setKaputt(adresse)} /> : kuerzel(k)}
+      {zeigen && schnitt ? (
+        // A photo chosen in the editor: the square chosen in it, as the card will carry it.
+        <span className="relative block h-full w-full overflow-hidden">
+          <img src={adresse} alt="" className="absolute max-w-none" style={ausschnittLage(schnitt.a, schnitt.breite, schnitt.hoehe)} onError={() => setKaputt(adresse)} />
+        </span>
+      ) : zeigen ? (
+        <img src={adresse} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setKaputt(adresse)} />
+      ) : (
+        kuerzel(k)
+      )}
     </span>
   )
 }

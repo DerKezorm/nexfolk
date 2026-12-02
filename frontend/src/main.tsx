@@ -6,6 +6,8 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 // The contact features dock onto the frame before the first render (extensions.ts).
 import './folk/register'
+// "Aus Immich" (module immich): its card in Einstellungen › Verbindungen, after nexfolk's own connections.
+import './immich/register'
 import './i18n'
 import './folk/texts'
 import { followSystem } from './lib/theme'

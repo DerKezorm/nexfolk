@@ -13,9 +13,12 @@ from __future__ import annotations
 
 import io
 import logging
+import math
 import struct
 import threading
 from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -94,10 +97,146 @@ def contact_photo(data: bytes) -> bytes:
     return _square(data, PHOTO_SIZE, "JPEG", "photo")
 
 
+# --- The crop of a contact's photo ------------------------------------------------------------------------------------
+#
+# Every contact's photo is cut by a square the person chooses (moved and made larger), an upload as well as a photo
+# from Immich; with Immich the square around the face is where it starts. The card carries only the square that was
+# cut, as a JPEG of ``PHOTO_SIZE``: every phone shows it as it is (Apple's ``X-ABCROP-RECTANGLE`` would leave Android,
+# Thunderbird and Outlook with the whole picture). nexfolk keeps the picture it was cut from (``SOURCE_SIZE`` at most)
+# beside the card, so that the square can be moved again later.
+
+#: The longest side of the picture a photo is cut from, as nexfolk keeps it: enough for a square of ``PHOTO_SIZE`` cut
+#: from a third of it.
+SOURCE_SIZE = 1600
+#: The smallest square, relative to the shorter side of the picture.
+MIN_CROP = 0.05
+
+
+@dataclass(frozen=True)
+class Crop:
+    """A square in a picture, relative: ``x`` its left edge by the width, ``y`` its top edge by the height, ``size``
+    its side by the shorter side of the picture (1: as large as it can be)."""
+
+    x: float
+    y: float
+    size: float
+
+    def json(self) -> dict[str, float]:
+        return {"x": round(self.x, 5), "y": round(self.y, 5), "size": round(self.size, 5)}
+
+
+def middle(width: int, height: int) -> Crop:
+    """The largest square in the middle, as nexfolk cut every photo before."""
+    short = min(width, height)
+    return Crop(x=(width - short) / 2 / width, y=(height - short) / 2 / height, size=1.0)
+
+
+def fitted(crop: Crop, width: int, height: int) -> Crop:
+    """The square held inside the picture: not smaller than ``MIN_CROP``, not larger than the shorter side, never over
+    an edge (a square partly outside is moved in, not made smaller)."""
+    size = min(1.0, max(MIN_CROP, float(crop.size) if math.isfinite(crop.size) else 1.0))
+    side = size * min(width, height)
+    x = float(crop.x) if math.isfinite(crop.x) else 0.0
+    y = float(crop.y) if math.isfinite(crop.y) else 0.0
+    x = min(max(0.0, x), max(0.0, (width - side) / width))
+    y = min(max(0.0, y), max(0.0, (height - side) / height))
+    return Crop(x=x, y=y, size=size)
+
+
+def photo_source(data: bytes) -> tuple[bytes, int, int]:
+    """The picture a contact's photo is cut from: upright, at most ``SOURCE_SIZE`` on its longest side, a JPEG without
+    anything of the file but its pixels. ``AvatarError`` with ``photo_…`` codes for anything else."""
+    return _drawn(data, SOURCE_SIZE, "photo")
+
+
+def cut(source: bytes, crop: Crop) -> bytes:
+    """The contact's photo: the square ``crop`` of a picture ``photo_source`` made, as a JPEG of ``PHOTO_SIZE``."""
+    from PIL import Image
+
+    with _ONE_AT_A_TIME, Image.open(io.BytesIO(source)) as image:
+        image.load()
+        crop = fitted(crop, image.width, image.height)
+        side = crop.size * min(image.width, image.height)
+        left, top = crop.x * image.width, crop.y * image.height
+        box = (round(left), round(top), round(left + side), round(top + side))
+        square = image.convert("RGB").resize((PHOTO_SIZE, PHOTO_SIZE), Image.Resampling.LANCZOS, box=box)
+        out = io.BytesIO()
+        square.save(out, "JPEG", quality=85, optimize=True)
+        return out.getvalue()
+
+
+def plain_name(value: str) -> str:
+    """A name compared as the module immich compares it (B13): without accents, case and doubled spaces ("Zoë" is
+    "Zoe", "Müller" is not "Mueller")."""
+    import unicodedata
+
+    loose = unicodedata.normalize("NFKD", value or "")
+    return " ".join("".join(c for c in loose if not unicodedata.combining(c)).casefold().split())
+
+
+#: How much larger than the face the square around it is (head, hair and a little of the shoulders), and where the
+#: face's middle sits in it from the top.
+AROUND_FACE = 2.4
+FACE_HEIGHT = 0.45
+
+
+def around_face(faces: list[Any], width: int, height: int, name: str) -> Crop | None:
+    """Decision 10 of the module immich: the square around the contact's face, where Immich found it on the photo.
+    The face of the person named like the contact (accents and case aside); without one, the only face on the photo;
+    on a photo of several people none of them the contact, None (the middle, as before)."""
+    wanted = plain_name(name)
+    named = [face for face in faces if wanted and plain_name(getattr(face, "name", "") or "") == wanted]
+    chosen = named[0] if named else (faces[0] if len(faces) == 1 else None)
+    if chosen is None or width <= 0 or height <= 0:
+        return None
+    face_w, face_h = chosen.width * width, chosen.height * height
+    if face_w <= 0 or face_h <= 0:
+        return None
+    side = min(min(width, height), max(face_w, face_h) * AROUND_FACE)
+    middle_x = (chosen.x + chosen.width / 2) * width
+    middle_y = (chosen.y + chosen.height / 2) * height
+    crop = Crop(x=(middle_x - side / 2) / width, y=(middle_y - side * FACE_HEIGHT) / height,
+                size=side / min(width, height))
+    return fitted(crop, width, height)
+
+
 def card_photo(data: bytes, size: int) -> bytes:
     """A contact's photo for another nex app (verbinden 0.3.0, ``cards.read``): a small square JPEG drawn anew from
     the stored photo, whatever a phone put into the card. ``AvatarError`` with ``photo_…`` codes."""
     return _square(data, size, "JPEG", "photo")
+
+
+def _drawn(data: bytes, longest: int, codes: str) -> tuple[bytes, int, int]:
+    """The picture drawn anew, upright, its longest side at most ``longest``, as a JPEG (white where it was
+    transparent), with its width and height."""
+    if len(data) > MAX_BYTES:
+        raise AvatarError(f"{codes}_too_large")
+    if sniff(data[:64]) not in KINDS:
+        raise AvatarError(f"{codes}_not_a_picture")
+    import pillow_heif
+    from PIL import Image, ImageOps
+
+    try:
+        pillow_heif.register_heif_opener()
+        with _ONE_AT_A_TIME, Image.open(io.BytesIO(data)) as image:
+            if image.width * image.height > MAX_PIXELS:
+                raise AvatarError(f"{codes}_too_large")
+            image.draft("RGB", (longest, longest))
+            image.thumbnail((longest, longest), Image.Resampling.LANCZOS)
+            upright = ImageOps.exif_transpose(image)
+            rgba = upright.convert("RGBA")
+            flat = Image.new("RGB", rgba.size, (255, 255, 255))
+            flat.paste(rgba, mask=rgba.getchannel("A"))
+            out = io.BytesIO()
+            flat.save(out, "JPEG", quality=88, optimize=True)
+            return out.getvalue(), flat.width, flat.height
+    except AvatarError:
+        raise
+    except Image.DecompressionBombError as exc:
+        raise AvatarError(f"{codes}_too_large") from exc
+    except Exception as exc:
+        logger.info("A picture could not be read: %s", type(exc).__name__)
+        raise AvatarError(f"{codes}_not_a_picture") from exc
 
 
 def _square(data: bytes, size: int, kind: str, codes: str) -> bytes:

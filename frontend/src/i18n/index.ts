@@ -27,6 +27,7 @@ import postEn from '../vendor/nexpost/post.en.json'
 import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import { ownLanguages, useLanguageOptions, type LanguageOption } from '../vendor/nexsprachen/languages'
 import { CODE, languageForModules, SPRACHEN_TEXTS, withModules } from '../vendor/nexsprachen/sprachen'
+import { IMMICH_TEXTS } from '../vendor/neximmich/immich'
 import { LOG_TEXTS } from '../vendor/nexlog/log'
 import { MCP_TEXTS } from '../vendor/nexmcp/mcp'
 import { POST_TEXTS } from '../vendor/nexpost/mailserver'
@@ -70,6 +71,7 @@ export const ENGLISH = en
 export function moduleTables(): Record<string, unknown> {
   return {
     ui: NEXUI_TEXTS.en,
+    immich: IMMICH_TEXTS.en,
     log: LOG_TEXTS.en,
     mcp: MCP_TEXTS.en,
     post: POST_TEXTS.en,

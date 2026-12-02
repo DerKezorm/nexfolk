@@ -914,14 +914,57 @@ def photo(db: Session, account: Account, contact_id: str) -> tuple[bytes, str]:
     return base64.b64decode(fields.photo), "image/png" if fields.photo_type == "PNG" else "image/jpeg"
 
 
-def set_photo(db: Session, account: Account, contact_id: str, picture: bytes | None) -> Contact:
-    """A new photo of a contact (a JPEG ``avatars.contact_photo`` made), or none: into the card, onto every phone at
-    its next sync, back to the source of a book read along."""
+def photo_source(db: Session, account: Account, contact_id: str) -> tuple[bytes, int, int, Any, bool]:
+    """What the square of a contact's photo is chosen in: the picture nexfolk cut the photo from, with the square
+    chosen then (``True``), or, where there is none or a phone put another photo into the card since, the card's photo
+    itself with all of it chosen (``False``). 404 without a photo."""
     import base64
+    import hashlib
+
+    from ..models_immich import ContactPhotoSource
+    from . import avatars
+
+    contact, _ = visible_contact(db, account, contact_id)
+    fields = vcard.read(vcard.cards(contact.vcard)[0]) if contact.has_photo else None
+    if not fields or not fields.photo:
+        raise error("not_found", "Not found.", 404)
+    photo = base64.b64decode(fields.photo)
+    kept = db.get(ContactPhotoSource, contact.id)
+    if kept is not None and kept.photo_hash == hashlib.sha256(photo).hexdigest():
+        crop = avatars.Crop(kept.x, kept.y, kept.size)
+        return kept.picture, kept.width, kept.height, avatars.fitted(crop, kept.width, kept.height), True
+    try:
+        data, width, height = avatars.photo_source(photo)
+    except avatars.AvatarError as exc:
+        raise error("not_found", "Not found.", 404) from exc
+    return data, width, height, avatars.middle(width, height), False
+
+
+def set_photo(db: Session, account: Account, contact_id: str, picture: bytes | None,
+              source: tuple[bytes, int, int, Any] | None = None) -> Contact:
+    """A new photo of a contact (a JPEG ``avatars.contact_photo`` or ``avatars.cut`` made), or none: into the card,
+    onto every phone at its next sync, back to the source of a book read along. ``source``: the picture it was cut
+    from with its width, height and square (``avatars.Crop``), kept beside the card so that the square can be moved
+    again; without it (or without a photo) what was kept goes."""
+    import base64
+    import hashlib
+
+    from ..models_immich import ContactPhotoSource
 
     contact, right = visible_contact(db, account, contact_id)
     if right not in (OWN, RIGHT_EDIT):
         raise error("book_read_only", "You may only read this address book.", 403)
+    kept = db.get(ContactPhotoSource, contact.id)
+    if picture is not None and source is not None:
+        data, width, height, crop = source
+        if kept is None:
+            kept = ContactPhotoSource(contact_id=contact.id)
+            db.add(kept)
+        kept.picture, kept.width, kept.height = data, width, height
+        kept.x, kept.y, kept.size = crop.x, crop.y, crop.size
+        kept.photo_hash = hashlib.sha256(picture).hexdigest()
+    elif kept is not None:
+        db.delete(kept)
     lines, old = vcard.parse(contact.vcard)
     new = vcard.Fields(**old.as_dict())
     new.photo, new.photo_type = (base64.b64encode(picture).decode("ascii"), "JPEG") if picture else ("", "")

@@ -4,6 +4,7 @@
  * `StorageArea`, `AccountsTab`, `LogCard`, `AboutArea`, nexfolk's own in `folk/settings.tsx` and `folk/geraete.tsx`); an
  * area only picks them.
  */
+import { ImmichServerCard } from '../../immich/Cards'
 import { BooksArea, DevicesArea, GoogleArea, MoveArea, NotificationsArea, SharesArea } from '../../folk/settings'
 import { AboutArea } from './AboutArea'
 import { AccountsTab } from './AccountsTab'
@@ -41,10 +42,11 @@ export function AreaContent({ area }: { area: AreaSlug }) {
     case 'general':
       return <LanguagesCard />
     case 'server-connections':
-      // E67: the operator's mirror of My account › Connections: the other nex apps, then the interfaces.
+      // E67: the operator's mirror of My account › Connections: the other nex apps, Immich, then the interfaces.
       return (
         <>
           <ConnectionsOperatorCard />
+          <ImmichServerCard />
           <InterfacesCard />
         </>
       )

@@ -42,6 +42,10 @@ DEFAULTS: dict[str, Any] = {
     "link_previews": True,
     #: Members may make read links for people without an account (NOTES-13).
     "share_links": True,
+    #: "Aus Immich" (the shared module immich): off on a new server, and the one address of the Immich every account
+    #: connects to ("" while none is named).
+    "immich_allowed": False,
+    "immich_address": "",
     #: AI tools (MCP, the shared module nexmcp): members may make MCP keys and programs may connect. Off on every
     #: installation until the operator switches it on (MCP plan, decision 5; nexfolk had no MCP before).
     "mcp_enabled": False,

@@ -6,6 +6,7 @@ import i18n from 'i18next'
 
 import { api } from '../api/client'
 import { formatDay, formatMoment } from '../vendor/nexui'
+import type { Ausschnitt, Bildvorlage } from './ausschnitt'
 import type { Adr, Buch, Etikett, Kontakt, Konto, Mail, PaArt, Recht, Tel, TelArt, Web } from './data'
 
 type Kind = 'home' | 'work'
@@ -146,7 +147,13 @@ export const folkApi = {
   create: (body: unknown) => api<ApiContact>('/api/contacts', { method: 'POST', body }),
   update: (id: string, body: unknown, etag?: string) => api<ApiContact>(`/api/contacts/${id}`, { method: 'PATCH', body, headers: etag ? { 'If-Match': etag } : {} }),
   sorted: (id: string) => api<void>(`/api/contacts/${id}/sorted`, { method: 'POST' }),
-  setPhoto: (id: string, picture: Blob) => api<ApiContact>(`/api/contacts/${id}/photo`, { method: 'PUT', raw: picture }),
+  /** The photo is the square `crop` of the picture (its middle without one); nexfolk keeps the picture to move the square again. */
+  setPhoto: (id: string, picture: Blob, crop?: Ausschnitt) =>
+    api<ApiContact>(`/api/contacts/${id}/photo`, { method: 'PUT', raw: picture, query: crop ? { x: crop.x, y: crop.y, size: crop.size } : undefined }),
+  /** The picture the photo was cut from with its square, or the card's photo itself where a phone put another one in. */
+  photoSource: (id: string) => api<Bildvorlage>(`/api/contacts/${id}/photo/source`),
+  /** A file chosen, drawn anew as nexfolk keeps it (HEIC too), to choose its square in; nothing is kept. */
+  preparePhoto: (picture: Blob) => api<Bildvorlage>('/api/photo/prepare', { method: 'POST', raw: picture }),
   removePhoto: (id: string) => api<ApiContact>(`/api/contacts/${id}/photo`, { method: 'DELETE' }),
   move: (ids: string[], book: string) => api<{ moved: number }>('/api/contacts/move', { method: 'POST', body: { ids, book } }),
   /** Copies with a new id and UID; contacts already in the book are skipped. */
