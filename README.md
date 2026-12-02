@@ -66,7 +66,9 @@ The pictures show a made-up family.
 - **Connected with the other nex apps** with one click and one consent:
   [nextime](https://github.com/DerKezorm/nextime) reads birthdays and the people of events,
   [nexmail](https://github.com/DerKezorm/nexmail) reads and changes contacts,
-  [nexdiary](https://github.com/DerKezorm/nexdiary) reads the people of entries, and a contact shows what
+  [nexdiary](https://github.com/DerKezorm/nexdiary) reads the people of entries,
+  [nexnotes](https://github.com/DerKezorm/nexnotes) reads business cards to show a contact in a note (name, company,
+  phone, mail, picture, nothing else), and a contact shows what
   [nextasks](https://github.com/DerKezorm/nextasks), [nextime](https://github.com/DerKezorm/nextime),
   [nexmail](https://github.com/DerKezorm/nexmail) and [nexpaper](https://github.com/DerKezorm/nexpaper) hold about
   the person. You choose which books an app sees.
@@ -100,7 +102,7 @@ services:
 ```
 
 Then `docker compose up -d`. Images for `linux/amd64` and `linux/arm64` are on the GitHub Container Registry and on
-Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.3.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
+Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.4.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
 in this repository has the same service with every option explained.
 
 Open `http://<your-host>:8660` and create the first account: it becomes the operator and needs the setup code from the

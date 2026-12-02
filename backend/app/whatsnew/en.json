@@ -1,4 +1,22 @@
 {
+  "0.4.0": {
+    "lead": "Contacts can now show in notes of nexnotes, as a name or as a card with a picture, but only when you agree.",
+    "sections": [
+      {
+        "title": "Contacts in notes",
+        "where": "Settings › My account › Connections",
+        "body": "Once you connect nexfolk with nexnotes, you put a contact into a note there: as a name that shows picture, company, phone and mail when you hover over it, or as a card with a picture. For this you agree once under My account › Connections and choose which address books nexnotes sees; without your consent nexnotes sees nothing. nexnotes may only read, and only the business card: name, company, phone numbers, mail addresses and picture. Addresses, birthdays, notes, relations, labels and gift ideas stay in nexfolk, and so do contacts in the trash. When you share the note, the others see the business card too. “Disconnect” works for both sides."
+      },
+      {
+        "title": "For the operator",
+        "where": "Server › Connections › Other nex apps",
+        "body": "For accounts to connect nexfolk with nexnotes, enter the address of nexnotes under Server › Connections › Other nex apps if it is not there yet; nexfolk checks it when saving. nexnotes needs version 1.4.0 or newer for this. Otherwise there is nothing to do on the update.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.3.0": {
     "lead": "Sharing now looks the same in every nex app: you choose people by their profile pictures. And relations now show on both people.",
     "sections": [

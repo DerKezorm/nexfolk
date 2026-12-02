@@ -1,4 +1,22 @@
 {
+  "0.4.0": {
+    "lead": "Kontakte lassen sich jetzt in Notizen von nexnotes zeigen, als Name oder als Karte mit Bild, aber nur, wenn du zustimmst.",
+    "sections": [
+      {
+        "title": "Kontakte in Notizen",
+        "where": "Einstellungen › Mein Konto › Verbindungen",
+        "body": "Verbindest du nexfolk mit nexnotes, fügst du dort einen Kontakt in eine Notiz ein: als Name, der beim Darüberfahren Bild, Firma, Telefon und Mail zeigt, oder als Karte mit Bild. Dafür stimmst du einmal unter Mein Konto › Verbindungen zu und wählst, welche Adressbücher nexnotes sieht; ohne deine Zustimmung sieht nexnotes nichts. nexnotes darf nur lesen und nur die Visitenkarte: Name, Firma, Telefonnummern, Mailadressen und Bild. Adressen, Geburtstage, Notizen, Beziehungen, Etiketten und Geschenkideen bleiben in nexfolk, Kontakte im Papierkorb ebenso. Teilst du die Notiz, sehen die anderen die Visitenkarte mit. „Trennen“ gilt für beide Seiten."
+      },
+      {
+        "title": "Für den Betreiber",
+        "where": "Server › Verbindungen › Andere nex-Apps",
+        "body": "Damit Konten nexfolk mit nexnotes verbinden können, trägst du die Adresse von nexnotes unter Server › Verbindungen › Andere nex-Apps ein, falls sie dort noch fehlt; nexfolk prüft sie beim Speichern. nexnotes braucht dafür Version 1.4.0 oder neuer. Beim Update ist sonst nichts zu tun.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.3.0": {
     "lead": "Teilen sieht jetzt in allen nex-Apps gleich aus: Personen wählst du über ihre Profilbilder. Und Beziehungen stehen jetzt bei beiden Personen.",
     "sections": [
