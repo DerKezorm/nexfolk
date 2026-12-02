@@ -1,4 +1,27 @@
 {
+  "0.5.0": {
+    "lead": "Contact photos can now come from your Immich, cropped around the face right away. And for every photo you choose the crop yourself.",
+    "sections": [
+      {
+        "title": "Photos from Immich",
+        "where": "Edit contact › Photo › From Immich",
+        "body": "Once you have connected your Immich under My account › Connections, “From Immich” brings a contact’s photo: from the timeline, from albums, by searching or through the people Immich knows. When the contact has the name of a person in Immich, the window opens at that person, and the crop starts around the face Immich recognised on the photo. You connect with an API key of your own from Immich; the page takes you to the key page and names the permissions it needs. For people and faces it also needs the permissions to read people and faces; without them there is no tab for people, and the crop starts in the middle. The photo becomes a copy in the contact: it stays when you disconnect or delete it in Immich."
+      },
+      {
+        "title": "You choose the crop",
+        "where": "Edit contact › Photo",
+        "body": "From Immich or a file of your own: before a photo goes into the contact, you drag it into place and zoom in, with the mouse, a finger or the arrow keys. The new photo shows in the photo part with this crop right away, and “Save” keeps it. “Change crop” moves it again later, because nexfolk keeps the picture it was cut from. Phones get exactly this crop, the same on the iPhone, on Android, in Thunderbird and in Outlook. Photos from an iPhone in HEIC now show in every browser."
+      },
+      {
+        "title": "For the operator",
+        "where": "Server › Connections › Immich",
+        "body": "Immich is off from the start. Enter the one address of your Immich under Server › Connections › Immich and switch on “Immich allowed”; nexfolk checks the address when saving and says what answers there. Then every person connects with a key of their own, without entering an address. Under Server › Accounts you take the right “Immich allowed” from single accounts; all have it from the start. Otherwise there is nothing to do on the update.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.4.0": {
     "lead": "Contacts can now show in notes of nexnotes, as a name or as a card with a picture, but only when you agree.",
     "sections": [

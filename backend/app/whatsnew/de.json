@@ -1,4 +1,27 @@
 {
+  "0.5.0": {
+    "lead": "Kontaktfotos kommen jetzt auch aus deinem Immich, gleich um das Gesicht geschnitten. Und bei jedem Foto wählst du den Ausschnitt selbst.",
+    "sections": [
+      {
+        "title": "Fotos aus Immich",
+        "where": "Kontakt bearbeiten › Foto › Aus Immich",
+        "body": "Hast du dein Immich unter Mein Konto › Verbindungen verbunden, holst du ein Kontaktfoto mit „Aus Immich“: aus der Zeitleiste, aus Alben, über die Suche oder über die Personen, die Immich kennt. Heißt der Kontakt wie eine Person in Immich, öffnet das Fenster gleich bei ihr, und der Ausschnitt beginnt um das Gesicht, das Immich auf dem Foto erkannt hat. Verbunden wird mit einem eigenen API-Schlüssel aus Immich; die Seite führt dich zur Schlüsselseite und nennt die Rechte, die er braucht. Für Personen und Gesichter braucht er zusätzlich die Rechte, Personen und Gesichter zu lesen; ohne sie fehlt der Reiter, und der Ausschnitt beginnt in der Mitte. Das Foto wird eine Kopie im Kontakt: Es bleibt, auch wenn du trennst oder es in Immich löschst."
+      },
+      {
+        "title": "Den Bildausschnitt wählst du selbst",
+        "where": "Kontakt bearbeiten › Foto",
+        "body": "Ob aus Immich oder eine eigene Datei: Bevor ein Foto in den Kontakt kommt, ziehst du es zurecht und vergrößerst es, mit der Maus, dem Finger oder den Pfeiltasten. Das neue Foto steht gleich mit diesem Ausschnitt im Fotobereich, und „Sichern“ übernimmt es. Mit „Ausschnitt ändern“ verschiebst du ihn später wieder, denn nexfolk hebt das Bild auf, aus dem es geschnitten wurde. Aufs Handy kommt genau dieser Ausschnitt, auf dem iPhone, unter Android, in Thunderbird und Outlook gleich. Fotos vom iPhone im HEIC-Format zeigt jetzt jeder Browser."
+      },
+      {
+        "title": "Für den Betreiber",
+        "where": "Server › Verbindungen › Immich",
+        "body": "Immich ist ab Werk aus. Trag unter Server › Verbindungen › Immich die eine Adresse deines Immich ein und schalte „Immich erlaubt“ ein; nexfolk prüft die Adresse beim Speichern und sagt, was dort antwortet. Danach verbindet sich jede Person mit einem eigenen Schlüssel, ohne selbst eine Adresse einzutragen. Unter Server › Konten nimmst du einzelnen Konten das Recht „Immich erlaubt“; ab Werk haben es alle. Beim Update ist sonst nichts zu tun.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.4.0": {
     "lead": "Kontakte lassen sich jetzt in Notizen von nexnotes zeigen, als Name oder als Karte mit Bild, aber nur, wenn du zustimmst.",
     "sections": [

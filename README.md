@@ -53,7 +53,10 @@ The pictures show a made-up family.
 - **On every phone through CardDAV.** iPhone and iPad, Android with DAVx5, Thunderbird, Outlook (with the add-in
   CalDav Synchronizer), macOS Contacts. A QR code sets up the phone; each device gets its own password and the books
   chosen for it, and contacts made on a phone wait under "New from a phone" until you sort them in. A photo on a
-  contact reaches the phone too.
+  contact reaches the phone too, cut where you choose: move it and zoom in before it is saved.
+- **Photos from your [Immich](https://immich.app).** Pick a contact's photo from your own Immich with a key of your
+  own: the dialog opens at the person of the same name, and the crop starts around the face Immich found. The photo
+  is copied into the contact and stays when Immich is gone. Off until the operator names the one address of Immich.
 - **Move from iCloud, Google or another CardDAV server, or read along.** Once, with "fetch new ones" and "back to …"
   later, or read along with changes written back. vCard files in and out at any time. A server in the local network
   (LAN, VPN) is asked only once the operator allows it.
@@ -102,7 +105,7 @@ services:
 ```
 
 Then `docker compose up -d`. Images for `linux/amd64` and `linux/arm64` are on the GitHub Container Registry and on
-Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.4.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
+Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.5.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
 in this repository has the same service with every option explained.
 
 Open `http://<your-host>:8660` and create the first account: it becomes the operator and needs the setup code from the
