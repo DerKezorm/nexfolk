@@ -17,7 +17,6 @@ there (``folk.books_for_device``), with the right of the share (``dav.book_props
 
 from __future__ import annotations
 
-import dataclasses
 from collections.abc import Iterator
 from datetime import UTC, tzinfo
 from typing import Any
@@ -31,7 +30,7 @@ from ..models import OPERATOR, Account
 from ..models_folk import AddressBook, BookShare
 from ..security import decrypt_secret, encrypt_secret
 from ..vendor import nexpost, nexteilen
-from . import folk, mailer
+from . import folk
 from .post_store import PostStore
 
 KIND = "address_book"
@@ -160,14 +159,10 @@ class TeilenStore:
         return share_mail_of(row) if row is not None else True
 
     def notify(self, account: Any) -> Any:
+        # In the account module's chain like every letter to an account (konten 1.2.0, ``PostStore.recipient``):
+        # the person's own language, its browser's, the operator's own and browser's, else English.
         self._post = self._post or PostStore(self.db)
-        recipient = self._post.recipient(account)
-        if recipient is None:
-            return None
-        # In the language of the person's account, else of its browser at the last sign-in, else of the server
-        # (``mailer.language_for``, as every other mail of nexfolk to an account).
-        row = self.db.get(Account, int(account))
-        return dataclasses.replace(recipient, language=mailer.language_for(self.db, row))
+        return self._post.recipient(account)
 
     def send(self, letter: Any) -> None:
         self._post = self._post or PostStore(self.db)

@@ -175,6 +175,19 @@ Wege kamen dazu.
   `test_a_connection_that_may_change_adds_and_changes_in_its_books`). Adapter `write_into` für `contacts.write`
   ergänzt; der Vertrag läuft mit nextime als Partner, ruft ihn also nicht.
 
+#### Nachzug konten 1.2.0 und post 1.2.0 (29.11.2026, Sprache der Konto-Mails)
+
+- **Store:** `Account.browser_language` aus nexfolks eigener Spalte (seit 0.1.0, Werte bleiben, keine Wanderung),
+  `add_account` schreibt sie, `set_browser_language`, `first_operator()` (kleinste id, weder gesperrt noch gelöscht).
+- **Anmeldung:** `auth.sign_in` (Passwort, Codeschritt, Passkey, Anbieter, nach Einrichtung und Einladung) ruft
+  `profiles.note_browser_language`; `setup(browser=)`, `accept_invite(language="", browser=)`.
+- **Mailsprache:** `mailer.mail_language(db, id)` = `language_for(*mail_languages(store, account))` für alle Mails
+  des Moduls (`kontenpost`) und `PostStore.recipient`; Einladung `mailer.invite_language` (eigene Sprache der
+  einladenden Person, ihre Seite, ihr Browser, Betreiber). nexfolks eigene Wörter (Geburtstage, Etiketten,
+  KI-Anfragen, Mitteilungen) nehmen dieselbe Kette, aber nur Deutsch und Englisch (`mailer.language_for`,
+  `OWN_LANGUAGES`): eine Sprache ohne eigene Wörter fällt zur nächsten durch.
+- **Profil:** Feld Sprache über `languageField`, Wörter des Moduls; `me.looks.*` entfernt.
+
 ### Durchgang „Einstellungen“ (25./26.11.2026)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29), Zweig

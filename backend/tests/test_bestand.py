@@ -375,3 +375,39 @@ def test_after_the_change_the_owner_of_a_shared_book_keeps_his_principal(bestand
                                                "name": "jonas-neu", "password": jonas["passwort"]}).status_code == 200
     assert ich(klient)["name"] == "jonas-neu"
     das_telefon_gleicht_ab(next(g for g in GERAETE if g["konto"] == "erika-muster"))
+
+
+def test_the_languages_of_0_1_0_stay_and_the_mails_speak_them(bestand, post, monkeypatch):
+    """konten 1.2.0: nexfolk kept the browser's language at the account since 0.1.0 (``browser_language``); the module
+    takes that very column. A language an account chose stays, a kept browser language stays and the mails of the
+    account module speak it, and an account with neither gets the operator's language as before."""
+    from app.services import mailer
+    from app.vendor.nexpost import send
+
+    # What 0.1.0 wrote at a sign-in from a French browser (the dump's sign-ins sent no header).
+    with engine.begin() as verbindung:
+        verbindung.exec_driver_sql("UPDATE accounts SET browser_language = 'fr' WHERE name = 'jonas'")
+    # Another start, as after the next update: it leaves the column as it is.
+    with TestClient(app, base_url=ADRESSE_DER_APP, headers=TAB):
+        pass
+    with SessionLocal() as db:
+        sprachen = {row.name: (row.language, row.browser_language) for row in db.query(Account)}
+        assert sprachen["betrieb"] == ("de", ""), "the language the operator chose at the setup of 0.1.0"
+        assert sprachen["jonas"] == ("", "fr")
+        assert sprachen["erika-muster"] == ("", "")
+        ids = {row.name: row.id for row in db.query(Account)}
+        assert mailer.mail_language(db, ids["jonas"]) == "fr"
+        assert mailer.mail_language(db, ids["erika-muster"]) == "de", "nothing kept: the operator's, as before"
+    briefe: list[str] = []
+    monkeypatch.setattr(send, "deliver", lambda _settings, letter: briefe.append(letter.subject))
+    brake.forget()
+    antwort = browser().post("/api/auth/forgot", json={"name": "jonas"})
+    assert antwort.status_code in (200, 202), antwort.text
+    assert briefe == ["Nouveau mot de passe pour nexfolk"]
+    with engine.begin() as verbindung:
+        verbindung.exec_driver_sql("UPDATE accounts SET browser_language = '' WHERE name = 'jonas'")
+    briefe.clear()
+    brake.forget()
+    antwort = browser().post("/api/auth/forgot", json={"name": "jonas"})
+    assert antwort.status_code in (200, 202), antwort.text
+    assert briefe == ["Neues Passwort für nexfolk"], "nothing kept: the operator's German, as before"

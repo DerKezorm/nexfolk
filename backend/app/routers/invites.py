@@ -50,7 +50,7 @@ class InviteIn(BaseModel):
     display_name: str = Field(default="", max_length=200)
     role: str = Field(default=MEMBER, max_length=16)
     send: bool = False
-    #: The language the operator's page shows: the mail's, when neither the receiver nor the operator has one.
+    #: The language the operator's page shows: the mail's, when the inviter chose none (konten 1.2.0).
     language: str = Field(default="", max_length=16)
 
 
@@ -129,8 +129,10 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
     sent = False
     if payload.send:
         try:
-            language = mailer.language_for(db, None, *mailer.languages(operator, payload.language))
-            # At once (the page shows the server's answer): the shared post module's letter in the receiver's language.
+            # Nobody has an account yet (konten 1.2.0): the inviter's own language, the page the invitation comes from,
+            # the inviter's browser's, the operator's own and browser's, else English.
+            language = mailer.invite_language(db, operator, payload.language)
+            # At once (the page shows the server's answer): the shared post module's letter.
             letter = nexpost.letters.compose(
                 "invite", email, language=language,
                 values={"by": mailer.one_line(operator.shown_name),
@@ -220,7 +222,7 @@ def accept(token: Token, payload: AcceptIn, request: Request, response: Response
         email = payload.email.strip() or (invitation.email if invitation is not None else "")
         accepted = invites.accept_invite(
             store, token, display_name=payload.display_name, username=name, email=email, password=payload.password,
-            language="", mail=kontenpost.can_mail(db),
+            language="", mail=kontenpost.can_mail(db), browser=request.headers.get("accept-language", ""),
             proven=bool(mailed_to and email.lower() == mailed_to.lower()),
         )
     except nexkonten.AccountError as exc:

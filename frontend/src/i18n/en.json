@@ -236,12 +236,6 @@
     "emailDeclined": "nexfolk no longer asks about this address.",
     "emailTaken": "Address taken.",
     "linked": "Your account is linked to {{name}}.",
-    "looks": {
-      "browser": "As the browser",
-      "byOperator": "(by the operator)",
-      "language": "Language",
-      "languageHint": "(on all your devices)"
-    },
     "password": {
       "done": "Password changed. Other browsers and connected devices have to sign in again.",
       "submit": "Change password"
