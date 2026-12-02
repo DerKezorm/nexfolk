@@ -371,15 +371,17 @@ export function leererKontakt(buchId: string): Kontakt {
 
 /** A new contact, or the changes of one. Answers the contact as the server has it, `'konflikt'` when somebody changed
  * it in the meantime, or nothing when the server refused (its reason shows as a notice). */
-export async function kontaktSichern(k: Kontakt, orig?: Kontakt, trotz = false): Promise<Kontakt | 'konflikt' | undefined> {
+/** Saves a contact; `bezSenden` false leaves its relations as the server has them (they were not touched). */
+export async function kontaktSichern(k: Kontakt, orig?: Kontakt, trotz = false, bezSenden = true): Promise<Kontakt | 'konflikt' | undefined> {
   try {
     let antwort
     if (!orig) {
       antwort = await folkApi.create({ book: k.buch, fields: felderVon(k), ...gemeinsamVon(k), personal: persVon(k, S.ich) })
     } else {
       const darf = recht(buch(orig.buch)) !== 'lesen'
+      const { relations, ...gemeinsam } = gemeinsamVon(k)
       const body = darf
-        ? { fields: felderVon(k), ...gemeinsamVon(k), personal: persVon(k, S.ich), ...(k.buch !== orig.buch ? { book: k.buch } : {}) }
+        ? { fields: felderVon(k), ...gemeinsam, ...(bezSenden ? { relations } : {}), personal: persVon(k, S.ich), ...(k.buch !== orig.buch ? { book: k.buch } : {}) }
         : { personal: persVon(k, S.ich) }
       antwort = await folkApi.update(orig.id, body, trotz ? undefined : orig.etag)
     }

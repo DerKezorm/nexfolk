@@ -1,0 +1,46 @@
+{
+  "about": "The kinds of relation nexfolk knows, each in German and English as [male, female, neutral], and the kind the other person gets (other). A kind says what the other person is to this contact: on Herbert, 'Ehefrau - Ruth' means Ruth is Herbert's wife, so Ruth gets 'Ehemann' (or 'Ehepartner' when Herbert's gender is not known) for Herbert. 'also' names further kinds that count as a fitting other side. Kept the same as frontend/src/folk/beziehungen.json (tests/test_relations.py).",
+  "roles": {
+    "spouse": { "other": "spouse", "de": ["Ehemann", "Ehefrau", "Ehepartner"], "en": ["Husband", "Wife", "Spouse"] },
+    "partner": { "other": "partner", "de": ["Partner", "Partnerin", "Partner"], "en": ["Partner", "Partner", "Partner"] },
+    "parent": { "other": "child", "de": ["Vater", "Mutter", "Elternteil"], "en": ["Father", "Mother", "Parent"] },
+    "child": { "other": "parent", "de": ["Sohn", "Tochter", "Kind"], "en": ["Son", "Daughter", "Child"] },
+    "sibling": { "other": "sibling", "de": ["Bruder", "Schwester", "Geschwister"], "en": ["Brother", "Sister", "Sibling"] },
+    "grandparent": { "other": "grandchild", "de": ["Opa", "Oma", "Großelternteil"], "en": ["Grandpa", "Grandma", "Grandparent"] },
+    "grandchild": { "other": "grandparent", "de": ["Enkel", "Enkelin", "Enkelkind"], "en": ["Grandson", "Granddaughter", "Grandchild"] },
+    "auntuncle": { "other": "niecenephew", "de": ["Onkel", "Tante", "Tante oder Onkel"], "en": ["Uncle", "Aunt", "Aunt or uncle"] },
+    "niecenephew": { "other": "auntuncle", "de": ["Neffe", "Nichte", "Nichte oder Neffe"], "en": ["Nephew", "Niece", "Niece or nephew"] },
+    "cousin": { "other": "cousin", "de": ["Cousin", "Cousine", "Cousin"], "en": ["Cousin", "Cousin", "Cousin"] },
+    "godparent": { "other": "godchild", "de": ["Patenonkel", "Patentante", "Pate"], "en": ["Godfather", "Godmother", "Godparent"] },
+    "godchild": { "other": "godparent", "de": ["Patensohn", "Patentochter", "Patenkind"], "en": ["Godson", "Goddaughter", "Godchild"] },
+    "parentinlaw": { "other": "childinlaw", "de": ["Schwiegervater", "Schwiegermutter", "Schwiegerelternteil"], "en": ["Father-in-law", "Mother-in-law", "Parent-in-law"] },
+    "childinlaw": { "other": "parentinlaw", "de": ["Schwiegersohn", "Schwiegertochter", "Schwiegerkind"], "en": ["Son-in-law", "Daughter-in-law", "Child-in-law"] },
+    "siblinginlaw": { "other": "siblinginlaw", "de": ["Schwager", "Schwägerin", "Schwager"], "en": ["Brother-in-law", "Sister-in-law", "Sibling-in-law"] },
+    "stepparent": { "other": "stepchild", "de": ["Stiefvater", "Stiefmutter", "Stiefelternteil"], "en": ["Stepfather", "Stepmother", "Step-parent"] },
+    "stepchild": { "other": "stepparent", "de": ["Stiefsohn", "Stieftochter", "Stiefkind"], "en": ["Stepson", "Stepdaughter", "Stepchild"] },
+    "friend": { "other": "friend", "de": ["Freund", "Freundin", "Freund"], "en": ["Friend", "Friend", "Friend"] },
+    "neighbour": { "other": "neighbour", "de": ["Nachbar", "Nachbarin", "Nachbar"], "en": ["Neighbour", "Neighbour", "Neighbour"] },
+    "colleague": { "other": "colleague", "de": ["Kollege", "Kollegin", "Kollege"], "en": ["Colleague", "Colleague", "Colleague"] },
+    "manager": { "other": "employee", "also": ["assistant"], "de": ["Vorgesetzter", "Vorgesetzte", "Vorgesetzter"], "en": ["Manager", "Manager", "Manager"] },
+    "employee": { "other": "manager", "de": ["Mitarbeiter", "Mitarbeiterin", "Mitarbeiter"], "en": ["Employee", "Employee", "Employee"] },
+    "assistant": { "other": "manager", "de": ["Assistent", "Assistentin", "Assistent"], "en": ["Assistant", "Assistant", "Assistant"] }
+  },
+  "aliases": {
+    "de": {
+      "Ehegatte": ["spouse", "m"], "Ehegattin": ["spouse", "f"], "Ehepartnerin": ["spouse", "f"], "Gatte": ["spouse", "m"], "Gattin": ["spouse", "f"],
+      "Lebensgefährte": ["partner", "m"], "Lebensgefährtin": ["partner", "f"], "Lebenspartner": ["partner", "m"], "Lebenspartnerin": ["partner", "f"],
+      "Papa": ["parent", "m"], "Mama": ["parent", "f"], "Eltern": ["parent", "n"],
+      "Geschwisterteil": ["sibling", "n"],
+      "Großvater": ["grandparent", "m"], "Großmutter": ["grandparent", "f"], "Opi": ["grandparent", "m"], "Omi": ["grandparent", "f"],
+      "Enkelsohn": ["grandchild", "m"], "Enkeltochter": ["grandchild", "f"],
+      "Patin": ["godparent", "f"],
+      "Kusine": ["cousin", "f"],
+      "Chef": ["manager", "m"], "Chefin": ["manager", "f"]
+    },
+    "en": {
+      "Dad": ["parent", "m"], "Mum": ["parent", "f"], "Mom": ["parent", "f"],
+      "Grandfather": ["grandparent", "m"], "Grandmother": ["grandparent", "f"],
+      "Boss": ["manager", "n"]
+    }
+  }
+}

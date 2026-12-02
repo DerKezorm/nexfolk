@@ -22,6 +22,9 @@ TRASH_DAYS = (7, 30, 90, 180, 365)
 DEFAULTS: dict[str, Any] = {
     #: The version that ran last on this data: a different one at the start makes a backup first.
     "running_version": "",
+    #: The relations of before 0.3.0 went one way only; at the first start of 0.3.0 the ones that go the same either way
+    #: round (spouse, sibling, friend) got their other side once (``db._relations_both_ways``).
+    "relations_both_ways": False,
     "log_mode": "normal",
     "log_mode_until": None,
     #: off | daily | weekly | monthly (the shared module sicherung). Daily in the night unless the operator decides

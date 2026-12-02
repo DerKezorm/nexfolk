@@ -3,6 +3,11 @@
 An address book belongs to its owner, who shares it with other accounts to read or to change. Everybody who sees a
 book sees its contacts with everything nexfolk keeps beside the card (relations, anniversaries); what one account
 keeps for itself (favourite, labels, gift ideas) nobody else ever sees. Deleted contacts wait 30 days in the trash.
+
+A relation goes both ways (``_mirror``): "Ehefrau – Ruth" on Herbert gives Ruth "Ehemann – Herbert" (the kinds and
+their other sides in ``services/relations``); changing or removing it changes or removes the other side. The other
+side is only written where the account may change it and never into a book read along. A relation to a contact in
+the trash stays stored but is not shown, so it is back with the contact; one to a contact gone for good goes.
 """
 
 from __future__ import annotations
@@ -14,8 +19,9 @@ from dataclasses import fields as dataclass_fields
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from fastapi import HTTPException
+from sqlalchemy import Text, cast, delete, func, select
+from sqlalchemy.orm import Session, object_session
 
 from ..db import sort_key
 from ..errors import error
@@ -33,7 +39,7 @@ from ..models_folk import (
     RemoteDelete,
     SourceLink,
 )
-from . import vcard
+from . import relations, vcard
 
 logger = logging.getLogger("nexfolk.contacts")
 
@@ -226,6 +232,7 @@ def update_book(
 
 def delete_book(db: Session, account: Account, book_id: str) -> None:
     book = owned(db, account, book_id)
+    _forget_relations_to(db, set(db.scalars(select(Contact.id).where(Contact.book_id == book.id))))
     db.delete(book)
     db.commit()
     _forget_default(db, book_id)
@@ -406,8 +413,29 @@ def _personal(db: Session, account: Account, ids: list[str]) -> dict[str, Contac
     return {row.contact_id: row for row in rows}
 
 
-def contact_out(contact: Contact, personal: ContactPersonal | None) -> dict[str, Any]:
+def _relations_of(contact: Contact) -> list[dict[str, str]]:
     extra = contact.extra if isinstance(contact.extra, dict) else {}
+    return [dict(r) for r in extra.get("relations") or [] if isinstance(r, dict) and r.get("contact")]
+
+
+def _live(db: Session, ids: set[str]) -> set[str]:
+    """Of these contacts the ones that exist and are not in the trash."""
+    if not ids:
+        return set()
+    return set(db.scalars(select(Contact.id).where(Contact.id.in_(ids), Contact.deleted_at.is_(None))))
+
+
+def _live_for(db: Session, contacts: list[Contact]) -> set[str]:
+    return _live(db, {r["contact"] for contact in contacts for r in _relations_of(contact)})
+
+
+def contact_out(contact: Contact, personal: ContactPersonal | None, live: set[str] | None = None) -> dict[str, Any]:
+    """A contact as the page and the API see it. A relation to a contact in the trash (or gone) is left out; ``live``
+    names the contacts that are not, when the caller knows them already."""
+    extra = contact.extra if isinstance(contact.extra, dict) else {}
+    if live is None:
+        session = object_session(contact)
+        live = _live_for(session, [contact]) if session is not None else None
     fields = dict(contact.fields or {})
     # A birthday without its year stays in nexfolk; the card has none then.
     if not fields.get("birthday") and extra.get("birthday"):
@@ -417,7 +445,7 @@ def contact_out(contact: Contact, personal: ContactPersonal | None) -> dict[str,
         "book": contact.book_id,
         "fields": fields,
         "has_photo": contact.has_photo,
-        "relations": extra.get("relations") or [],
+        "relations": [r for r in _relations_of(contact) if live is None or r["contact"] in live],
         "anniversaries": extra.get("anniversaries") or [],
         "account": extra.get("account"),
         "personal": {
@@ -443,7 +471,8 @@ def contacts_out(db: Session, account: Account, book_ids: list[str]) -> list[dic
         else []
     )
     personal = _personal(db, account, [row.id for row in rows])
-    return [contact_out(row, personal.get(row.id)) for row in rows]
+    live = _live_for(db, list(rows))
+    return [contact_out(row, personal.get(row.id), live) for row in rows]
 
 
 def visible_contact(db: Session, account: Account, contact_id: str, *, deleted: bool = False) -> tuple[Contact, str]:
@@ -460,11 +489,25 @@ def visible_contact(db: Session, account: Account, contact_id: str, *, deleted: 
     return contact, right
 
 
-def _extra(data: dict[str, Any], birthday: str, old: dict[str, Any] | None) -> dict[str, Any]:
+def _clean_relations(given: list[dict[str, Any]], own_id: str | None) -> list[dict[str, str]]:
+    """Relations as stored: the kind without stray spaces, none to the contact itself, none twice."""
+    seen: set[tuple[str, str]] = set()
+    out = []
+    for relation in given:
+        kind = " ".join(str(relation["kind"]).split())[:60]
+        other = str(relation["contact"])
+        if not other or other == own_id or (relations.key(kind), other) in seen:
+            continue
+        seen.add((relations.key(kind), other))
+        out.append({"kind": kind, "contact": other})
+    return out[:100]
+
+
+def _extra(
+    data: dict[str, Any], birthday: str, old: dict[str, Any] | None, own_id: str | None = None
+) -> dict[str, Any]:
     extra = dict(old or {})
-    extra["relations"] = [
-        {"kind": str(r["kind"])[:60], "contact": str(r["contact"])} for r in data.get("relations") or []
-    ]
+    extra["relations"] = _clean_relations(data.get("relations") or [], own_id)
     extra["anniversaries"] = [
         {"kind": str(t["kind"])[:60], "date": str(t["date"])} for t in data.get("anniversaries") or []
     ]
@@ -517,6 +560,7 @@ def create_contact(db: Session, account: Account, book_id: str, data: dict[str, 
     db.flush()
     _set_personal(db, account, contact.id, data.get("personal"))
     _changed(db, book, contact.resource)
+    _mirror(db, account, contact, [], _relations_of(contact))
     db.commit()
     return contact
 
@@ -539,6 +583,7 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
         birthday = new.birthday
     else:
         birthday = (contact.extra or {}).get("birthday", "") if isinstance(contact.extra, dict) else ""
+    before = _relations_of(contact)
     if any(key in data for key in ("fields", "relations", "anniversaries", "account")):
         old_extra = contact.extra if isinstance(contact.extra, dict) else {}
         merged = {
@@ -547,7 +592,14 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
             "account": old_extra.get("account"),
             **{k: data[k] for k in ("relations", "anniversaries", "account") if k in data},
         }
-        contact.extra = _extra(merged, birthday, old_extra)
+        if "relations" in data:
+            # A relation to a contact in the trash is not shown, so it never comes back from the page: it stays.
+            hidden = {r["contact"] for r in before} - _live(db, {r["contact"] for r in before})
+            in_trash = set(db.scalars(select(Contact.id).where(Contact.id.in_(hidden)))) if hidden else set()
+            merged["relations"] = list(data["relations"] or []) + [r for r in before if r["contact"] in in_trash]
+        contact.extra = _extra(merged, birthday, old_extra, contact.id)
+        if "relations" in data:
+            _mirror(db, account, contact, before, _relations_of(contact))
     if "book" in data and data["book"] != contact.book_id:
         _move(db, account, contact, str(data["book"]))
     if shared_changes:
@@ -556,6 +608,154 @@ def update_contact(db: Session, account: Account, contact_id: str, data: dict[st
         _set_personal(db, account, contact.id, data["personal"])
     db.commit()
     return contact
+
+
+# ---- Relations both ways ----
+
+
+def _pointing_at(db: Session, contact_ids: set[str], book_ids: list[str] | None = None) -> list[Contact]:
+    """The contacts (not in the trash) with a relation to one of these, in these books (``None``: in any)."""
+    if not contact_ids:
+        return []
+    query = select(Contact).where(Contact.deleted_at.is_(None), cast(Contact.extra, Text).like('%"contact"%'))
+    if book_ids is not None:
+        query = query.where(Contact.book_id.in_(book_ids))
+    return [c for c in db.scalars(query) if any(r["contact"] in contact_ids for r in _relations_of(c))]
+
+
+def gender_of(db: Session, contact_id: str, book_ids: list[str] | None, prefer: str = "de") -> str | None:
+    """A contact's gender, as far as the relations others give it say ("Ehemann", "Mutter"), when they agree; nexfolk
+    keeps no gender of its own (the phones' cards carry none)."""
+    kinds = [
+        r["kind"]
+        for other in _pointing_at(db, {contact_id}, book_ids)
+        if other.id != contact_id
+        for r in _relations_of(other)
+        if r["contact"] == contact_id
+    ]
+    return relations.gender_from(kinds, prefer)
+
+
+def _may_mirror_into(db: Session, account: Account, other: Contact) -> bool:
+    """The other side is written only where the account may change it, never into a book read along (its source
+    decides what is in it) and never into a contact in the trash."""
+    if other.deleted_at is not None:
+        return False
+    try:
+        book, right = right_of(db, account, other.book_id)
+    except HTTPException:
+        return False
+    return right in (OWN, RIGHT_EDIT) and not book.source_kind
+
+
+def _kinds_for(given: list[dict[str, str]], other_id: str) -> list[str]:
+    return [r["kind"] for r in given if r["contact"] == other_id]
+
+
+def _mirror(
+    db: Session, account: Account, contact: Contact, before: list[dict[str, str]], after: list[dict[str, str]]
+) -> None:
+    """The other side of every relation of ``contact`` that changed: added, changed or removed on the other person as
+    well. A relation that did not change only fills a gap: the other person gets its other side when it has no
+    relation to this contact at all (one of before both ways, or one the account could not write then)."""
+    prefer = relations.language_of(account)
+    gender: list[str | None] = []
+    visible = [book.id for book, _ in visible_books(db, account)]
+    for other_id in dict.fromkeys(r["contact"] for r in before + after):
+        if other_id == contact.id:
+            continue
+        here = _kinds_for(after, other_id)
+        changed = sorted(map(relations.key, here)) != sorted(map(relations.key, _kinds_for(before, other_id)))
+        other = db.get(Contact, other_id)
+        if other is None or not _may_mirror_into(db, account, other):
+            continue
+        theirs = _relations_of(other)
+        if not changed and (_kinds_for(theirs, contact.id) or not here):
+            continue
+        if not gender:
+            gender.append(gender_of(db, contact.id, visible, prefer))
+        mirrored = relations.aligned(theirs, contact.id, here, gender[0], prefer)[:100]
+        if mirrored != theirs:
+            other.extra = {**(other.extra if isinstance(other.extra, dict) else {}), "relations": mirrored}
+            _touched(db, account, other)
+
+
+def _writers(db: Session, book_id: str) -> set[int]:
+    book = db.get(AddressBook, book_id)
+    if book is None:
+        return set()
+    may_change = (RIGHT_EDIT, LEGACY_WRITE)
+    shares = db.scalars(
+        select(BookShare.account_id).where(BookShare.book_id == book_id, BookShare.right.in_(may_change))
+    )
+    return {book.owner_id, *shares}
+
+
+def one_sided_relations(db: Session) -> list[tuple[str, str, list[str]]]:
+    """The relations of before 0.3.0 that get their other side once (``db._relations_both_ways``): of a kind that is
+    the same either way round, to a contact not in the trash and not in a book read along, which has no relation back
+    yet, and which an account that may change the first contact's book may change too. Answers (the other person,
+    this contact, the other sides to add), all worked out before anything is written."""
+    plan: list[tuple[str, str, list[str]]] = []
+    writers: dict[str, set[int]] = {}
+    languages: dict[str, str] = {}
+
+    def may(book_id: str) -> set[int]:
+        if book_id not in writers:
+            writers[book_id] = _writers(db, book_id)
+        return writers[book_id]
+
+    def language(book: AddressBook) -> str:
+        if book.id not in languages:
+            languages[book.id] = relations.language_of(db.get(Account, book.owner_id))
+        return languages[book.id]
+
+    with_relations = select(Contact).where(Contact.deleted_at.is_(None), cast(Contact.extra, Text).like('%"contact"%'))
+    for contact in db.scalars(with_relations).all():
+        mine = _relations_of(contact)
+        for other_id in dict.fromkeys(r["contact"] for r in mine):
+            other = db.get(Contact, other_id) if other_id != contact.id else None
+            book = db.get(AddressBook, other.book_id) if other is not None else None
+            if other is None or book is None or other.deleted_at is not None or book.source_kind:
+                continue
+            if _kinds_for(_relations_of(other), contact.id) or not may(contact.book_id) & may(other.book_id):
+                continue
+            prefer = language(book)
+            kinds = [kind for kind in _kinds_for(mine, other_id) if relations.symmetric(kind, prefer)]
+            if not kinds:
+                continue
+            gender = gender_of(db, contact.id, None, prefer)
+            plan.append((other_id, contact.id, [relations.counterpart(kind, gender, prefer) for kind in kinds]))
+    return plan
+
+
+def add_other_sides(db: Session, plan: list[tuple[str, str, list[str]]]) -> int:
+    """Writes what ``one_sided_relations`` worked out. Nothing reaches the phones (relations stay in nexfolk), and the
+    contact keeps who changed it last."""
+    added = 0
+    for other_id, contact_id, kinds in plan:
+        other = db.get(Contact, other_id)
+        if other is None:
+            continue
+        theirs = _relations_of(other)
+        if _kinds_for(theirs, contact_id):
+            continue
+        new = _clean_relations(theirs + [{"kind": kind, "contact": contact_id} for kind in kinds], other.id)
+        added += len(new) - len(theirs)
+        other.extra = {**(other.extra if isinstance(other.extra, dict) else {}), "relations": new}
+    db.commit()
+    return added
+
+
+def _forget_relations_to(db: Session, gone: set[str]) -> None:
+    """Contacts gone for good: the relations others had to them go too (in the trash they only were not shown)."""
+    for other in _pointing_at(db, gone):
+        if other.id in gone:
+            continue
+        other.extra = {
+            **(other.extra if isinstance(other.extra, dict) else {}),
+            "relations": [r for r in _relations_of(other) if r["contact"] not in gone],
+        }
 
 
 def _rewrite(contact: Contact, lines: list[vcard.Line], old: vcard.Fields, new: vcard.Fields) -> None:
@@ -827,9 +1027,10 @@ def trash_out(db: Session, account: Account) -> list[dict[str, Any]]:
         else []
     )
     personal = _personal(db, account, [row.id for row in rows])
+    live = _live_for(db, list(rows))
     out = []
     for row in rows:
-        item = contact_out(row, personal.get(row.id))
+        item = contact_out(row, personal.get(row.id), live)
         assert row.deleted_at is not None
         item["deleted_at"] = row.deleted_at.isoformat()
         item["deleted_by"] = row.deleted_by
@@ -857,13 +1058,14 @@ def purge(db: Session, account: Account, contact_id: str | None) -> int:
         if right not in (OWN, RIGHT_EDIT):
             raise error("book_read_only", "You may only read this address book.", 403)
         _remember_remote(db, [contact])
+        _forget_relations_to(db, {contact.id})
         db.delete(contact)
         db.commit()
         return 1
     ids = [book.id for book, right in visible_books(db, account) if right in (OWN, RIGHT_EDIT)]
-    _remember_remote(
-        db, list(db.scalars(select(Contact).where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None))))
-    )
+    gone = list(db.scalars(select(Contact).where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None))))
+    _remember_remote(db, gone)
+    _forget_relations_to(db, {contact.id for contact in gone})
     result = db.execute(delete(Contact).where(Contact.book_id.in_(ids), Contact.deleted_at.is_not(None)))
     db.commit()
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
@@ -871,9 +1073,9 @@ def purge(db: Session, account: Account, contact_id: str | None) -> int:
 
 def purge_expired(db: Session) -> int:
     before = utcnow() - timedelta(days=TRASH_DAYS)
-    _remember_remote(
-        db, list(db.scalars(select(Contact).where(Contact.deleted_at.is_not(None), Contact.deleted_at < before)))
-    )
+    gone = list(db.scalars(select(Contact).where(Contact.deleted_at.is_not(None), Contact.deleted_at < before)))
+    _remember_remote(db, gone)
+    _forget_relations_to(db, {contact.id for contact in gone})
     result = db.execute(delete(Contact).where(Contact.deleted_at.is_not(None), Contact.deleted_at < before))
     db.commit()
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
@@ -919,6 +1121,7 @@ def hand_on(db: Session, account_id: int) -> None:
             .order_by(BookShare.id)
         )
         if heir is None:
+            _forget_relations_to(db, set(db.scalars(select(Contact.id).where(Contact.book_id == book.id))))
             db.delete(book)
             continue
         book.owner_id = heir.account_id
@@ -1171,6 +1374,7 @@ def merge(db: Session, account: Account, keep_id: str, drop_id: str) -> Contact:
         raise error("book_read_only", "You may only read this address book.", 403)
     mine = _personal(db, account, [keep.id, drop.id])
     a, b = contact_out(keep, mine.get(keep.id)), contact_out(drop, mine.get(drop.id))
+    _repoint(db, account, drop.id, keep.id)
     fields = dict(a["fields"])
     other = b["fields"]
     for name in ("prefix", "given", "middle", "family", "suffix", "nickname", "org", "department", "title", "birthday"):
@@ -1186,7 +1390,11 @@ def merge(db: Session, account: Account, keep_id: str, drop_id: str) -> Contact:
     )
     data = {
         "fields": fields,
-        "relations": _union(a["relations"], b["relations"], lambda r: (r["kind"], r["contact"])),
+        "relations": [
+            r
+            for r in _union(a["relations"], b["relations"], lambda r: (r["kind"], r["contact"]))
+            if r["contact"] not in (keep.id, drop.id)
+        ],
         "anniversaries": _union(a["anniversaries"], b["anniversaries"], lambda t: (t["kind"], t["date"])),
         "account": a["account"] or b["account"],
         "personal": {
@@ -1201,3 +1409,23 @@ def merge(db: Session, account: Account, keep_id: str, drop_id: str) -> Contact:
     else:
         dismiss(db, account, keep.id, drop.id)
     return keep
+
+
+def _repoint(db: Session, account: Account, drop_id: str, keep_id: str) -> None:
+    """Merging: what others say about the contact that goes, they now say about the one that stays (where the
+    account may change them), not twice."""
+    for other in _pointing_at(db, {drop_id}):
+        if other.id in (drop_id, keep_id) or not _may_mirror_into(db, account, other):
+            continue
+        theirs = _relations_of(other)
+        known = {relations.key(r["kind"]) for r in theirs if r["contact"] == keep_id}
+        moved = []
+        for relation in theirs:
+            if relation["contact"] == drop_id:
+                if relations.key(relation["kind"]) in known:
+                    continue
+                known.add(relations.key(relation["kind"]))
+                relation = {"kind": relation["kind"], "contact": keep_id}
+            moved.append(relation)
+        other.extra = {**(other.extra if isinstance(other.extra, dict) else {}), "relations": moved}
+        _touched(db, account, other)

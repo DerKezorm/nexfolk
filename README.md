@@ -48,7 +48,8 @@ The pictures show a made-up family.
   setup code from the log or the one you set.
 - **Address books, shared.** As many as you need (Private, Family, Emergency), each shared with other accounts to read
   or to edit (picked by their profile pictures, the same dialog in every nex app), and a default book for new contacts. Favourites, labels and gift ideas stay yours alone, also in
-  shared books. Relations, anniversaries and a birthday without a year are kept beside the card.
+  shared books. Relations, anniversaries and a birthday without a year are kept beside the card; a relation shows on
+  both people (Ruth is Herbert's wife, so Herbert is Ruth's husband).
 - **On every phone through CardDAV.** iPhone and iPad, Android with DAVx5, Thunderbird, Outlook (with the add-in
   CalDav Synchronizer), macOS Contacts. A QR code sets up the phone; each device gets its own password and the books
   chosen for it, and contacts made on a phone wait under "New from a phone" until you sort them in. A photo on a

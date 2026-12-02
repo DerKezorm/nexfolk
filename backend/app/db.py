@@ -81,6 +81,7 @@ def _sort(value: Any) -> str | None:
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
+
 def get_db() -> Iterator[Session]:
     with SessionLocal() as session:
         yield session
@@ -98,6 +99,7 @@ def init_db() -> None:
 
     konten_wanderung.run(engine, added=added)
     _levels_of_teilen()
+    _relations_both_ways()
 
 
 def _levels_of_teilen() -> int:
@@ -118,6 +120,29 @@ def _levels_of_teilen() -> int:
     if turned:
         logger.info("Shares of address books moved to the level edit count=%s", turned)
     return int(turned or 0)
+
+
+def _relations_both_ways() -> int:
+    """Before 0.3.0 a relation stood only on the contact it was made on. Once, at the first start of 0.3.0, the ones
+    whose other side is of the same kind (spouse, partner, sibling, cousin, friend, neighbour, colleague) get it on the
+    other person, where that has no relation back yet (``folk.one_sided_relations``); a backup comes first when there
+    is any. Relations with a direction (mother, son, manager) stay as they are: the field was easy to read the wrong
+    way round, so "Sohn – Ruth" on Tom may mean either, and only the person can tell. They get their other side
+    when they are next changed. Answers how many relations it added."""
+    from .services import backups, folk, settings_service
+
+    with SessionLocal() as db:
+        if not inspect(db.get_bind()).has_table("settings") or settings_service.get(db, "relations_both_ways"):
+            return 0
+        plan = folk.one_sided_relations(db)
+    if plan:
+        backups.create(kind=backups.UPDATE, note="before relations both ways")
+    with SessionLocal() as db:
+        added = folk.add_other_sides(db, plan)
+        settings_service.save(db, {"relations_both_ways": True})
+    if added:
+        logger.info("Relations given their other side count=%s", added)
+    return added
 
 
 def _sql_literal(value: Any) -> str:

@@ -1,7 +1,8 @@
 /**
  * A contact to make or change, in three parts: "Auf dem Handy" (only the standard fields of a vCard), "Nur in nexfolk"
  * (relations, anniversaries, account) and "Nur für dich" (favourite, labels, gift ideas). What someone may not change
- * stays locked, with the reason above it.
+ * stays locked, with the reason above it. A relation reads "<person> ist <kind>": what the other person is to this
+ * contact; the line under it says what the other person will say back (`beziehungen.ts`).
  */
 import { Lock, Smartphone, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -14,16 +15,20 @@ import { Logo } from '../components/Logo'
 import { KONTEN, type Adr, type Kontakt, type KontoId, type Mail, type PaArt, type Persoenlich, type Tel, type TelArt, type Web } from './data'
 import { notiz, oeffnen } from './host'
 import { adrGefuellt } from './api'
+import { bezGeaendert, geschlechtVon, hatLuecke, spracheVon, vorschau as bezVorschau, vorschlaege } from './beziehungen'
 import { anzeigeName, buch, datumLesen, gebAus, type GebTeile, hatPerson, etiketten, fotoSetzen, kontakt, kontakteSichtbar, kontaktSichern, leererKontakt, quellName, recht, S, schreibbareBuecher, sortName, vorname } from './store'
 import { KontaktBild } from './ui'
 
 // The stored kinds stay as they are; only their labels (`folk.editor.kind.…`) are spoken in the set language.
 const TEL_ART: [TelArt, string][] = [['handy', 'mobile'], ['privat', 'home'], ['arbeit', 'work'], ['fax-privat', 'homeFax'], ['fax-arbeit', 'workFax'], ['pager', 'pager']]
 const PA_ART: [PaArt, string][] = [['privat', 'home'], ['arbeit', 'work']]
-/** Suggestions for a relation (`folk.editor.suggest.…`); what someone types is kept as typed. */
-const BEZ = ['wife', 'husband', 'partnerF', 'partnerM', 'mother', 'father', 'daughter', 'son', 'sister', 'brother', 'grandma', 'grandpa', 'granddaughter', 'grandson', 'aunt', 'uncle', 'godmother', 'godfather', 'friendF', 'friendM']
 
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T
+/** Whether the other side of a relation can be written on this person: a book the account may change, not read along. */
+const gegenseiteSchreibbar = (z: Kontakt) => {
+  const zb = buch(z.buch)
+  return Boolean(zb && !zb.mitlesen && recht(zb) !== 'lesen')
+}
 
 function Teil({ icon, titel, hinweis, children }: { icon: ReactNode; titel: string; hinweis: string; children: ReactNode }) {
   return (
@@ -81,6 +86,9 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
     if (vorgabeEtikett) neu.pers[S.ich]!.etiketten = [vorgabeEtikett]
     return neu
   })
+  // The relations as opened: only a change of them (or a gap to fill on the other side) sends them along, so that an
+  // editor opened before somebody else's relation reached this contact does not take it away again.
+  const [bezOffen] = useState(() => copy(e.bez))
   const [p, setP] = useState<Persoenlich>(() => copy(e.pers[S.ich] ?? { ideen: [], etiketten: [], favorit: false }))
   const [fehler, setFehler] = useState('')
   const [dirty, setDirty] = useState(false)
@@ -143,7 +151,8 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
     }
     setLaeuft(true)
     // Only the photo changed: the card's fields stay as they are (no new version for every phone).
-    const gesichert = orig && !dirty && foto !== undefined ? orig : await kontaktSichern(fertig, orig && { ...orig, etag: geoeffnet }, trotz)
+    const bezSenden = !orig || bezGeaendert(fertig.bez, bezOffen) || hatLuecke(orig.id, fertig.bez, kontakt, gegenseiteSchreibbar)
+    const gesichert = orig && !dirty && foto !== undefined ? orig : await kontaktSichern(fertig, orig && { ...orig, etag: geoeffnet }, trotz, bezSenden)
     if (gesichert === 'konflikt') {
       setLaeuft(false)
       return konflikt()
@@ -175,6 +184,20 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       )
     })
 
+  const sp = spracheVon(i18n.language)
+  const ichName = hatPerson(e) || e.firma ? anzeigeName(e) : ''
+  const ichGeschlecht = orig ? geschlechtVon(orig.id, S.kontakte, sp) : null
+  /** What the line under a relation says: what the other person will say back, or why nothing comes there. */
+  const gegenseite = (x: { art: string; kontakt: string }) => {
+    const z = x.kontakt ? kontakt(x.kontakt) : undefined
+    if (!z || !x.art.trim()) return ''
+    const zb = buch(z.buch)
+    const other = name(z)
+    if (zb?.mitlesen) return t('folk.editor.relation.readAlong', { other, source: quellName(zb) })
+    if (!gegenseiteSchreibbar(z)) return t('folk.editor.relation.readOnly', { other })
+    const art = bezVorschau(orig?.id ?? '', x.art, z, e.bez.filter((b) => b.kontakt), bezOffen, ichGeschlecht, sp)
+    return ichName ? t('folk.editor.relation.back', { other, me: ichName, kind: art }) : t('folk.editor.relation.backUnnamed', { other, kind: art })
+  }
   const personen = kontakteSichtbar().filter((x) => x.id !== e.id && (x.vor || x.nach)).sort((a, c) => sortName(a).localeCompare(sortName(c), i18n.language))
 
   return (
@@ -340,17 +363,28 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
         <div className="space-y-4">
           <Teil icon={<Logo size={14} />} titel={t('folk.editor.onlyHere.title')} hinweis={t('folk.editor.onlyHere.hint')}>
             <Unter>{t('folk.editor.relation.title')}</Unter>
-            {e.bez.map((x, i) => (
-              <div key={i} className="flex flex-wrap gap-2">
-                <input className="nn-field w-32" list="folk-bez" value={x.art} disabled={!gem} placeholder={t('folk.editor.suggest.mother')} aria-label={t('folk.editor.relation.one')} onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, art: v.target.value } : y)) })} />
-                <select className="nn-field min-w-0 flex-1" value={x.kontakt} disabled={!gem} aria-label={t('folk.editor.relation.person')} onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, kontakt: v.target.value } : y)) })}>
-                  <option value="">{t('folk.editor.relation.choosePerson')}</option>
-                  {personen.map((k) => <option key={k.id} value={k.id}>{name(k)}</option>)}
-                </select>
-                <Weg onClick={() => weg('bez', i)} aus={!gem} label={t('folk.editor.relation.remove')} />
-              </div>
-            ))}
-            <datalist id="folk-bez">{[...new Set(BEZ.map((x) => t(`folk.editor.suggest.${x}`)))].map((x) => <option key={x} value={x} />)}</datalist>
+            <p className="text-xs text-mist-500">{ichName ? t('folk.editor.relation.hint', { name: ichName }) : t('folk.editor.relation.hintUnnamed')}</p>
+            {e.bez.map((x, i) => {
+              const unter = gegenseite(x)
+              return (
+                <div key={i} className="space-y-1">
+                  {/* One line where there is room; in the narrow column the person gets a line of its own. */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select className="nn-field min-w-[11rem] flex-[1_1_11rem]" value={x.kontakt} disabled={!gem} aria-label={t('folk.editor.relation.person')} onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, kontakt: v.target.value } : y)) })}>
+                      <option value="">{t('folk.editor.relation.choosePerson')}</option>
+                      {personen.map((k) => <option key={k.id} value={k.id}>{name(k)}</option>)}
+                    </select>
+                    <span className="flex min-w-[12rem] flex-[1_1_12rem] items-center gap-2">
+                      <span className="text-sm text-mist-300">{t('folk.editor.relation.is')}</span>
+                      <input className="nn-field min-w-0 flex-1" list="folk-bez" value={x.art} disabled={!gem} placeholder={t('folk.editor.relation.kindExample')} aria-label={t('folk.editor.relation.kind')} onChange={(v) => set({ bez: e.bez.map((y, j) => (j === i ? { ...y, art: v.target.value } : y)) })} />
+                      <Weg onClick={() => weg('bez', i)} aus={!gem} label={t('folk.editor.relation.remove')} />
+                    </span>
+                  </div>
+                  {unter && <p className="text-xs text-mist-500">{unter}</p>}
+                </div>
+              )
+            })}
+            <datalist id="folk-bez">{vorschlaege(sp).map((x) => <option key={x} value={x} />)}</datalist>
             <Mehr aus={!gem} onClick={() => set({ bez: [...e.bez, { art: '', kontakt: '' }] })}>{t('folk.editor.relation.one')}</Mehr>
             <Unter>{t('folk.editor.anniversary.title')}</Unter>
             {e.tage.map((x, i) => (

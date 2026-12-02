@@ -1,7 +1,17 @@
 {
   "0.3.0": {
-    "lead": "Teilen sieht jetzt in allen nex-Apps gleich aus: Personen wählst du über ihre Profilbilder.",
+    "lead": "Teilen sieht jetzt in allen nex-Apps gleich aus: Personen wählst du über ihre Profilbilder. Und Beziehungen stehen jetzt bei beiden Personen.",
     "sections": [
+      {
+        "title": "Beziehungen stehen bei beiden",
+        "where": "Kontakt › Bearbeiten › Nur in nexfolk › Beziehungen",
+        "body": "Trägst du bei Herbert ein, dass Ruth seine Ehefrau ist, steht bei Ruth jetzt von selbst, dass Herbert ihr Ehemann ist; sagst du bei Ruth, dass Tom ihr Sohn ist, steht bei Tom, dass Ruth seine Mutter ist. Weiß nexfolk nicht, ob jemand Mann oder Frau ist, steht dort das neutrale Wort, etwa „Ehepartner“ oder „Elternteil“. Änderst oder entfernst du eine Beziehung, geschieht das auf beiden Seiten. Hat die andere Person schon eine passende Beziehung, bleibt sie, wie sie ist, nichts steht doppelt. In einem Adressbuch, das du nur lesen darfst oder das mitgelesen wird, kommt nichts dazu; das steht dann unter der Zeile. Liegt eine Person im Papierkorb, verschwindet die Beziehung bei den anderen und kommt mit ihr zurück. Aufs Handy kommen Beziehungen wie bisher nicht."
+      },
+      {
+        "title": "Klar, worauf sich eine Beziehung bezieht",
+        "where": "Kontakt › Bearbeiten › Nur in nexfolk › Beziehungen",
+        "body": "Eine Beziehung liest sich jetzt „Ruth Hollis ist Ehefrau“: zuerst die Person, dann, was sie für diesen Kontakt ist. Darunter steht, was bei der anderen Person dann steht, etwa „Bei Ruth Hollis steht dann: Herbert Hollis ist Ehemann.“ Zur Auswahl stehen jetzt auch Kollege, Vorgesetzter, Mitarbeiter, Assistent, Nachbar, Cousin, Nichte, Neffe, Schwiegereltern und Stiefeltern."
+      },
       {
         "title": "Adressbücher teilen mit Profilbildern",
         "where": "Seitenleiste › Adressbuch › Teilen",
@@ -25,6 +35,7 @@
     ],
     "smallTitle": "Außerdem",
     "small": [
+      "Bestehende Beziehungen, die in beide Richtungen gleich sind (Ehepartner, Partner, Geschwister, Cousins, Freunde, Nachbarn, Kollegen), stehen nach dem Update einmal auch bei der anderen Person; vorher legt nexfolk eine Sicherung an. Beziehungen mit Richtung, etwa Mutter und Sohn, bleiben, wie sie sind, denn die alte Zeile ließ sich in beide Richtungen lesen: Schau sie dir an, die neue Zeile zeigt, wie sie jetzt gemeint sind. Sicherst du den Kontakt, bekommt die andere Person ihr Gegenstück.",
       "Mitgelesene Adressbücher lassen sich wie bisher nicht teilen.",
       "Die Suche und die Suche nach einem Symbol haben ein X zum Leeren; Escape leert sie ebenso, und du kannst gleich weitertippen."
     ]

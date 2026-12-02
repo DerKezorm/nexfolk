@@ -1,7 +1,17 @@
 {
   "0.3.0": {
-    "lead": "Sharing now looks the same in every nex app: you choose people by their profile pictures.",
+    "lead": "Sharing now looks the same in every nex app: you choose people by their profile pictures. And relations now show on both people.",
     "sections": [
+      {
+        "title": "Relations show on both people",
+        "where": "Contact › Edit › Only in nexfolk › Relations",
+        "body": "When you note on Herbert that Ruth is his wife, Ruth now shows by itself that Herbert is her husband; say on Ruth that Tom is her son, and Tom shows that Ruth is his mother. When nexfolk does not know whether someone is a man or a woman, the neutral word stands there, such as “Spouse” or “Parent”. Changing or removing a relation does so on both sides. When the other person has a fitting relation already, it stays as it is; nothing is doubled. In an address book you may only read, or one read along, nothing is added; the line says so. When a person is in the trash, the relation disappears from the others and comes back with them. Relations still reach no phone."
+      },
+      {
+        "title": "Clear what a relation refers to",
+        "where": "Contact › Edit › Only in nexfolk › Relations",
+        "body": "A relation now reads “Ruth Hollis is Wife”: the person first, then what they are to this contact. Below it stands what the other person will then show, such as “On Ruth Hollis: Herbert Hollis is Husband.” The choices now also include colleague, manager, employee, assistant, neighbour, cousin, niece, nephew, in-laws and step-parents."
+      },
       {
         "title": "Share address books with profile pictures",
         "where": "Sidebar › Address book › Share",
@@ -25,6 +35,7 @@
     ],
     "smallTitle": "Also",
     "small": [
+      "Relations of before that are the same either way round (spouse, partner, sibling, cousin, friend, neighbour, colleague) show once on the other person too after the update; nexfolk makes a backup first. Relations with a direction, such as mother and son, stay as they are, because the old line could be read either way: look at them, the new line shows how they are meant now. When you save the contact, the other person gets the other side.",
       "Address books read along still cannot be shared.",
       "The search and the search for a symbol have an X to empty them; Escape empties them too, and you can type on at once."
     ]
