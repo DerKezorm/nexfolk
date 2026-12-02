@@ -183,7 +183,8 @@ class KontenStore:
             # Since konten 0.3.10: "Last changed on …" in the box Password (0.1.0 kept the column already).
             password_changed_at=_aware(row.password_changed_at) if row.password_changed_at else None,
             # konten 1.1.0: the operator's account functions and the theme at the account. nexfolk has no storage
-            # limit per account and none of the module's rights (``config.FEATURES``).
+            # limit per account; since konten 1.3.0 the right "Immich erlaubt" (module immich), no AI.
+            rights=frozenset({"immich"}) if row.immich_allowed else frozenset(),
             blocked_at=_aware(row.blocked_at) if row.blocked_at else None,
             deleted_at=_aware(row.deleted_at) if row.deleted_at else None,
             theme=row.theme or "",
@@ -1053,8 +1054,14 @@ class KontenStore:
         raise LookupError("storage_limit")
 
     def set_right(self, account_id: AccountId, right: str, allowed: bool) -> None:
-        """nexfolk has none of the module's rights (``config.FEATURES``); the module never asks."""
-        raise LookupError(right)
+        """Since konten 1.3.0 nexfolk has the right "Immich erlaubt" (module immich) and no other of the module's table
+        (``config.FEATURES``); the module asks only for those."""
+        if right != "immich":
+            raise LookupError(right)
+        row = self._row(account_id)
+        if row is not None:
+            row.immich_allowed = bool(allowed)
+            self.db.flush()
 
     def set_theme(self, account_id: AccountId, theme: str) -> None:
         row = self._row(account_id)
