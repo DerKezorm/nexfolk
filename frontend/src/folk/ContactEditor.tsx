@@ -105,6 +105,10 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
   const [holt, setHolt] = useState(false)
   const dateiwahl = useRef<HTMLInputElement>(null)
   const hatFoto = foto !== undefined ? foto !== null : Boolean(e.foto)
+  /** Something to save: a field, or a photo chosen, removed or cut anew (finding of the live test, 02.12.2026: with
+   * only a new photo the button at the bottom stayed grey). */
+  const geaendert = dirty || foto !== undefined
+  const schnitt = foto ? { a: foto.ausschnitt, breite: foto.vorlage.width, hoehe: foto.vorlage.height } : undefined
   const b = buch(e.buch)
   const std = !orig || recht(buch(orig.buch)) !== 'lesen'
   const gem = !orig || buch(orig.buch)?.besitzer === S.ich || recht(buch(orig.buch)) === 'aendern'
@@ -285,7 +289,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       }}
     >
       <div className="flex flex-wrap items-start gap-4">
-        <KontaktBild k={e} size={64} bild={foto === undefined ? undefined : (vorschau ?? null)} schnitt={foto ? { a: foto.ausschnitt, breite: foto.vorlage.width, hoehe: foto.vorlage.height } : undefined} />
+        <KontaktBild k={e} size={64} bild={foto === undefined ? undefined : (vorschau ?? null)} schnitt={schnitt} />
         <div className="min-w-[220px] flex-1">
           <h1 className="text-2xl font-bold tracking-tight text-mist-100">{orig ? name(orig, true) : t('folk.editor.newContact')}</h1>
           <label className="mt-2 inline-flex items-center gap-2 text-sm text-mist-400">
@@ -301,7 +305,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
         </div>
         <div className="flex gap-2">
           <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>{t('folk.editor.cancel')}</button>
-          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty && foto === undefined)}>{t('folk.editor.save')}</button>
+          <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !geaendert)}>{t('folk.editor.save')}</button>
         </div>
       </div>
       {fehler && <p className="rounded-[9px] border border-bad-500/40 px-3 py-2 text-sm text-bad-500">{fehler}</p>}
@@ -407,6 +411,12 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
           <textarea className="nn-field h-auto min-h-20 py-2" rows={3} disabled={!std} value={e.notiz} placeholder={t('folk.editor.note.placeholder')} onChange={(x) => set({ notiz: x.target.value })} aria-label={t('folk.editor.note.title')} />
           <Unter>{t('folk.editor.photo.title')}</Unter>
           <div className="flex flex-wrap items-center gap-3">
+            {hatFoto && (
+              // The photo as the card will carry it: a new one at once with the square chosen in it.
+              <span className="shrink-0" data-testid="foto-vorschau" data-neu={foto ? 'ja' : 'nein'}>
+                <KontaktBild k={e} size={72} bild={foto === undefined ? undefined : (vorschau ?? null)} schnitt={schnitt} />
+              </span>
+            )}
             <span className="min-w-40 flex-1 text-xs text-mist-500">
               {foto ? t('folk.editor.photo.new') : foto === null ? t('folk.editor.photo.gone') : t('folk.editor.photo.hint')}
             </span>
@@ -514,7 +524,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" className="nn-btn nn-btn-ghost" onClick={abbrechen}>{t('folk.editor.cancel')}</button>
-        <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !dirty)}>{t('folk.editor.save')}</button>
+        <button type="submit" className="nn-btn nn-btn-accent" disabled={laeuft || (Boolean(orig) && !geaendert)}>{t('folk.editor.save')}</button>
       </div>
     </form>
   )

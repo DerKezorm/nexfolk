@@ -19,7 +19,7 @@ import { leererKontakt, S } from './store'
 
 vi.mock('./api', async (importOriginal) => {
   const echt = await importOriginal<typeof import('./api')>()
-  return { ...echt, folkApi: { ...echt.folkApi, preparePhoto: vi.fn(), photoSource: vi.fn(), setPhoto: vi.fn(), state: vi.fn() } }
+  return { ...echt, folkApi: { ...echt.folkApi, preparePhoto: vi.fn(), photoSource: vi.fn(), setPhoto: vi.fn(), removePhoto: vi.fn(), state: vi.fn() } }
 })
 vi.mock('../immich/api', async (importOriginal) => {
   const echt = await importOriginal<typeof import('../immich/api')>()
@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.mocked(folkApi.preparePhoto).mockReset().mockResolvedValue(VORLAGE)
   vi.mocked(folkApi.photoSource).mockReset().mockResolvedValue({ ...VORLAGE, crop: { x: 0.5, y: 0, size: 0.5 }, kept: true })
   vi.mocked(folkApi.setPhoto).mockReset().mockResolvedValue({} as never)
+  vi.mocked(folkApi.removePhoto).mockReset().mockResolvedValue({} as never)
   vi.mocked(folkApi.state).mockReset().mockRejectedValue(new Error('offline'))
   vi.mocked(useImmich).mockReset().mockReturnValue(null)
   vi.mocked(fotoAusImmich).mockReset().mockResolvedValue({ ...VORLAGE, crop: { x: 0.6, y: 0.1, size: 0.3 }, face: true })
@@ -152,6 +153,33 @@ describe('the photo in the contact editor', () => {
     expect(id).toBe('c1')
     expect(bild).toBeInstanceOf(Blob)
     expect(ausschnitt).toEqual({ x: 0.25, y: 0, size: 1 })
+  })
+
+  it('shows a new photo at once in the photo part with its square, and lets both "Sichern" save it (finding 02.12.2026)', async () => {
+    const sichernKnoepfe = () => [...box.querySelectorAll<HTMLButtonElement>('button[type="submit"]')]
+    vi.mocked(useImmich).mockReturnValue({ state: 'connected', picker: { accepts: ['image'], limit: null, forms: ['preview'], albums: true, people: true } } as never)
+    act(() => root.render(editor('c1')))
+    expect(sichernKnoepfe()).toHaveLength(2)
+    expect(sichernKnoepfe().every((knopf) => knopf.disabled)).toBe(true)
+    // The photo the contact has shows in the photo part too.
+    expect(byTest('foto-vorschau')?.dataset.neu).toBe('nein')
+    act(() => byTest('foto-immich')!.click())
+    await act(async () => byTest('picker')!.click())
+    await warten()
+    act(() => byTest('bildausschnitt-nehmen')!.click())
+    const vorschau = byTest('foto-vorschau')!
+    expect(vorschau.dataset.neu).toBe('ja')
+    const bild = vorschau.querySelector('img')!
+    expect(bild.getAttribute('src')).toBe(PIXEL)
+    // The square around the face (0.3 of the shorter side, 800 px): the picture is 1600 / 240 of the window wide.
+    expect(parseFloat(bild.style.width)).toBeCloseTo((1600 / 240) * 100, 3)
+    expect(sichernKnoepfe().every((knopf) => !knopf.disabled)).toBe(true)
+    // Removed: nothing to show, still something to save.
+    act(() => [...box.querySelectorAll('button')].find((knopf) => knopf.textContent === 'Remove picture')!.click())
+    expect(byTest('foto-vorschau')).toBeNull()
+    expect(sichernKnoepfe().every((knopf) => !knopf.disabled)).toBe(true)
+    await act(async () => sichernKnoepfe()[1].click())
+    expect(folkApi.removePhoto).toHaveBeenCalledWith('c1')
   })
 
   it('moves the square of the photo the contact has from the picture it was cut from', async () => {
