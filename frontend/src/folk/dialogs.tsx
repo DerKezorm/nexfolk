@@ -1,7 +1,7 @@
 /** The dialogs of nexfolk. Those that open from the settings (adding an address book, sharing, back to a source,
  * fetching what is new) are built from the ui kit (`fenster.tsx`), also when the sidebar opens them; an address book's
- * and a label's own dialog are built as nexnotes' folder dialog (its `Dialog`, color field and symbol picker); the
- * others use the same `Dialog`. */
+ * and a label's own dialog are built as nexnotes' folder dialog (its `Dialog`, with the kit's `ColorField` and
+ * `SymbolPicker`, ui 1.6.0); the others use the same `Dialog`. */
 import { BookUser, Cloud, FileUp, Link2, Plus, Search, Server } from 'lucide-react'
 import i18n from 'i18next'
 import { useState, type ReactNode } from 'react'
@@ -9,14 +9,13 @@ import { useTranslation } from 'react-i18next'
 
 import { api } from '../api/client'
 import { Check } from '../components/Check'
-import { SymbolPicker } from '../components/SymbolPicker'
 import { problemText } from '../lib/errors'
-import { Button, CheckboxRow, Field, NexuiLanguage, Notice, Row, Rows } from '../vendor/nexui'
+import { useAccountId } from '../state/auth'
+import { Button, CheckboxRow, ColorField, Field, NexuiLanguage, Notice, Row, Rows, SymbolPicker } from '../vendor/nexui'
 import { ShareDialog, type ShareRequest } from '../vendor/nexteilen'
 import { Dialog } from '../components/Dialog'
 import { type Buch, type Etikett } from './data'
-import { BUCH_FARBE, ETIKETT_FARBE, farbeZeigen } from './farben'
-import { FarbFeld } from './FarbFeld'
+import { BUCH_FARBE, ETIKETT_FARBE, farbeZeigen, farbWahl, zuletztFarben } from './farben'
 import { Fehler, Fenster, Leise } from './fenster'
 import { neuAnmelden, NeuVerbinden } from './google'
 import { notiz, oeffnen } from './host'
@@ -89,6 +88,14 @@ function useSichern(zu: () => void) {
   return { problem, laeuft, sichern }
 }
 
+/** The color of a book or a label: the kit's field with nexfolk's twelve, always a color (no "no color"), the own
+ * colors used last where nexfolk kept them. */
+function Farbe({ farbe, setFarbe }: { farbe: string; setFarbe: (farbe: string) => void }) {
+  const { t } = useTranslation()
+  const konto = useAccountId()
+  return <ColorField value={farbe} onChange={setFarbe} colors={farbWahl(t)} recentKey={zuletztFarben(konto)} label={t('folk.dialogs.color')} />
+}
+
 function BuchForm({ b, zu }: { b?: Buch; zu: () => void }) {
   const { t } = useTranslation()
   const [name, setName] = useState(b?.name ?? '')
@@ -109,11 +116,8 @@ function BuchForm({ b, zu }: { b?: Buch; zu: () => void }) {
     <Dialog title={t(b ? 'folk.dialogs.book.editTitle' : 'folk.dialogs.book.newTitle')} onClose={zu}>
       <form onSubmit={weiter} className="space-y-4" data-testid="book-form">
         <NameMitMarke marke={<BuchMark b={{ icon, farbe, mitlesen: b?.mitlesen }} size={20} />} name={name} setName={setName} />
-        <FarbFeld wert={farbe} onChange={setFarbe} />
-        <fieldset>
-          <legend className="mb-2 text-xs font-semibold tracking-wide text-mist-500 uppercase">{t('folders.style.icon')}</legend>
-          <SymbolPicker value={icon} onChange={setIcon} color={farbeZeigen(farbe)} />
-        </fieldset>
+        <Farbe farbe={farbe} setFarbe={setFarbe} />
+        <SymbolPicker value={icon} onChange={setIcon} color={farbeZeigen(farbe)} />
         <p className="text-xs text-mist-500">{t('folk.dialogs.book.lookHint')}</p>
         <Problem text={problem} />
         <div className="flex justify-end gap-2">
@@ -211,7 +215,7 @@ function EtikettForm({ e, zu }: { e?: Etikett; zu: () => void }) {
     <Dialog title={t(e ? 'folk.dialogs.label.editTitle' : 'folk.dialogs.label.newTitle')} onClose={zu}>
       <form onSubmit={weiter} className="space-y-4" data-testid="label-form">
         <NameMitMarke marke={<span aria-hidden className="h-3 w-3 rounded-full" style={{ background: farbeZeigen(farbe) }} />} name={name} setName={setName} />
-        <FarbFeld wert={farbe} onChange={setFarbe} />
+        <Farbe farbe={farbe} setFarbe={setFarbe} />
         <p className="text-xs text-mist-500">{t('folk.dialogs.label.nameHint')}</p>
         <Problem text={problem} />
         <div className="flex justify-end gap-2">

@@ -1,13 +1,12 @@
 /**
- * The search fields of nexfolk are the kit's `SearchField` (ui 1.5.0): the search page and the symbol picker of an
- * address book. An X empties the field as soon as there are words and the focus stays in it; Escape does the same.
- * The symbol picker keeps its own key: Enter takes the only match.
+ * The search fields of nexfolk are the kit's `SearchField` (ui 1.5.0): the search page (the symbol picker of an
+ * address book is the kit's since ui 1.6.0, tested there). An X empties the field as soon as there are words and the
+ * focus stays in it; Escape does the same.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 
-import { SymbolPicker } from '../components/SymbolPicker'
 import i18n from '../i18n'
 import { SearchPage } from './pages'
 
@@ -69,37 +68,5 @@ describe('the search page', () => {
     taste(feld('search-field'), 'Escape')
     expect(feld('search-field').value).toBe('')
     expect(kreuz()).toBeNull()
-  })
-})
-
-describe('the symbol picker', () => {
-  it('searches in the kit\'s field, Enter takes the only match, the X and Escape empty it', () => {
-    const chosen: string[] = []
-    act(() => root.render(<SymbolPicker value="" onChange={(name) => chosen.push(name)} />))
-    const suche = feld('symbol-search')
-    expect(suche.closest('[data-part="search-field"]')).not.toBeNull()
-    tippen(suche, 'zzzz-nichts')
-    expect(box.querySelector('[data-testid="symbol-grid"]')!.textContent).toBe(i18n.t('symbols.none'))
-    act(() => kreuz()!.click())
-    expect(feld('symbol-search').value).toBe('')
-    expect(document.activeElement).toBe(feld('symbol-search'))
-    expect(box.querySelectorAll('[data-symbol]').length).toBeGreaterThan(10)
-    tippen(feld('symbol-search'), 'zzzz')
-    taste(feld('symbol-search'), 'Escape')
-    expect(feld('symbol-search').value).toBe('')
-  })
-
-  it('Enter with exactly one match takes it', () => {
-    const chosen: string[] = []
-    act(() => root.render(<SymbolPicker value="" onChange={(name) => chosen.push(name)} />))
-    const all = [...box.querySelectorAll<HTMLElement>('[data-symbol]')]
-    // A name that only one symbol carries: try them until one search finds exactly one.
-    const one = all.map((el) => el.getAttribute('aria-label')!).find((name) => {
-      tippen(feld('symbol-search'), name)
-      return box.querySelectorAll('[data-symbol]').length === 1
-    })
-    expect(one).toBeDefined()
-    taste(feld('symbol-search'), 'Enter')
-    expect(chosen).toHaveLength(1)
   })
 })

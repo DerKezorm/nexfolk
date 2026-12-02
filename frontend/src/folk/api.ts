@@ -29,7 +29,7 @@ export type ApiContact = {
 }
 export type ApiBook = {
   id: string; name: string; color: string; owner: number; right: 'own' | 'read' | 'edit'; origin: string; count: number
-  /** A symbol of `lib/symbols.ts`, "" for the book's default look; a server of before sends none. */
+  /** A lucide name of the kit's catalogue (ui 1.6.0), "" for the book's default look; a server of before sends none. */
   icon?: string
   shares: { account: number; right: 'read' | 'edit' }[]
   source: { kind: 'icloud' | 'google' | 'carddav'; write: boolean; user: string; last_sync_at: string | null; error: string } | null

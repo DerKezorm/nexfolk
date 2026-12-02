@@ -39,7 +39,7 @@ from ..models_folk import (
     RemoteDelete,
     SourceLink,
 )
-from . import relations, vcard
+from . import relations, symbols, vcard
 
 logger = logging.getLogger("nexfolk.contacts")
 
@@ -194,15 +194,13 @@ def _clean_name(name: str, label: bool = False) -> str:
     return name[:100]
 
 
-#: The name of a symbol: lower-case words joined by hyphens (``people``, ``gift-box``).
-_ICON = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-
-
 def _clean_icon(icon: str) -> str:
-    """The symbol of a book: empty (the usual look) or a name of up to 40 characters; the page knows which it has."""
-    if icon and (len(icon) > 40 or not _ICON.match(icon)):
+    """The symbol of a book: empty (the usual look) or a lucide name of the kit's catalogue (``services.symbols``); a
+    short name of before, from a page still open since then, is taken as the lucide name it meant."""
+    clean = symbols.clean(icon)
+    if clean is None:
         raise error("book_icon_invalid", "This is not the name of a symbol.", 422)
-    return icon
+    return clean
 
 
 def create_book(db: Session, account: Account, name: str, color: str, icon: str = "") -> AddressBook:

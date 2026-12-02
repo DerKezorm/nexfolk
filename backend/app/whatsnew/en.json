@@ -1,4 +1,22 @@
 {
+  "0.6.0": {
+    "lead": "You now choose the symbol and colour of an address book as in every nex app: from the same 260 symbols, with the same search and the same colour field.",
+    "sections": [
+      {
+        "title": "Symbols and colours as in the other nex apps",
+        "where": "Address book › Edit …",
+        "body": "The window of an address book now takes symbol and colour from the shared kit of the nex apps: 260 symbols in 18 groups that you search by their names in English and German, go through with the arrow keys and take with Enter when only one fits. The colour field shows the twelve fixed colours and your own ones used last; you choose an own one in the colour picker or type it as #rrggbb. Your own colours of before stay in the row."
+      },
+      {
+        "title": "For the operator",
+        "where": "On the update",
+        "body": "nexfolk now stores symbols under their names from the lucide library, as every nex app does. At the first start it renames the symbols of the address books once, with a backup first when there is anything to rename. Otherwise there is nothing to do on the update.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.5.0": {
     "lead": "Contact photos can now come from your Immich, cropped around the face right away. And for every photo you choose the crop yourself.",
     "sections": [

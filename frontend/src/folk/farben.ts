@@ -1,9 +1,13 @@
 /**
  * The colors of address books and labels, as nexnotes has them for its folders (`folders/palette.ts`): twelve fixed
- * ones, and any own one as `#rrggbb`. The server keeps a hex value for each, as before; a fixed color is its hex, so a
+ * ones, and any own one as `#rrggbb`, chosen in the kit's `ColorField` (ui 1.6.0). The server keeps a hex value for each, as before; a fixed color is its hex, so a
  * book of before with a color of its own (`#8a4f7d`) simply shows that as an own color.
  */
+import type { TFunction } from 'i18next'
+
 import { hexOf, readableColor } from '../lib/color'
+import { prefKey } from '../lib/devicePref'
+import type { ColorChoice } from '../vendor/nexui'
 
 export type FesteFarbe = { key: string; hex: string }
 
@@ -38,4 +42,16 @@ export function farbeZeigen(farbe: string): string {
   const hex = hexOf(farbe)
   if (!hex || !farbe.trim().startsWith('#')) return 'var(--color-mist-500)'
   return FEST.has(hex) ? hex : readableColor(hex)
+}
+
+/** The twelve as the fixed colors of the kit's `ColorField`, named in the page's language. Books and labels always
+ * keep a color, so there is no "no color"; a fixed color is stored as its hex, as before. */
+export function farbWahl(t: TFunction): ColorChoice[] {
+  return FARBEN.map((f) => ({ value: f.hex, fill: f.hex, label: t(`folk.dialogs.look.colors.${f.key}`) }))
+}
+
+/** Where this browser keeps the own colors used last, per account: where nexfolk kept them before ui 1.6.0
+ *  (`lib/devicePref`, `nexfolk.colors.<account>`, 0 before the account is known), so none is lost. */
+export function zuletztFarben(account: number | null): string {
+  return prefKey('colors', account ?? 0)
 }

@@ -65,15 +65,15 @@ def _contacts(client: TestClient) -> dict[str, dict]:
 
 
 def test_a_book_has_a_symbol(client: TestClient, operator: Account) -> None:
-    book = _book(client, icon="gift-box")
+    book = _book(client, icon="gift")
     plain = _book(client, "Privat")
     books = {b["id"]: b for b in client.get("/api/folk").json()["books"]}
-    assert books[book]["icon"] == "gift-box" and books[plain]["icon"] == ""
-    assert client.patch(f"/api/books/{plain}", json={"icon": "briefcase2"}).status_code == 204
+    assert books[book]["icon"] == "gift" and books[plain]["icon"] == ""
+    assert client.patch(f"/api/books/{plain}", json={"icon": "briefcase"}).status_code == 204
     # Without the field the symbol stays; an empty one is the usual look again.
     assert client.patch(f"/api/books/{book}", json={"name": "Geschenke"}).status_code == 204
     books = {b["id"]: b for b in client.get("/api/folk").json()["books"]}
-    assert books[plain]["icon"] == "briefcase2" and books[book]["icon"] == "gift-box"
+    assert books[plain]["icon"] == "briefcase" and books[book]["icon"] == "gift"
     assert client.patch(f"/api/books/{book}", json={"icon": ""}).status_code == 204
     assert {b["id"]: b for b in client.get("/api/folk").json()["books"]}[book]["icon"] == ""
 
@@ -85,7 +85,7 @@ def test_a_symbol_is_a_plain_name(client: TestClient, operator: Account) -> None
         assert refused.status_code == 422 and refused.json()["detail"]["code"] == "book_icon_invalid", wrong
         made = client.post("/api/books", json={"name": "X", "icon": wrong})
         assert made.status_code == 422 and made.json()["detail"]["code"] == "book_icon_invalid", wrong
-    assert client.patch(f"/api/books/{book}", json={"icon": "a" * 40}).status_code == 204
+    assert client.patch(f"/api/books/{book}", json={"icon": "list-checks"}).status_code == 204
 
 
 # ---- Copying ----

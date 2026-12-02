@@ -25,6 +25,9 @@ DEFAULTS: dict[str, Any] = {
     #: The relations of before 0.3.0 went one way only; at the first start of 0.3.0 the ones that go the same either way
     #: round (spouse, sibling, friend) got their other side once (``db._relations_both_ways``).
     "relations_both_ways": False,
+    #: The symbols of address books are lucide names since 0.6.0 (ui 1.6.0); ``db._symbol_names`` renamed the short
+    #: names of before once and wrote ``lucide`` here.
+    "symbol_names": "",
     "log_mode": "normal",
     "log_mode_until": None,
     #: off | daily | weekly | monthly (the shared module sicherung). Daily in the night unless the operator decides

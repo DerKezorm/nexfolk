@@ -1,4 +1,22 @@
 {
+  "0.6.0": {
+    "lead": "Symbol und Farbe eines Adressbuchs wählst du jetzt so wie in allen nex-Apps: aus denselben 260 Symbolen, mit derselben Suche und demselben Farbfeld.",
+    "sections": [
+      {
+        "title": "Symbole und Farben wie in den anderen nex-Apps",
+        "where": "Adressbuch › Bearbeiten …",
+        "body": "Das Fenster eines Adressbuchs nimmt Symbol und Farbe jetzt aus dem gemeinsamen Baukasten der nex-Apps: 260 Symbole in 18 Gruppen, die du nach Namen auf Deutsch und Englisch suchst, mit den Pfeiltasten durchgehst und mit Enter nimmst, wenn nur eines passt. Das Farbfeld zeigt die zwölf festen Farben und deine zuletzt benutzten eigenen; eine eigene wählst du im Farbwähler oder tippst sie als #rrggbb. Deine bisherigen eigenen Farben bleiben in der Reihe."
+      },
+      {
+        "title": "Für den Betreiber",
+        "where": "Beim Update",
+        "body": "nexfolk speichert Symbole jetzt unter ihren Namen aus der Bibliothek lucide, wie alle nex-Apps. Beim ersten Start benennt es die Symbole der Adressbücher einmal um und legt vorher eine Sicherung an, wenn etwas umzubenennen ist. Sonst ist beim Update nichts zu tun.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.5.0": {
     "lead": "Kontaktfotos kommen jetzt auch aus deinem Immich, gleich um das Gesicht geschnitten. Und bei jedem Foto wählst du den Ausschnitt selbst.",
     "sections": [

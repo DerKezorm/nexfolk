@@ -100,6 +100,7 @@ def init_db() -> None:
     konten_wanderung.run(engine, added=added)
     _levels_of_teilen()
     _relations_both_ways()
+    _symbol_names()
 
 
 def _levels_of_teilen() -> int:
@@ -143,6 +144,27 @@ def _relations_both_ways() -> int:
     if added:
         logger.info("Relations given their other side count=%s", added)
     return added
+
+
+def _symbol_names() -> int:
+    """0.6.0 (ui 1.6.0): the symbols of address books are the lucide names of the kit's catalogue. Once, at the first
+    start of 0.6.0, the short names stored before (``people``, ``book``) become them (``services.symbols.migrate``); a
+    backup comes first when any book carries one. A backup of before restored later is turned at the start that swaps
+    it in, since it has no mark. Answers how many books it renamed."""
+    from .services import backups, settings_service, symbols
+
+    with SessionLocal() as db:
+        if not inspect(db.get_bind()).has_table("settings") or settings_service.get(db, symbols.MIGRATED):
+            return 0
+        due = symbols.due(db)
+    if due:
+        backups.create(kind=backups.UPDATE, note="before renaming symbols")
+    with SessionLocal() as db:
+        renamed = symbols.migrate(db) if due else 0
+        settings_service.save(db, {symbols.MIGRATED: symbols.LUCIDE})
+    if renamed:
+        logger.info("Symbols of address books renamed to lucide names count=%s", renamed)
+    return renamed
 
 
 def _sql_literal(value: Any) -> str:

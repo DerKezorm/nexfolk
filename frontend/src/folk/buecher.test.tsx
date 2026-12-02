@@ -10,10 +10,12 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import i18n from '../i18n'
 import { folkApi, type ApiBook, type ApiContact, type ApiState } from './api'
+import { forgetRecentColors } from '../vendor/nexui/colors'
 import { BuchZeile } from './BuchZeile'
 import { buchDialog, etikettDialog, kopierenOderVerschieben, verschiebenDialog } from './dialogs'
 import { Host, schliessen } from './host'
 import { buch, buchLoeschen, laden, S } from './store'
+import { BuchMark } from './ui'
 import { KONTAKTE_TYP } from './zeile'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -121,7 +123,7 @@ describe('the dialog of an address book', () => {
     act(() => buchDialog(buch('b1')))
     expect(finde('[role="dialog"]')?.getAttribute('aria-label')).toBe('Adressbuch bearbeiten')
     // A color of before (no fixed one) shows as the own color chosen.
-    expect(finde('[data-color="#8a4f7d"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(finde('[data-color="#8a4f7d"]')?.getAttribute('aria-checked')).toBe('true')
     tippen(nameFeld(), 'Familie Hollis')
     klick(finde('[aria-label="Beere"]')!)
     klick(finde('[data-testid="symbol-grid"] [data-symbol="heart"]')!)
@@ -170,12 +172,56 @@ describe('the dialog of an address book', () => {
     const aendern = vi.spyOn(folkApi, 'updateLabel').mockResolvedValue(undefined)
     zeigen()
     act(() => etikettDialog(S.etiketten[1][0]))
-    expect(finde('[data-color="#b7800f"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(finde('[data-color="#b7800f"]')?.getAttribute('aria-checked')).toBe('true')
     klick(finde('[aria-label="Himmel"]')!)
     klick(knopf('Sichern'))
     await warten()
     expect(aendern).toHaveBeenCalledWith('l1', { name: 'Nachbarn', color: '#38bdf8' })
     expect(finde('[data-testid="label-form"]')).toBeNull()
+  })
+})
+
+describe('symbol and color from the kit (ui 1.6.0)', () => {
+  it('draws a lucide name of the catalogue; an unknown name, an old short name or none shows the book', () => {
+    const marke = (icon: string, gelesen = false) => {
+      const mitlesen = gelesen ? { konto: 'ruth@example.org', schreiben: false, stand: '' } : undefined
+      act(() => root.render(<BuchMark b={{ icon, farbe: '#60a5fa', mitlesen }} />))
+      return box.querySelector('svg')?.getAttribute('data-symbol')
+    }
+    expect(marke('users')).toBe('users')
+    expect(marke('book-open')).toBe('book-open')
+    // 0.6.0 renames the stored short names on the server; one that is left over is never drawn as it came.
+    expect(marke('people')).toBe('book-user')
+    expect(marke('')).toBe('book-user')
+    expect(marke('', true)).toBe('cloud')
+  })
+
+  it('the picker offers the catalogue by lucide names, the old names are gone', () => {
+    zeigen()
+    act(() => buchDialog())
+    expect(finde('[data-testid="symbol-grid"] [data-symbol="list-checks"]')).not.toBeNull()
+    expect(finde('[data-testid="symbol-grid"] [data-symbol="checklist"]')).toBeNull()
+    expect(document.body.querySelectorAll('[data-testid="symbol-grid"] [data-symbol]').length).toBe(260)
+  })
+
+  it('keeps the own colors used last where nexfolk kept them, and puts a new one first', async () => {
+    localStorage.setItem('nexfolk.colors.0', JSON.stringify(['#123456']))
+    forgetRecentColors()
+    const anlegen = vi.spyOn(folkApi, 'createBook').mockResolvedValue({ id: 'b9' })
+    zeigen()
+    act(() => buchDialog())
+    expect(finde('[data-color="#123456"]')).not.toBeNull()
+    tippen(nameFeld(), 'Garten')
+    const hex = finde('[data-testid="color-hex"]') as HTMLInputElement | null
+    expect(hex).not.toBeNull()
+    tippen(hex!, '#abcdef')
+    act(() => hex!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+    expect(JSON.parse(localStorage.getItem('nexfolk.colors.0') ?? '[]')).toEqual(['#abcdef', '#123456'])
+    klick(knopf('Anlegen'))
+    await warten()
+    expect(anlegen).toHaveBeenCalledWith('Garten', '#abcdef', '')
+    localStorage.removeItem('nexfolk.colors.0')
+    forgetRecentColors()
   })
 })
 

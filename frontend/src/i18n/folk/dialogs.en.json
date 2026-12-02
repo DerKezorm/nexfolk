@@ -19,11 +19,6 @@
     "lookHint": "Symbol and colour exist only in nexfolk. The phone gets the name."
   },
   "look": {
-    "ownColor": "Own colour {{hex}}",
-    "pickColor": "Pick a colour",
-    "custom": "Own colour",
-    "hex": "Colour as #rrggbb",
-    "hexWrong": "Enter the colour as #rrggbb, for example #1e3a8a.",
     "colors": {
       "honey": "Honey",
       "orange": "Orange",
