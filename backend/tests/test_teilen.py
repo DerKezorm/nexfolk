@@ -248,6 +248,44 @@ def test_no_guest_link_for_contacts(client: TestClient, operator: Account) -> No
     assert refused.status_code == 409 and refused.json()["detail"]["code"] == "share_guest_not_offered"
 
 
+# --- The mail of a share (teilen 0.1.3, decision 8) ------------------------------------------------------------------
+
+
+def test_the_mail_of_a_share_is_on_until_the_person_switches_it_off_on_notifications(client: TestClient,
+                                                                                     operator: Account) -> None:
+    nora = make_account("nora")
+    family = _book(client, "Familie")
+    work = _book(client, "Arbeit")
+    with new_client(nora) as other:
+        # Nothing chosen yet: on, and nothing written for it.
+        assert other.get("/api/folk/reminders").json()["share_mail"] is True
+        # The birthdays saved on the same page leave the choice alone, and the other way round.
+        assert other.put("/api/folk/reminders", json={"day": False}).status_code == 200
+        off = other.put("/api/folk/share-mail", json={"on": False})
+        assert off.status_code == 200, off.text
+        assert off.json()["share_mail"] is False and off.json()["reminders"]["day"] is False
+        assert other.put("/api/folk/reminders", json={"day": True}).json()["share_mail"] is False
+        assert other.put("/api/folk/share-mail", json={"on": "maybe"}).status_code == 422
+    with SessionLocal() as db:
+        row = db.get(Account, nora.id)
+        assert row is not None and row.preferences["share_mail"] is False and row.preferences["reminders"]["day"]
+    with post_testing.catch_mail() as caught:
+        assert client.put(f"/api/sharing/address_book/{family}/people/{nora.id}",
+                          json={"level": "read"}).status_code == 200
+    assert [letter for letter in caught.letters if letter.kind == "share"] == []
+    with new_client(nora) as other:
+        assert family in [book["id"] for book in other.get("/api/folk").json()["books"]]
+        assert other.put("/api/folk/share-mail", json={"on": True}).json()["share_mail"] is True
+    with post_testing.catch_mail() as caught:
+        client.put(f"/api/sharing/address_book/{work}/people/{nora.id}", json={"level": "read"})
+    assert [letter.to for letter in caught.letters if letter.kind == "share"] == ["nora@example.com"]
+
+
+def test_the_mail_of_a_share_needs_a_session(client: TestClient, operator: Account) -> None:
+    with new_client() as stranger:
+        assert stranger.put("/api/folk/share-mail", json={"on": False}).status_code == 401
+
+
 # --- The ways of before -----------------------------------------------------------------------------------------------
 
 

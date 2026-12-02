@@ -12,6 +12,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { useTitle } from '../lib/title'
 import { useAuth } from '../state/auth'
+import { useShareTexts } from '../vendor/nexteilen'
 import { areaText, languageOf, NEXUI_TEXTS, NexuiLanguage, SettingsLayout, SettingsNav, SettingsPage as Area, type SettingsGroup } from '../vendor/nexui'
 import { ABOUT_AREA, areaPath, areasFor, findArea, GENERAL_PARTS, GROUPS, resolveArea, type Area as AreaInfo } from './settings/areas'
 import { AreaContent } from './settings/SettingsAreas'
@@ -27,9 +28,10 @@ export function SettingsPage() {
   const area = 'area' in where ? findArea(where.area) : undefined
   const things = t('settings.things')
   const thingsDative = t('settings.thingsDative')
+  const sharing = useShareTexts(i18n.language).terms.sharing
   const words = (info: AreaInfo) =>
     info.own
-      ? { title: t(`settings.areas.${info.slug}.title`), text: t(`settings.areas.${info.slug}.text`) }
+      ? { title: info.slug === 'shares' ? sharing : t(`settings.areas.${info.slug}.title`), text: t(`settings.areas.${info.slug}.text`) }
       : (areaText(NEXUI_TEXTS[languageOf(i18n.language)], info.slug, { app: APP, things, thingsDative, parts: GENERAL_PARTS }) ?? { title: info.slug, text: '' })
   const title = area ? words(area).title : ''
   useTitle(area ? `${title} · ${t('settings.title')}` : t('settings.title'))

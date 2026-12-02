@@ -37,14 +37,12 @@
     "carddav": "CardDAV-Server"
   },
   "shares": {
-    "mine": "Was du teilst",
-    "mineSubtitle": "Wer ein Adressbuch sieht, wählt selbst, ob es auf seine Geräte kommt. Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.",
+    "mineSubtitle": "Wer ein Adressbuch sieht, wählt selbst, ob es auf seine Geräte kommt.",
+    "hint": "Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.",
     "read": "{{name}} (lesen)",
     "write": "{{name}} (bearbeiten)",
     "readAlong": "Mitgelesen, lässt sich nicht teilen",
     "onlyYou": "Nur du",
-    "share": "Teilen",
-    "others": "Was andere mit dir teilen",
     "othersSubtitle": "Wird ein Konto gelöscht, geht ein geteiltes Adressbuch an eine Person, die es ändern darf, statt zu verschwinden.",
     "none": "Niemand teilt ein Adressbuch mit dir."
   },

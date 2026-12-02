@@ -197,14 +197,24 @@ describe('the menu of an address book (finding N1)', () => {
     expect(finde('[data-testid="book-form"]')).not.toBeNull()
   })
 
+  it("\"Teilen …\" opens the module's dialog with nexfolk's sentence under the title (teilen 0.1.2 hint, F4)", async () => {
+    // The dialog asks the server for the book's sharing; here nobody answers, the sentence stands at once.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined))
+    zeigen(<BuchZeile b={buch('b1')!} />)
+    rechtsklick('b1')
+    klick(knopf('Teilen …'))
+    expect(finde('[data-testid="share-dialog"]')).not.toBeNull()
+    expect(finde('[data-testid="share-hint"]')?.textContent).toBe('Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich.')
+  })
+
   it('a book shared for reading: no editing, sharing or new contact, but leaving', async () => {
     const weg = vi.spyOn(folkApi, 'leave').mockResolvedValue(undefined)
     zeigen(<BuchZeile b={buch('b2')!} />, '/buch/b2')
     rechtsklick('b2')
-    expect(eintraege()).toEqual(['Exportieren', 'Adressetiketten drucken …', 'Auf welche Geräte …', 'Freigabe verlassen …'])
+    expect(eintraege()).toEqual(['Exportieren', 'Adressetiketten drucken …', 'Auf welche Geräte …', 'Verlassen …'])
     expect(finde('[data-testid="book-menu"]')?.textContent).toContain('Von Herbert · du darfst lesen')
     // Leaving (the server answers 204) goes back to all contacts.
-    klick(knopf('Freigabe verlassen …'))
+    klick(knopf('Verlassen …'))
     klick(knopf('Verlassen'))
     await warten()
     expect(weg).toHaveBeenCalledWith('b2', 1)

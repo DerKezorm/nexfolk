@@ -27,6 +27,9 @@ class Adapter(StandardAdapter):
     app_prefix: str | None = None
     hello: str | None = None
     has_owner = True
+    # nexfolk has no guide of its own: the words of sharing are in the frontend only.
+    words_places: tuple[str, ...] = ("frontend/src",)
+    old_words_kept: tuple[tuple[str, str, str], ...] = ()
 
     def start(self) -> None:
         from app.db import SessionLocal
@@ -112,6 +115,12 @@ class Adapter(StandardAdapter):
 
     def allow_guest_links(self, allowed: bool) -> None:
         return None
+
+    def switch_share_mail(self, role: str, on: bool) -> None:
+        # As on My account › Notifications: the account's own route, kept in its preferences.
+        switched = self.client(role).put("/api/folk/share-mail", json={"on": on})
+        assert switched.status_code == 200, switched.text
+        assert switched.json()["share_mail"] is on
 
     def block(self, role: str) -> None:
         from app.db import SessionLocal

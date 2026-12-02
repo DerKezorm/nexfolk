@@ -13,7 +13,6 @@
   "more": "More for {{name}}",
   "book": {
     "edit": "Edit …",
-    "share": "Share …",
     "newContact": "New contact here",
     "export": "Export",
     "devices": "On which devices …",
@@ -23,7 +22,6 @@
     "synced": "“{{name}}” is up to date with {{source}}.",
     "disconnect": "Disconnect …",
     "delete": "Delete …",
-    "leave": "Leave sharing …",
     "fromRead": "From {{name}} · you may read",
     "fromWrite": "From {{name}} · you may change",
     "disconnectAsk": "Disconnect “{{name}}”?",
@@ -36,7 +34,7 @@
     "disconnectYes": "Disconnect",
     "deleteYes": "Delete",
     "leaveAsk": "Leave “{{name}}”?",
-    "leaveText": "You will no longer see the contacts, not on your devices either. {{owner}} can invite you again.",
+    "leaveText": "You will no longer see the contacts, not on your devices either. {{owner}} can share it with you again.",
     "leaveYes": "Leave"
   },
   "books": "Address books",

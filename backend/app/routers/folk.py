@@ -17,7 +17,7 @@ from ..errors import error
 from ..models import Account as AccountRow
 from ..models_folk import LEGACY_WRITE, RIGHT_EDIT
 from ..services import avatars, birthdays, elsewhere, folk, settings_service, verbinden, webpush
-from ..services.teilen_store import TeilenStore
+from ..services.teilen_store import TeilenStore, set_share_mail, share_mail_of
 from . import sharing
 from .devices import base_url
 
@@ -432,6 +432,10 @@ class RemindersIn(Strict):
     push: bool = True
 
 
+class ShareMailIn(Strict):
+    on: bool
+
+
 class FeedIn(Strict):
     on: bool
     age: bool = True
@@ -453,6 +457,8 @@ def reminders(request: Request, account: Account, db: DbSession) -> dict[str, An
         "mail": bool(account.email),
         # How many browsers of the account allowed notifications (the hint at "In the browser").
         "browsers": len(webpush.subscriptions(db, account.id)),
+        # The mail "X shared the address book … with you": on until the account switches it off (teilen 0.1.3).
+        "share_mail": share_mail_of(account),
     }
 
 
@@ -464,6 +470,13 @@ def set_reminders(payload: RemindersIn, request: Request, account: Account, db: 
     prefs["reminders"] = payload.model_dump()
     row.preferences = prefs
     db.commit()
+    return reminders(request, row, db)
+
+
+@router.put("/folk/share-mail", summary="The mail when somebody shares an address book with the account on or off")
+def set_share_mail_route(payload: ShareMailIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    set_share_mail(db, account.id, payload.on)
+    row = db.get(AccountRow, account.id)
     return reminders(request, row, db)
 
 

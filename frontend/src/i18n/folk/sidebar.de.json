@@ -13,7 +13,6 @@
   "more": "Mehr zu {{name}}",
   "book": {
     "edit": "Bearbeiten …",
-    "share": "Teilen …",
     "newContact": "Neuer Kontakt hier",
     "export": "Exportieren",
     "devices": "Auf welche Geräte …",
@@ -23,7 +22,6 @@
     "synced": "„{{name}}“ ist auf dem Stand von {{source}}.",
     "disconnect": "Verbindung trennen …",
     "delete": "Löschen …",
-    "leave": "Freigabe verlassen …",
     "fromRead": "Von {{name}} · du darfst lesen",
     "fromWrite": "Von {{name}} · du darfst ändern",
     "disconnectAsk": "Verbindung zu „{{name}}“ trennen?",
@@ -36,7 +34,7 @@
     "disconnectYes": "Trennen",
     "deleteYes": "Löschen",
     "leaveAsk": "„{{name}}“ verlassen?",
-    "leaveText": "Du siehst die Kontakte dann nicht mehr, auch nicht auf deinen Geräten. {{owner}} kann dich wieder einladen.",
+    "leaveText": "Du siehst die Kontakte dann nicht mehr, auch nicht auf deinen Geräten. {{owner}} kann es wieder mit dir teilen.",
     "leaveYes": "Verlassen"
   },
   "books": "Adressbücher",

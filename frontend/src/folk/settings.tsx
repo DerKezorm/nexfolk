@@ -13,6 +13,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { problemText } from '../lib/errors'
 import { useAuth } from '../state/auth'
+import { ShareMailRow, useShareTexts } from '../vendor/nexteilen'
 import { Button, Buttons, Card, CheckboxRow, CopyRow, NexMark, NotifyWays, Row, Rows, SelectField } from '../vendor/nexui'
 import { folkApi, type ApiFeed, type ApiReminders, type ApiRemindersState } from './api'
 import { KONTEN, type Buch, type KontoId } from './data'
@@ -135,13 +136,15 @@ export function BooksArea() {
 
 export function SharesArea() {
   useFolk()
-  const { t } = useTranslation()
+  const { t, i18n: sprache } = useTranslation()
+  // The lists and the button in the words of the module (teilen 0.1.3, decision 10).
+  const teilen = useShareTexts(sprache.language)
   const meine = S.buecher.filter((b) => b.besitzer === S.ich)
   const andere = S.buecher.filter((b) => b.besitzer !== S.ich && b.freigaben.some((f) => f.konto === S.ich))
   return (
     <>
-      <Card id="shared-by-me" icon={Share2} title={t('folk.settings.shares.mine')} subtitle={t('folk.settings.shares.mineSubtitle')}>
-        <Rows label={t('folk.settings.shares.mine')} testId="shared-rows">
+      <Card id="shared-by-me" icon={Share2} title={teilen.terms.sharedByMe} subtitle={t('folk.settings.shares.mineSubtitle')}>
+        <Rows label={teilen.terms.sharedByMe} testId="shared-rows">
           {meine.map((b) => (
             <Row
               key={b.id}
@@ -151,18 +154,18 @@ export function SharesArea() {
               testId="shared-row"
               action={
                 <Button kind="secondary" icon={Share2} size="sm" disabled={Boolean(b.mitlesen)} onClick={() => teilenDialog(b)}>
-                  {t('folk.settings.shares.share')}
+                  {teilen.terms.share}
                 </Button>
               }
             />
           ))}
         </Rows>
       </Card>
-      <Card id="shared-with-me" icon={Share2} title={t('folk.settings.shares.others')} subtitle={t('folk.settings.shares.othersSubtitle')}>
+      <Card id="shared-with-me" icon={Share2} title={teilen.terms.sharedWithMe} subtitle={t('folk.settings.shares.othersSubtitle')}>
         {andere.length === 0 ? (
           <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('folk.settings.shares.none')}</p>
         ) : (
-          <Rows label={t('folk.settings.shares.others')}>
+          <Rows label={teilen.terms.sharedWithMe}>
             {andere.map((b) => (
               <Row key={b.id} lead={<BuchMark b={b} size={16} />} name={b.name} sub={vonWem(b, recht(b))} />
             ))}
@@ -185,6 +188,7 @@ const erinnernApi = {
   lesen: () => folkApi.reminders(),
   setzen: (body: Erinnern) => api<ApiRemindersState>('/api/folk/reminders', { method: 'PUT', body }),
   abo: (on: boolean, age: boolean) => api<Abo>('/api/folk/feed', { method: 'PUT', body: { on, age } }),
+  teilenMail: (on: boolean) => api<ApiRemindersState>('/api/folk/share-mail', { method: 'PUT', body: { on } }),
   neu: () => api<Abo>('/api/folk/feed/renew', { method: 'POST' }),
 }
 
@@ -264,11 +268,13 @@ export function ConnectionCards() {
 /**
  * My account › Notifications (E1, E57): first "Auf welchem Weg" of every app with the ways nexfolk has, the mail to
  * the account's address, this browser and the browsers with notifications (`mitteilungen.tsx`); then nexfolk's own
- * card, the birthdays, with their ways (by mail, in the browser, or both) and the calendar subscription.
+ * card, the birthdays, with their ways (by mail, in the browser, or both) and the calendar subscription; last the
+ * mail when somebody shares an address book (the module's `ShareMailRow`, teilen 0.1.3: on until switched off).
  */
 export function NotificationsArea() {
   const { me } = useAuth()
-  const { t } = useTranslation()
+  const { t, i18n: sprache } = useTranslation()
+  const teilen = useShareTexts(sprache.language)
   const navigate = useNavigate()
   const [stand, setStand] = useErinnern()
   const wege = useBrowserWays()
@@ -308,6 +314,13 @@ export function NotificationsArea() {
           testId="reminder-push"
         />
         <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('folk.settings.birthdays.text')}</p>
+      </Card>
+      <Card id="sharing" icon={Share2} title={teilen.terms.sharing}>
+        <ShareMailRow
+          checked={stand.share_mail !== false}
+          hint={stand.mail ? undefined : t('folk.settings.birthdays.mailMissing')}
+          onChange={(an) => void erinnernApi.teilenMail(an).then(setStand).catch((err) => notiz(problemText(err)))}
+        />
       </Card>
     </>
   )

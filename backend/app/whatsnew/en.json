@@ -5,18 +5,28 @@
       {
         "title": "Share address books with profile pictures",
         "where": "Sidebar › Address book › Share",
-        "body": "At the top you search by name or address; below are all accounts of the server with picture and name. Tap a person and they have the address book, with the access chosen above it, “Read” or “Edit”. Under “Has access” you change the access per person or remove them. Every change counts at once, there is no saving any more. Whoever gets an address book newly hears of it by mail. It reaches their devices as before, once they choose it there."
+        "body": "At the top you search by name or address; below are all accounts of the server with picture and name. Tap a person and they have the address book, with the access chosen above it, “Read” or “Edit”. Under “Has access” you change the access per person or remove them. Every change counts at once, there is no saving any more. Whoever gets an address book newly hears of it by mail. The dialog now also says that labels, favourites and gift ideas stay with each person. It reaches their devices as before, once they choose it there."
+      },
+      {
+        "title": "The mail of a share can be switched off",
+        "where": "Settings › My account › Notifications › Sharing",
+        "body": "When somebody shares an address book with you, you get a mail with the name, your access and a button to it. This is on from the start. If you do not want the mail, untick “When somebody shares something with you”; you still get the address book."
       },
       {
         "title": "“Change” is now called “Edit”",
         "where": "Share, Settings › My account › Sharing",
-        "body": "The access has the same name in every nex app. Whoever could change an address book before can now edit it; nothing changes in the shares, the devices or the sync."
+        "body": "The access has the same name in every nex app. Whoever could change an address book before can now edit it; nothing changes in what you share, the devices or the sync."
+      },
+      {
+        "title": "The same words for sharing everywhere",
+        "where": "Settings › My account › Sharing, Sidebar › Address book",
+        "body": "The list of other people’s address books is now called “Shared with me”, and you leave a shared address book through “Leave …” instead of “Leave sharing …”. The same words stand in every nex app."
       }
     ],
     "smallTitle": "Also",
     "small": [
       "Address books read along still cannot be shared.",
-      "Labels, favourites and gift ideas stay with each person."
+      "The search and the search for a symbol have an X to empty them; Escape empties them too, and you can type on at once."
     ]
   },
   "0.2.1": {

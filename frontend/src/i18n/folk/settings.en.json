@@ -37,14 +37,12 @@
     "carddav": "CardDAV server"
   },
   "shares": {
-    "mine": "What you share",
-    "mineSubtitle": "Whoever sees an address book chooses whether it goes to their devices. Labels, favourites and gift ideas stay with each person.",
+    "mineSubtitle": "Whoever sees an address book chooses whether it goes to their devices.",
+    "hint": "Labels, favourites and gift ideas stay with each person.",
     "read": "{{name}} (read)",
     "write": "{{name}} (edit)",
     "readAlong": "Read along, cannot be shared",
     "onlyYou": "Only you",
-    "share": "Share",
-    "others": "What others share with you",
     "othersSubtitle": "When an account is deleted, a shared address book goes to a person who may change it instead of disappearing.",
     "none": "Nobody shares an address book with you."
   },

@@ -8,7 +8,8 @@ is ``address_books.owner_id``, ``book_shares`` holds who has it at which level, 
   nexfolk never hands such a book on to phones; the page has said "Read along, cannot be shared" since 0.1.0.
 - **No guest link** (decision 7: never for contacts). The store still answers the module's questions about one.
 - **Mail** "X shared the address book … with you" over ``post`` when a book is newly shared; nothing on a changed
-  level, a share taken back or a person leaving.
+  level, a share taken back or a person leaving. On from the start, each person switches it off for itself on My
+  account › Notifications (``preferences["share_mail"]``, next to ``reminders``; decision 8, teilen 0.1.3).
 
 Sharing and ending change nothing at the phones by themselves: a device gets a shared book once its person chooses it
 there (``folk.books_for_device``), with the right of the share (``dav.book_props``).
@@ -154,6 +155,10 @@ class TeilenStore:
 
     # --- Mail ---------------------------------------------------------------------------------------------------
 
+    def share_mail(self, account: Any) -> bool:
+        row = self.db.get(Account, int(account))
+        return share_mail_of(row) if row is not None else True
+
     def notify(self, account: Any) -> Any:
         self._post = self._post or PostStore(self.db)
         recipient = self._post.recipient(account)
@@ -170,6 +175,23 @@ class TeilenStore:
 
     def commit(self) -> None:
         self.db.commit()
+
+
+def share_mail_of(account: Account) -> bool:
+    """Whether the account wants the mail of a new share: on until it switched it off (only an explicit ``False``
+    in its preferences counts)."""
+    prefs = account.preferences if isinstance(account.preferences, dict) else {}
+    return prefs.get("share_mail") is not False
+
+
+def set_share_mail(db: Session, account_id: int, on: bool) -> None:
+    """The account's own choice of the mail of a new share, kept with its other notification choices."""
+    row = db.get(Account, account_id)
+    assert row is not None
+    prefs = dict(row.preferences) if isinstance(row.preferences, dict) else {}
+    prefs["share_mail"] = bool(on)
+    row.preferences = prefs
+    db.commit()
 
 
 def request_store(request: Request) -> Iterator[TeilenStore]:

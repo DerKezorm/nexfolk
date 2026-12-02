@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 import { Menu, type MenuAnchor } from '../components/Menu'
+import { useShareTexts } from '../vendor/nexteilen'
 import type { Buch } from './data'
 import { bestaetigen, buchDialog, etikettenDruck, kopierenOderVerschieben, teilenDialog } from './dialogs'
 import { notiz } from './host'
@@ -38,7 +39,9 @@ function gezogeneIds(event: DragEvent): string[] {
 }
 
 export function BuchZeile({ b }: { b: Buch }) {
-  const { t } = useTranslation()
+  const { t, i18n: sprache } = useTranslation()
+  // "Teilen …" and "Verlassen …" in the words of the module (teilen 0.1.3, decision 10).
+  const teilen = useShareTexts(sprache.language)
   const [menu, setMenu] = useState<MenuAnchor | null>(null)
   const [drueber, setDrueber] = useState(false)
   const navigate = useNavigate()
@@ -101,7 +104,7 @@ export function BuchZeile({ b }: { b: Buch }) {
       {menu && (
         <Menu anchor={menu} onClose={zu} label={b.name} align={menu instanceof HTMLElement ? 'end' : 'start'} testId="book-menu">
           {eigen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { zu(); buchDialog(b) }}>{t('folk.sidebar.book.edit')}</button>}
-          {eigen && !b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { zu(); teilenDialog(b) }}>{t('folk.sidebar.book.share')}</button>}
+          {eigen && !b.mitlesen && <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { zu(); teilenDialog(b) }}>{teilen.terms.shareMenu}</button>}
           {r !== 'lesen' && !S.probe.offline && (
             <button type="button" role="menuitem" className="nn-menu-item" onClick={() => { zu(); navigate({ pathname: filterPfad({ art: 'buch', id: b.id }), search: '?neu=1' }) }}>{t('folk.sidebar.book.newContact')}</button>
           )}
@@ -127,7 +130,7 @@ export function BuchZeile({ b }: { b: Buch }) {
           {eigen ? (
             <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { zu(); buchWeg(b, navigate) }}>{b.mitlesen ? t('folk.sidebar.book.disconnect') : t('folk.sidebar.book.delete')}</button>
           ) : (
-            <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { zu(); verlassen(b, navigate) }}>{t('folk.sidebar.book.leave')}</button>
+            <button type="button" role="menuitem" className="nn-menu-item text-bad-500" onClick={() => { zu(); verlassen(b, navigate) }}>{teilen.terms.leaveMenu}</button>
           )}
           {!eigen && <p className="px-2.5 py-1 text-xs text-mist-500">{t(r === 'lesen' ? 'folk.sidebar.book.fromRead' : 'folk.sidebar.book.fromWrite', { name: vorname(b.besitzer) })}</p>}
         </Menu>

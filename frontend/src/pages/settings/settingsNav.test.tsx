@@ -38,7 +38,9 @@ function answer(path: string): unknown {
   const answers: Record<string, unknown> = {
     '/api/setup': { needs_setup: false, signed_in: true, code_required: true, version: '0.1.0', min_password: 12 },
     '/api/auth/me': { ...ME, role, passkeys_can_add: canAdd },
-    '/api/folk/reminders': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false, push: true }, feed: { on: false, age: false, url: '' }, mail: true, browsers: 0 },
+    '/api/folk/reminders': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false, push: true }, feed: { on: false, age: false, url: '' }, mail: true, browsers: 0, share_mail: true },
+    // The answer to switching the mail of a share off (teilen 0.1.3).
+    '/api/folk/share-mail': { reminders: { day: true, week: false, round: false, anniversaries: false, hour: '08:00', mail: false, push: true }, feed: { on: false, age: false, url: '' }, mail: true, browsers: 0, share_mail: false },
     '/api/devices': { devices: [], https: true, address: 'https://folk.example.com/dav/', user: 'tester', minutes: 30 },
     '/api/notify/webpush': { key: 'B' + 'Q'.repeat(86), subscribed: false },
     '/api/notify/devices': { apps: [], browsers: [], this_browser: false },
@@ -170,6 +172,8 @@ describe('the navigation of the settings', () => {
     expect(current()).toEqual(['settings-nav-sign-in'])
     expect($('settings-nav-books')!.textContent).toBe(i18n.t('settings.areas.books.title'))
     expect($('settings-nav-google')!.textContent).toBe(i18n.t('settings.areas.google.title'))
+    // The area of sharing in the words of the module teilen (0.1.3, decision 10).
+    expect($('settings-nav-shares')!.textContent).toBe('Sharing')
     expect($('settings-nav-notifications')!.textContent).toBe(title('notifications'))
   })
 
@@ -191,7 +195,7 @@ describe('every card in its area', () => {
     ['shares', ['shared-by-me', 'shared-with-me']],
     ['devices', ['carddav-devices', 'carddav-manual', 'carddav-hints']],
     ['move', ['save-vcard', 'load-vcard', 'move-sources']],
-    ['notifications', ['notify-ways', 'birthdays']],
+    ['notifications', ['notify-ways', 'birthdays', 'sharing']],
     ['connections', ['nextime', 'nexmail', 'nexdiary', 'nex-apps-later', 'api-keys', 'ai-tools']],
     ['general', ['languages']],
     ['server-connections', ['nex-apps', 'interfaces']],
@@ -303,6 +307,21 @@ describe('Notifications', () => {
     expect(JSON.parse(String(sent[0][1]!.body)).mail).toBe(true)
   })
 
+  it('the mail of a share: on from the server, switched off through its own route, in the words of the module', async () => {
+    await open('/settings/notifications')
+    const card = box.querySelector<HTMLElement>('[data-card="sharing"]')!
+    expect(card.textContent).toContain('Sharing')
+    expect(card.textContent).toContain('When somebody shares something with you')
+    const row = card.querySelector<HTMLInputElement>('input[type="checkbox"][data-testid="share-mail"]')!
+    expect(row.checked).toBe(true)
+    await act(async () => row.click())
+    await settle()
+    const sent = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url) === '/api/folk/share-mail' && init?.method === 'PUT')
+    expect(sent).toHaveLength(1)
+    expect(JSON.parse(String(sent[0][1]!.body))).toEqual({ on: false })
+    expect(box.querySelector<HTMLInputElement>('[data-testid="share-mail"]')!.checked).toBe(false)
+  })
+
   it('the browser is a way too: this browser, the browsers with notifications, "In the browser" for the birthdays', async () => {
     await open('/settings/notifications')
     const ways = box.querySelector('[data-card="notify-ways"]')!
@@ -362,7 +381,7 @@ describe('every place in the settings is written as the plan writes it (E46)', (
       .map((name) => name.replaceAll('\\', '/'))
       .filter((name) => /\.(tsx?|json)$/.test(name) && !name.includes('.test.') && !name.startsWith('vendor/'))
       .map((name) => [name, files.readFileSync(`src/${name}`, 'utf-8')] as const)
-    const AREAS = 'Profil|Sicherheit|Darstellung|Benachrichtigungen|Verbindungen|Allgemein|Anmeldung|Mail|Speicher und Sicherung|Konten|Log|Adressbücher und Konten|Freigaben|Auf iPhone und Co|Mitnehmen und umziehen|Google einrichten'
+    const AREAS = 'Profil|Sicherheit|Darstellung|Benachrichtigungen|Verbindungen|Allgemein|Anmeldung|Mail|Speicher und Sicherung|Konten|Log|Adressbücher und Konten|Teilen|Auf iPhone und Co|Mitnehmen und umziehen|Google einrichten'
     const wrong = [
       new RegExp(`(Einstellungen|Mein Konto|Server), (${AREAS})\\b`),
       new RegExp(`(Mein Konto|Server|Einstellungen) → `),

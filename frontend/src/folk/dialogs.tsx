@@ -181,15 +181,15 @@ const teilenAnfrage: ShareRequest = (path, init) => api(path, init ?? {})
 
 /**
  * "Share" of an own address book: the module's dialog (`vendor/nexteilen`), the same in every nex app: the people of
- * the server with their pictures, read or edit, no invitations (the operator makes new accounts). Labels, favourites
- * and gift ideas stay with each person; the card "What you share" in the settings says so, the module's dialog has no
- * place for an app's sentence. The lists load anew after every change.
+ * the server with their pictures, read or edit, no invitations (the operator makes new accounts). Under the title
+ * nexfolk's sentence (`hint`, teilen 0.1.2): labels, favourites and gift ideas stay with each person. The lists load
+ * anew after every change.
  */
 function Teilen({ b, zu }: { b: Buch; zu: () => void }) {
-  const { i18n: sprache } = useTranslation()
+  const { t, i18n: sprache } = useTranslation()
   return (
     <NexuiLanguage language={sprache.language}>
-      <ShareDialog kind="address_book" id={b.id} name={b.name} request={teilenAnfrage} accountsHref="/settings/accounts" onChange={() => void laden().catch(() => undefined)} onClose={zu} />
+      <ShareDialog kind="address_book" id={b.id} name={b.name} hint={t('folk.settings.shares.hint')} request={teilenAnfrage} accountsHref="/settings/accounts" onChange={() => void laden().catch(() => undefined)} onClose={zu} />
     </NexuiLanguage>
   )
 }

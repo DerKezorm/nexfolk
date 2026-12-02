@@ -41,7 +41,7 @@ function server(nextime: ApiNextime | undefined) {
 
 const ERINNERN: ApiReminders = { day: true, week: true, round: true, anniversaries: true, hour: '08:00', mail: false, push: true }
 function erinnern(more: Partial<ApiReminders> = {}, mail = true) {
-  vi.mocked(folkApi.reminders).mockResolvedValue({ reminders: { ...ERINNERN, ...more }, feed: { on: false, age: true, url: '' }, mail })
+  vi.mocked(folkApi.reminders).mockResolvedValue({ reminders: { ...ERINNERN, ...more }, feed: { on: false, age: true, url: '' }, mail, share_mail: true })
 }
 
 let box: HTMLDivElement

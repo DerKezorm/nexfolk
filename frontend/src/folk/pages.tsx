@@ -1,5 +1,5 @@
 /** The other pages of nexfolk: birthdays, duplicates, trash, search and the first steps (Befund 6). */
-import { Cake, CalendarHeart, Check as Haken, Search } from 'lucide-react'
+import { Cake, CalendarHeart, Check as Haken } from 'lucide-react'
 import i18n from 'i18next'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 
 import { Check } from '../components/Check'
 import { useTitle } from '../lib/title'
-import { formatDay } from '../vendor/nexui'
+import { formatDay, SearchField } from '../vendor/nexui'
 import { folkApi, type ApiRemindersState } from './api'
 import { KONTEN, type Kontakt } from './data'
 import { bestaetigen, buchHinzu, quelleDialog, teilenDialog } from './dialogs'
@@ -302,10 +302,11 @@ export function SearchPage() {
   const treffer = suche(q)
   return (
     <Seite titel={t('folk.pages.search.title')} text={t('folk.pages.search.text')}>
-      <label className="mb-4 flex h-11 items-center gap-2 rounded-[9px] border border-edge bg-ink-900 px-3 focus-within:border-accent-700">
-        <Search className="h-4 w-4 text-mist-500" aria-hidden />
-        <input autoFocus className="h-full flex-1 bg-transparent text-[15px] text-mist-100 outline-none placeholder:text-mist-600" placeholder={t('folk.pages.search.placeholder')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('folk.pages.search.title')} />
-      </label>
+      {/* The kit's search field (ui 1.5.0): an X and Escape empty it, the focus stays. Ctrl/⌘ K leads here from
+          everywhere (register.tsx), so the field sets no shortcut of its own. */}
+      <div className="mb-4">
+        <SearchField autoFocus value={q} onValue={setQ} label={t('folk.pages.search.title')} placeholder={t('folk.pages.search.placeholder')} testId="search-field" />
+      </div>
       {q.trim() && (
         treffer.length ? (
           <ul className="divide-y divide-ink-700 rounded-[12px] border border-ink-700 bg-ink-850">

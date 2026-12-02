@@ -5,18 +5,28 @@
       {
         "title": "Adressbücher teilen mit Profilbildern",
         "where": "Seitenleiste › Adressbuch › Teilen",
-        "body": "Oben suchst du nach Name oder Adresse, darunter stehen alle Konten des Servers mit Bild und Namen. Tipp eine Person an, und sie hat das Adressbuch, mit dem Recht „Lesen“ oder „Bearbeiten“, das du darüber gewählt hast. Unter „Hat Zugriff“ änderst du das Recht je Person oder entfernst sie. Jede Änderung gilt sofort, Speichern gibt es nicht mehr. Wer ein Adressbuch neu bekommt, erfährt es per Mail. Auf die Geräte kommt es wie bisher, sobald die Person es dort wählt."
+        "body": "Oben suchst du nach Name oder Adresse, darunter stehen alle Konten des Servers mit Bild und Namen. Tipp eine Person an, und sie hat das Adressbuch, mit dem Recht „Lesen“ oder „Bearbeiten“, das du darüber gewählt hast. Unter „Hat Zugriff“ änderst du das Recht je Person oder entfernst sie. Jede Änderung gilt sofort, Speichern gibt es nicht mehr. Wer ein Adressbuch neu bekommt, erfährt es per Mail. Über dem Dialog steht jetzt auch, dass Etiketten, Favoriten und Geschenkideen bei jedem für sich bleiben. Auf die Geräte kommt es wie bisher, sobald die Person es dort wählt."
+      },
+      {
+        "title": "Mail beim Teilen abschaltbar",
+        "where": "Einstellungen › Mein Konto › Benachrichtigungen › Teilen",
+        "body": "Teilt jemand ein Adressbuch mit dir, bekommst du eine Mail mit dem Namen, deinem Recht und einem Knopf dorthin. Das ist ab Werk an. Möchtest du die Mail nicht, nimm den Haken bei „Wenn jemand etwas mit dir teilt“ heraus; das Adressbuch bekommst du trotzdem."
       },
       {
         "title": "„Ändern“ heißt jetzt „Bearbeiten“",
-        "where": "Teilen, Einstellungen › Mein Konto › Freigaben",
-        "body": "Das Recht heißt in allen nex-Apps gleich. Wer ein Adressbuch bisher ändern durfte, darf es jetzt bearbeiten; an den Freigaben, den Geräten und dem Abgleich ändert sich nichts."
+        "where": "Teilen, Einstellungen › Mein Konto › Teilen",
+        "body": "Das Recht heißt in allen nex-Apps gleich. Wer ein Adressbuch bisher ändern durfte, darf es jetzt bearbeiten; an dem, was du teilst, an den Geräten und am Abgleich ändert sich nichts."
+      },
+      {
+        "title": "Überall dieselben Wörter fürs Teilen",
+        "where": "Einstellungen › Mein Konto › Teilen, Seitenleiste › Adressbuch",
+        "body": "Der Bereich in den Einstellungen heißt jetzt „Teilen“ statt „Freigaben“, die Liste der Adressbücher anderer „Mit mir geteilt“, und ein geteiltes Adressbuch verlässt du über „Verlassen …“. Dieselben Wörter stehen in allen nex-Apps."
       }
     ],
     "smallTitle": "Außerdem",
     "small": [
       "Mitgelesene Adressbücher lassen sich wie bisher nicht teilen.",
-      "Etiketten, Favoriten und Geschenkideen bleiben bei jedem für sich."
+      "Die Suche und die Suche nach einem Symbol haben ein X zum Leeren; Escape leert sie ebenso, und du kannst gleich weitertippen."
     ]
   },
   "0.2.1": {

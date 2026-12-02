@@ -44,8 +44,14 @@ export type ApiNextime = { connected: boolean; age: boolean }
 export type ApiReminders = { day: boolean; week: boolean; round: boolean; anniversaries: boolean; hour: string; mail: boolean; push: boolean }
 /** The birthday calendar to subscribe to (Mein Konto › Verbindungen › nextime). */
 export type ApiFeed = { on: boolean; age: boolean; url: string }
-/** The reminders, the calendar, and whether the account has a mail address to be reminded at. */
-export type ApiRemindersState = { reminders: ApiReminders; feed: ApiFeed; mail: boolean }
+/** The reminders, the calendar, whether the account has a mail address to be reminded at, and the mail of a share. */
+export type ApiRemindersState = {
+  reminders: ApiReminders
+  feed: ApiFeed
+  mail: boolean
+  /** The mail when somebody shares an address book with the account (teilen 0.1.3): on until switched off. */
+  share_mail: boolean
+}
 /** How the account sees the contacts on a wide screen: the list or the table, and the table's columns. */
 export type ApiView = { mode: 'list' | 'table'; columns: string[] }
 
