@@ -381,7 +381,7 @@ def test_the_photo_of_a_card_is_a_small_square_jpeg(client: TestClient, cleo: di
     with Image.open(io.BytesIO(base64.b64decode(answer.json()["data"]))) as picture:
         assert picture.format == "JPEG" and picture.size == (256, 256)
     assert answer.json()["tag"] == _get(client, "/api/v1/cards?q=cleo", token).json()["cards"][0]["photo"]
-    assert _get(client, f"/api/v1/cards/{cleo['mum']}/photo", token).json()["detail"]["code"] == "photo_not_found"
+    assert _get(client, f"/api/v1/cards/{cleo['mum']}/photo", token).json()["detail"]["code"] == "not_found"
     assert _get(client, f"/api/v1/cards/{cleo['boss']}/photo", token).status_code == 404
     other = _connection(cleo["account"].id, ("people.read",), None, partner="nextime")
     refused = _get(client, f"/api/v1/cards/{cleo['cleo']}/photo", other)

@@ -209,14 +209,14 @@ def cards(
     if card_id is not None:
         wanted = list(dict.fromkeys(card_id))
         if len(wanted) > MAX_CARDS:
-            raise error("too_many_cards", f"At most {MAX_CARDS} cards at once.", 422)
+            raise error("invalid_input", f"At most {MAX_CARDS} cards at once.", 422)
         rows = db.scalars(select(Contact).where(Contact.id.in_(wanted), Contact.book_id.in_(books),
                                                 Contact.deleted_at.is_(None))).all() if books and wanted else []
         found = {row.id: _card_out(folk.contact_out(row, None, set())) for row in rows}
         return {"cards": [found[key] for key in wanted if key in found], "more": False}
     words = q.casefold().strip()
     if not words:
-        raise error("words_missing", "Say what to look for, or which cards by id.", 422)
+        raise error("invalid_input", "Say what to look for, or which cards by id.", 422)
     matched = []
     for contact in folk.contacts_out(db, account, books):
         fields = contact["fields"]
@@ -236,12 +236,12 @@ def card_photo(contact_id: Id, request: Request, db: DbSession) -> dict[str, Any
     if areas is not None and found.book_id not in areas:
         raise error("contact_not_found", "This contact does not exist.", 404)
     if not found.has_photo:
-        raise error("photo_not_found", "This contact has no photo.", 404)
+        raise error("not_found", "This contact has no photo.", 404)
     data, _media = folk.photo(db, account, contact_id)
     try:
         picture = avatars.card_photo(data, CARD_PHOTO_SIZE)
     except avatars.AvatarError:
-        raise error("photo_not_found", "This contact has no photo.", 404) from None
+        raise error("not_found", "This contact has no photo.", 404) from None
     return {"type": "image/jpeg", "data": base64.b64encode(picture).decode("ascii"), "tag": found.etag}
 
 
