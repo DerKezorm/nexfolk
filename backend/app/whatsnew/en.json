@@ -37,7 +37,9 @@
     "small": [
       "Relations of before that are the same either way round (spouse, partner, sibling, cousin, friend, neighbour, colleague) show once on the other person too after the update; nexfolk makes a backup first. Relations with a direction, such as mother and son, stay as they are, because the old line could be read either way: look at them, the new line shows how they are meant now. When you save the contact, the other person gets the other side.",
       "Address books read along still cannot be shared.",
-      "The search and the search for a symbol have an X to empty them; Escape empties them too, and you can type on at once."
+      "The search and the search for a symbol have an X to empty them; Escape empties them too, and you can type on at once.",
+      "Mails from nexfolk come in your account’s language, the mail of a share too. With your profile on “As the browser”, nexfolk takes the language of your browser at the last sign-in; an invitation comes in the language of whoever invites.",
+      "A language the operator adds as a file now reaches the cards of the shared modules too (keys, log, backup, sharing …); the template under Server › General › Languages carries their words."
     ]
   },
   "0.2.1": {

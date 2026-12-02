@@ -37,7 +37,9 @@
     "small": [
       "Bestehende Beziehungen, die in beide Richtungen gleich sind (Ehepartner, Partner, Geschwister, Cousins, Freunde, Nachbarn, Kollegen), stehen nach dem Update einmal auch bei der anderen Person; vorher legt nexfolk eine Sicherung an. Beziehungen mit Richtung, etwa Mutter und Sohn, bleiben, wie sie sind, denn die alte Zeile ließ sich in beide Richtungen lesen: Schau sie dir an, die neue Zeile zeigt, wie sie jetzt gemeint sind. Sicherst du den Kontakt, bekommt die andere Person ihr Gegenstück.",
       "Mitgelesene Adressbücher lassen sich wie bisher nicht teilen.",
-      "Die Suche und die Suche nach einem Symbol haben ein X zum Leeren; Escape leert sie ebenso, und du kannst gleich weitertippen."
+      "Die Suche und die Suche nach einem Symbol haben ein X zum Leeren; Escape leert sie ebenso, und du kannst gleich weitertippen.",
+      "Mails von nexfolk kommen in der Sprache deines Kontos, auch die Mail beim Teilen. Steht dein Profil auf „Wie der Browser“, nimmt nexfolk die Sprache deines Browsers bei der letzten Anmeldung; eine Einladung kommt in der Sprache dessen, der einlädt.",
+      "Eine Sprache, die der Betreiber als Datei hinzufügt, erreicht jetzt auch die Karten aus den gemeinsamen Modulen (Schlüssel, Log, Sicherung, Teilen …); die Vorlage unter Server › Allgemein › Sprachen enthält ihre Wörter."
     ]
   },
   "0.2.1": {
