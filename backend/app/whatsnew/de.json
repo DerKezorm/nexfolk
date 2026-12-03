@@ -1,4 +1,26 @@
 {
+  "0.7.0": {
+    "lead": "nexcanvas verbinden: Kontakte als Karte aufs Board, aber nur, wenn du zustimmst.",
+    "sections": [
+      {
+        "title": "Kontakte als Karte aufs Board",
+        "where": "Einstellungen › Mein Konto › Verbindungen",
+        "body": "Verbindest du nexfolk mit nexcanvas, legst du dort einen Kontakt als Karte auf ein Board: mit Bild, Name, Firma, Telefon und Mail. Dafür stimmst du einmal unter Mein Konto › Verbindungen zu und wählst, welche Adressbücher nexcanvas sieht; ohne deine Zustimmung sieht nexcanvas nichts. nexcanvas darf nur lesen und nur die Visitenkarte: Name, Firma, Telefonnummern, Mailadressen und Bild. Adressen, Geburtstage, Notizen, Beziehungen, Etiketten und Geschenkideen bleiben in nexfolk, Kontakte im Papierkorb ebenso. „Trennen“ gilt für beide Seiten.",
+        "link": {
+          "label": "nexcanvas auf GitHub",
+          "href": "https://github.com/DerKezorm/nexcanvas"
+        }
+      },
+      {
+        "title": "Für den Betreiber",
+        "where": "Server › Verbindungen › Andere nex-Apps",
+        "body": "Damit Konten nexfolk mit nexcanvas verbinden können, trägst du die Adresse von nexcanvas unter Server › Verbindungen › Andere nex-Apps ein, falls sie dort noch fehlt; nexfolk prüft sie beim Speichern. Beim Update ist sonst nichts zu tun.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.6.0": {
     "lead": "Symbol und Farbe eines Adressbuchs wählst du jetzt so wie in allen nex-Apps: aus denselben 260 Symbolen, mit derselben Suche und demselben Farbfeld.",
     "sections": [

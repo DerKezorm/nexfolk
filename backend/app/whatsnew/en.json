@@ -1,4 +1,26 @@
 {
+  "0.7.0": {
+    "lead": "Connect nexcanvas: contacts as cards on a board, but only when you agree.",
+    "sections": [
+      {
+        "title": "Contacts as cards on a board",
+        "where": "Settings › My account › Connections",
+        "body": "Once you connect nexfolk with nexcanvas, you put a contact on a board there as a card: with picture, name, company, phone and mail. For this you agree once under My account › Connections and choose which address books nexcanvas sees; without your consent nexcanvas sees nothing. nexcanvas may only read, and only the business card: name, company, phone numbers, mail addresses and picture. Addresses, birthdays, notes, relations, labels and gift ideas stay in nexfolk, and so do contacts in the trash. “Disconnect” works for both sides.",
+        "link": {
+          "label": "nexcanvas on GitHub",
+          "href": "https://github.com/DerKezorm/nexcanvas"
+        }
+      },
+      {
+        "title": "For the operator",
+        "where": "Server › Connections › Other nex apps",
+        "body": "For accounts to connect nexfolk with nexcanvas, enter the address of nexcanvas under Server › Connections › Other nex apps if it is not there yet; nexfolk checks it when saving. Otherwise there is nothing to do on the update.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.6.0": {
     "lead": "You now choose the symbol and colour of an address book as in every nex app: from the same 260 symbols, with the same search and the same colour field.",
     "sections": [
