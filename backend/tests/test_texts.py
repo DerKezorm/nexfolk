@@ -110,7 +110,11 @@ def test_no_api_message_is_the_code_spelt_out() -> None:
 
 
 def test_no_other_app_speaks_in_the_server() -> None:
-    assert re.findall(r"nexcanvas|nexlore|\bboards?\b|Give an address", _sources(APP, (".py",))) == []
+    # Since verbinden 0.4.0 (V65) nexcanvas is a partner of the connections: only the lines of that decision and the
+    # list of partners in use may name it; anywhere else it is a leftover of the frame.
+    source = "\n".join(line for line in _sources(APP, (".py",)).splitlines()
+                       if "V65" not in line and not line.lstrip().startswith("in_use="))
+    assert re.findall(r"nexcanvas|nexlore|\bboards?\b|Give an address", source) == []
 
 
 def test_the_public_address_refusal_names_no_other_app(client: TestClient, operator: Account) -> None:
