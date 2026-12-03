@@ -50,8 +50,8 @@ CONFIG = nexverbinden.AppConfig(
     # V20: every partner of nexfolk has a use here (CardDAV and contacts for nexmail, the birthday calendar and
     # participants for nextime, people for nexdiary; since 0.1.13 "In den anderen Apps" asks nextime, nextasks,
     # nexmail and nexpaper about the contact looked at; since verbinden 0.3.0 nexnotes reads business cards for a
-    # contact in a note, V64).
-    in_use=("nextime", "nexmail", "nexdiary", "nextasks", "nexpaper", "nexnotes"),
+    # contact in a note, V64; since verbinden 0.4.0 nexcanvas reads them for a contact as a card on a board, V65).
+    in_use=("nextime", "nexmail", "nexdiary", "nextasks", "nexpaper", "nexnotes", "nexcanvas"),
 )
 
 #: The module's settings under nexfolk's names: the switch "Verbindungen mit anderen nex-Apps" (``None``: on, V1 7a),

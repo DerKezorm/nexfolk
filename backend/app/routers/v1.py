@@ -8,8 +8,9 @@ Two kinds of callers, both with ``Authorization: Bearer``:
 - a connection with another nex app (``nfv_``, the module ``verbinden``): it opens what its purposes name, and only the
   address books the account gave it. ``contacts.read``: address books and contacts; ``people.read``: people with only
   id, name and mail addresses; ``birthdays.read``: the birthdays and anniversaries ahead; ``contacts.write``: the books
-  it may change, adding and changing contacts; ``cards.read`` (since verbinden 0.3.0, V64, for nexnotes): business
-  cards (name, company, telephone numbers, mail addresses, photo), found by words or read by id, and their photos.
+  it may change, adding and changing contacts; ``cards.read`` (since verbinden 0.3.0, V64, for nexnotes, and 0.4.0,
+  V65, for nexcanvas): business cards (name, company, telephone numbers, mail addresses, photo), found by words or read
+  by id, and their photos.
 
 Every route goes through ``services/folk.py`` with the account of the key or connection, the same rules as the pages:
 a contact in a book the caller does not reach answers 404 like one that is not there. A change reaches the phones at
