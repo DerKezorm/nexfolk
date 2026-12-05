@@ -255,7 +255,11 @@ def account_view(account: AccountRow, db: Session | None = None) -> dict[str, An
         "mail_server": kontenpost.can_mail(db) if db is not None else False,
         "two_factor": bool(account.totp_secret_enc),
         # "On" or "Off" beside the heading of the second factor (``SECOND_FACTOR_STATE``, konten 0.3.6).
-        "factor_state": nexkonten.factor.state(KontenStore(db), account.id) if db is not None else (
+        # The session's ``provider_checked`` (a provider that checks the factor itself): the same answer as the lock
+        # (``totp.setup_required``).
+        "factor_state": nexkonten.factor.state(
+            KontenStore(db), account.id, provider_checked=bool(getattr(account, "provider_checked", False)))
+        if db is not None else (
             nexkonten.SECOND_FACTOR_ACTIVE if account.totp_secret_enc else nexkonten.SECOND_FACTOR_NONE),
         # NEXFOLK_SECOND_FACTOR_OFF: the emergency hammer holds, no second factor is asked of anybody (the page says
         # so plainly, ``account.secondFactorOff``).

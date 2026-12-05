@@ -8,6 +8,7 @@ from __future__ import annotations
 import secrets
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
@@ -32,15 +33,17 @@ def person(name: str) -> TestClient:
     return client
 
 
-def provider_account(name: str) -> tuple[TestClient, int]:
-    """An account only at its provider, signed in just now (a fresh sign-in)."""
+def provider_account(name: str, *, base: str = "http://testserver", provider_checked: bool = False
+                     ) -> tuple[TestClient, int]:
+    """An account only at its provider, signed in just now (a fresh sign-in); ``provider_checked``: through a
+    provider the entry trusts with the second factor."""
     with SessionLocal() as db:
         row = Account(name=name, role="member", sign_in=SIGN_IN_OIDC, email=f"{name}@example.com")
         db.add(row)
         db.commit()
-        token = start_session(db, row, "127.0.0.1", "tests")
+        token = start_session(db, row, "127.0.0.1", "tests", provider_checked=provider_checked)
         account_id = row.id
-    client = TestClient(app, base_url="http://testserver", headers={"X-Nexfolk-Client": f"tab-{name:0<8}"})
+    client = TestClient(app, base_url=base, headers={"X-Nexfolk-Client": f"tab-{name:0<8}"})
     client.cookies.set(SESSION_COOKIE, token)
     return client, account_id
 
@@ -114,11 +117,11 @@ def test_new_codes_for_an_account_without_a_password_by_its_fresh_sign_in() -> N
 # --- 3. Codes with the first passkey ----------------------------------------------------------------------------------
 
 
-def _add_passkey(client: TestClient, device: Device, password: str = PASSWORD) -> dict:
-    begun = client.post("/api/auth/passkeys/begin", json={"password": password}, headers={"Origin": LOCAL})
+def _add_passkey(client: TestClient, device: Device, password: str = PASSWORD, origin: str = LOCAL) -> dict:
+    begun = client.post("/api/auth/passkeys/begin", json={"password": password}, headers={"Origin": origin})
     assert begun.status_code == 200, begun.text
     step = begun.json()
-    finished = client.post("/api/auth/passkeys/finish", headers={"Origin": LOCAL},
+    finished = client.post("/api/auth/passkeys/finish", headers={"Origin": origin},
                            json={"token": step["token"], "credential": device.create(step["options"]), "name": "Phone"})
     assert finished.status_code == 200, finished.text
     return finished.json()
@@ -184,9 +187,8 @@ def test_a_passkey_account_without_codes_left_gets_no_code_field(client: TestCli
 
 def test_an_account_that_owes_the_factor_adds_a_passkey_and_is_free_then(client: TestClient, operator: Account) -> None:
     """E70: the page that requires the factor (Security) shows the box "Passkeys" beside the app; its calls answer
-    while the session may only set a factor up, and the first passkey brings the codes and ends the duty. An account
-    without a password (its provider checks no factor) is told ``required`` and takes the same way, without a password;
-    nexfolk asks the duty itself only of password accounts (``totp.setup_required``)."""
+    while the session may only set a factor up, and the first passkey brings the codes and ends the duty. (An account
+    without a password: ``test_an_account_without_a_password_owes_a_passkey_where_one_can_be_added``.)"""
     _required(True)
     anna = person("anna")
     me = anna.get("/api/auth/me").json()
@@ -200,12 +202,68 @@ def test_an_account_that_owes_the_factor_adds_a_passkey_and_is_free_then(client:
     assert me["passkeys"] == 1 and me["two_factor_recovery_left"] == factor.RECOVERY_CODES
     assert anna.get("/api/oidc/me").status_code == 200
 
-    other, _ = provider_account("idp-anna")
-    assert other.get("/api/auth/me").json()["factor_state"] == "required"
-    made = _add_passkey(other, Device(LOCAL, "localhost"), password="")
+
+# --- konten 1.4.0: the duty for an account without a password -----------------------------------------------------------
+
+PUBLIC = "https://folk.example.com"
+
+
+def _server(**values: object) -> None:
+    with SessionLocal() as db:
+        settings_service.save(db, values)
+
+
+def _locked(client: TestClient) -> bool:
+    """What ``me`` says and what the lock does, which must agree."""
+    me = client.get("/api/auth/me").json()
+    refused = client.get("/api/oidc/me")
+    locked = refused.status_code == 403 and refused.json()["detail"]["code"] == "second_factor_setup_required"
+    assert me["second_factor_setup_required"] is locked, me
+    assert (me["factor_state"] == "required") is locked, me
+    return locked
+
+
+def test_an_account_without_a_password_owes_a_passkey_where_one_can_be_added() -> None:
+    """konten 1.4.0 (a): the operator asks a factor of everybody, the provider is not trusted with it, the app has a
+    public https address and passkeys are on: the account lands on the required page until it adds a passkey, which
+    it does without a password (a fresh sign-in at its provider); then it is free."""
+    _required(True)
+    _server(public_url=PUBLIC)
+    other, _ = provider_account("idp-owed", base=PUBLIC)
+    assert _locked(other) is True
+    made = _add_passkey(other, Device(PUBLIC, "folk.example.com"), password="", origin=PUBLIC)
     assert len(made["recovery_codes"]) == factor.RECOVERY_CODES
-    me = other.get("/api/auth/me").json()
-    assert me["factor_state"] == "passkey" and me["second_factor_setup_required"] is False
+    assert _locked(other) is False
+    assert other.get("/api/auth/me").json()["factor_state"] == "passkey"
+    assert other.get("/api/oidc/me").status_code == 200
+
+
+@pytest.mark.parametrize("setting", [
+    {"public_url": ""}, {"public_url": "http://folk.example.com"}, {"public_url": PUBLIC, "passkeys_allowed": False}])
+def test_an_account_without_a_password_is_spared_where_no_passkey_can_be_added(setting: dict[str, object]) -> None:
+    """konten 1.4.0 (b): no public address, only an http one, or passkeys switched off: no passkey can be added here,
+    so the account is not shut out (``common.factor_spared``)."""
+    _required(True)
+    _server(**setting)
+    other, _ = provider_account("idp-spared", base=LOCAL)
+    assert _locked(other) is False
+    assert other.get("/api/auth/me").json()["factor_state"] == "none"
+
+
+def test_a_sign_in_through_a_trusted_provider_is_not_locked() -> None:
+    """konten 1.4.0 (c): an account without a password, passkeys possible, in a session through a provider the entry
+    trusts with the second factor: nothing to set up (``provider_checked``). A session through an untrusted one is."""
+    _required(True)
+    _server(public_url=PUBLIC)
+    trusted, account_id = provider_account("idp-trusted", base=PUBLIC, provider_checked=True)
+    assert _locked(trusted) is False
+    assert trusted.get("/api/auth/me").json()["factor_state"] == "none"
+    untrusted = TestClient(app, base_url=PUBLIC, headers={"X-Nexfolk-Client": "tab-untrust0"})
+    with SessionLocal() as db:
+        row = db.get(Account, account_id)
+        assert row is not None
+        untrusted.cookies.set(SESSION_COOKIE, start_session(db, row, "127.0.0.1", "tests"))
+    assert _locked(untrusted) is True
 
 
 # --- 5. ``me`` names the passkeys -------------------------------------------------------------------------------------

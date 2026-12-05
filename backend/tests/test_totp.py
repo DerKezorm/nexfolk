@@ -403,7 +403,11 @@ def test_required_mode_lets_an_account_without_a_second_factor_only_enrol(
     assert anna.get("/api/oidc/me").status_code == 200
 
 
-def test_accounts_from_a_provider_bring_their_own_second_factor(client: TestClient, operator: Account) -> None:
+def test_accounts_from_a_provider_set_up_no_app_and_are_spared_without_a_way_to_a_passkey(
+    client: TestClient, operator: Account
+) -> None:
+    """konten 1.4.0: an account without a password gets no authenticator app; without a public https address no
+    passkey can be added here either, so "second factor for everybody" leaves it in (nobody is shut out)."""
     with SessionLocal() as db:
         row = Account(name="idp-user", role="member", sign_in=SIGN_IN_OIDC, email="u@example.com")
         db.add(row)
@@ -413,7 +417,7 @@ def test_accounts_from_a_provider_bring_their_own_second_factor(client: TestClie
     other.cookies.set(SESSION_COOKIE, token)
     refused = other.post("/api/auth/totp/begin")
     assert refused.status_code == 409 and refused.json()["detail"]["code"] == "oidc_account"
-    # Required mode does not lock such an account out either.
+    # No public address: no passkey possible, so required mode does not lock such an account out.
     enrol(client)
     assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
     assert other.get("/api/oidc/me").status_code == 200
