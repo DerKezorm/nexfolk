@@ -99,11 +99,6 @@ def remove(uid: str, payload: RemoveIn, request: Request, account: Account, db: 
     if not gone:
         raise error("not_found", "Not found.", 404)
     db.refresh(row)
-    if not factor.has_factor(KontenStore(db), row.id) and row.totp_recovery:
-        # The last factor went: recovery codes for nothing would only be a way around the next one.
-        KontenStore(db).set_recovery(row.id, [])
-        db.commit()
-        db.refresh(row)
     return account_view(row, db)
 
 
