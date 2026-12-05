@@ -48,7 +48,8 @@ The pictures show a made-up family.
   setup code from the log or the one you set.
 - **Address books, shared.** As many as you need (Private, Family, Emergency), each shared with other accounts to read
   or to edit (picked by their profile pictures, the same dialog in every nex app), and a default book for new contacts. Favourites, labels and gift ideas stay yours alone, also in
-  shared books. Relations, anniversaries and a birthday without a year are kept beside the card; a relation shows on
+  shared books. Relations and anniversaries are kept beside the card; a birthday without a year reaches the phone as
+  day and month (the way Apple writes it); a relation shows on
   both people (Ruth is Herbert's wife, so Herbert is Ruth's husband).
 - **On every phone through CardDAV.** iPhone and iPad, Android with DAVx5, Thunderbird, Outlook (with the add-in
   CalDav Synchronizer), macOS Contacts. A QR code sets up the phone; each device gets its own password and the books
@@ -58,7 +59,8 @@ The pictures show a made-up family.
   own: the dialog opens at the person of the same name, and the crop starts around the face Immich found. The photo
   is copied into the contact and stays when Immich is gone. Off until the operator names the one address of Immich.
 - **Move from iCloud, Google or another CardDAV server, or read along.** Once, with "fetch new ones" and "back to …"
-  later, or read along with changes written back. vCard files in and out at any time. A server in the local network
+  later (the password saved encrypted; only what changed at the source since is offered, your own changes stay), or
+  read along with changes written back. vCard files in and out at any time. A server in the local network
   (LAN, VPN) is asked only once the operator allows it.
 - **Birthdays and anniversaries** on one page, as a reminder by mail or in the browser, and as a calendar
   subscription.
@@ -105,7 +107,7 @@ services:
 ```
 
 Then `docker compose up -d`. Images for `linux/amd64` and `linux/arm64` are on the GitHub Container Registry and on
-Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.7.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
+Docker Hub (`derkezorm/nexfolk`), one tag per release (`0.8.0`) and `latest`. The [docker-compose.yml](docker-compose.yml)
 in this repository has the same service with every option explained.
 
 Open `http://<your-host>:8660` and create the first account: it becomes the operator and needs the setup code from the

@@ -1,4 +1,37 @@
 {
+  "0.8.0": {
+    "lead": "Nummern sehen überall gleich aus, iCloud merkt sich das Passwort, Neue holen lässt deine Änderungen stehen, und Geburtstage ohne Jahr kommen aufs Handy.",
+    "sections": [
+      {
+        "title": "Telefonnummern in einer Form",
+        "where": "Kontaktliste, Tabelle, Kontakt",
+        "body": "Jede Nummer erscheint jetzt gleich: mit Ländervorwahl und so gegliedert, wie das Land sie schreibt, etwa +49 176 24584446. Egal, ob sie als 0176…, +49176… oder 0049 176… gespeichert ist. Eine Nummer ohne Ländervorwahl gilt als eine aus dem Land deines Browsers. Gespeichert bleibt sie so, wie du sie eingegeben hast oder wie sie vom Handy kam, und die Suche findet beide Schreibweisen."
+      },
+      {
+        "title": "Das iCloud-Passwort wird gespeichert",
+        "where": "Einstellungen › Mein Konto › Adressbücher und Konten",
+        "body": "Das app-spezifische Passwort von iCloud (oder das Passwort eines anderen CardDAV-Servers) speichert nexfolk verschlüsselt. „Neue holen“ und „Zurück“ fragen erst wieder, wenn der Server es ablehnt, etwa weil du es bei Apple zurückgezogen hast. Mit „Neues Passwort eingeben“ ersetzt du es jederzeit. Für Adressbücher, die vor diesem Update umgezogen sind, gibst du es einmal ein."
+      },
+      {
+        "title": "Neue holen lässt deine Änderungen stehen",
+        "where": "Einstellungen › Mein Konto › Adressbücher und Konten › Neue holen",
+        "body": "nexfolk merkt sich, wie jeder Kontakt an der Quelle beim Umzug und beim letzten Holen aussah. Angeboten wird nur noch, was sich dort seitdem wirklich geändert hat. Was du in nexfolk geändert hast, erscheint nicht mehr als Änderung in iCloud und wird nicht zurückgedreht. Ein Feld, das sich dort geändert hat und das du in nexfolk nicht angefasst hast, kommt mit dem neuen Wert. Änderungen, die du abwählst, kommen nicht wieder. Bei schon umgezogenen Adressbüchern merkt sich nexfolk beim ersten Nachsehen den Stand und bietet erst danach Änderungen an."
+      },
+      {
+        "title": "Geburtstage ohne Jahr auf dem Handy",
+        "where": "Kontakt › Bearbeiten › Geburtstag",
+        "body": "Ein Geburtstag mit „Jahr unbekannt“ kommt jetzt aufs Handy, so wie Apple ihn ohne Jahr schreibt: mit Tag und Monat, ohne Alter. iPhone, iPad, Mac und DAVx5 zeigen ihn so. Thunderbird zeigt dafür womöglich das Jahr 1604."
+      },
+      {
+        "title": "Für den Betreiber",
+        "where": "Beim Update",
+        "body": "Beim ersten Start schreibt nexfolk die Geburtstage ohne Jahr einmal in ihre Karten, nach einer Sicherung; die Handys holen sie beim nächsten Abgleich. Sonst ist beim Update nichts zu tun.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.7.0": {
     "lead": "nexcanvas verbinden: Kontakte als Karte aufs Board, aber nur, wenn du zustimmst.",
     "sections": [

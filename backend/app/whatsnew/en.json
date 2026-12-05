@@ -1,4 +1,37 @@
 {
+  "0.8.0": {
+    "lead": "Numbers look the same everywhere, iCloud's password is saved, fetching new ones leaves your changes alone, and birthdays without a year reach the phone.",
+    "sections": [
+      {
+        "title": "Phone numbers in one form",
+        "where": "Contact list, table, contact",
+        "body": "Every number now shows the same way: with the country code and grouped as its country writes it, such as +49 176 24584446, whether it was saved as 0176…, +49176… or 0049 176…. A number without a country code counts as one of your browser's country. It stays saved as you typed it or as it came from the phone, and search finds both ways of writing it."
+      },
+      {
+        "title": "The iCloud password is saved",
+        "where": "Settings › My account › Address books and accounts",
+        "body": "nexfolk saves the app-specific password of iCloud (or the password of another CardDAV server) encrypted. “Fetch new ones” and “Back” ask again only when the server refuses it, for example because you revoked it at Apple. “Enter a new password” replaces it at any time. For address books moved before this update, you enter it once."
+      },
+      {
+        "title": "Fetch new ones leaves your changes alone",
+        "where": "Settings › My account › Address books and accounts › Fetch new ones",
+        "body": "nexfolk remembers how each contact looked at the source at the move and at the last fetch, and offers only what has really changed there since. What you changed in nexfolk no longer shows up as a change in iCloud and is not turned back. A field that changed there and that you left alone in nexfolk comes with its new value. Changes you untick do not come back. For address books moved before, nexfolk notes the state at the first look and offers changes from then on."
+      },
+      {
+        "title": "Birthdays without a year on the phone",
+        "where": "Contact › Edit › Birthday",
+        "body": "A birthday with “Year unknown” now reaches the phone the way Apple writes one without a year: day and month, no age. iPhone, iPad, Mac and DAVx5 show it that way; Thunderbird may show the year 1604."
+      },
+      {
+        "title": "For the operator",
+        "where": "On the update",
+        "body": "At the first start nexfolk writes the birthdays without a year into their cards once, after a backup; the phones fetch them at their next sync. Otherwise there is nothing to do on the update.",
+        "operator": true
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.7.0": {
     "lead": "Connect nexcanvas: contacts as cards on a board, but only when you agree.",
     "sections": [
