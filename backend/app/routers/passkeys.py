@@ -19,7 +19,7 @@ from ..models import Account as AccountRow
 from ..services import settings_service, totp
 from ..services.konten_store import KontenStore
 from ..vendor import nexkonten
-from ..vendor.nexkonten import passkeys
+from ..vendor.nexkonten import factor, passkeys
 from .auth import PENDING_COOKIE, _confirmed_without_password, account_view, fail, sign_in
 
 logger = logging.getLogger("nexfolk.auth")
@@ -71,13 +71,20 @@ def begin_add(payload: BeginAddIn, request: Request, account: Account, db: DbSes
 
 @router.post("/auth/passkeys/finish", summary="Finish adding a passkey with the browser's answer")
 def finish_add(payload: FinishIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """The passkey's view, and ``recovery_codes`` (shown once) when the account had none: every second factor has
+    them, a first passkey too (konten 1.4.0). Else ``recovery_codes`` is null and the old ones stay."""
+    store = KontenStore(db)
     try:
-        made = passkeys.finish_register(KontenStore(db), account.id, payload.token, payload.credential,
+        made = passkeys.finish_register(store, account.id, payload.token, payload.credential,
                                         _party(request, db), name=payload.name)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
+    codes: list[str] | None = None
+    if not store.recovery_hashes(account.id):
+        # Confirmed at ``begin`` already (the password or a fresh sign-in at the provider).
+        codes = factor.new_codes(store, account.id, actor_confirmed=True)
     logger.info("Passkey added name=%s", account.name)
-    return passkeys.view(made)
+    return {**passkeys.view(made), "recovery_codes": codes}
 
 
 @router.delete("/auth/passkeys/{uid}", summary="Remove a passkey; needs the password")
@@ -92,6 +99,11 @@ def remove(uid: str, payload: RemoveIn, request: Request, account: Account, db: 
     if not gone:
         raise error("not_found", "Not found.", 404)
     db.refresh(row)
+    if not factor.has_factor(KontenStore(db), row.id) and row.totp_recovery:
+        # The last factor went: recovery codes for nothing would only be a way around the next one.
+        KontenStore(db).set_recovery(row.id, [])
+        db.commit()
+        db.refresh(row)
     return account_view(row, db)
 
 
