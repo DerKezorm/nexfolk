@@ -244,9 +244,11 @@ export function LoginPage() {
   const [remember, setRemember] = useState(STAY_SIGNED_IN_DEFAULT)
   // After a provider that is not trusted with the second factor the server parked the sign-in: the code step.
   const [step, setStep] = useState<'password' | 'code'>(params.get('step') === 'code' ? 'code' : 'password')
-  const [passkeyStep, setPasskeyStep] = useState(false)
+  // The server names the second step in the address, as the password step's answer does (konten 1.4.0): `passkey=1`
+  // the account has passkeys, `code=0` a passkey alone without recovery codes, no code to ask.
+  const [passkeyStep, setPasskeyStep] = useState(() => params.get('passkey') === '1' && passkeysSupported())
   /** False when a passkey is the only second step (no authenticator: there is no code to ask). */
-  const [codeAsked, setCodeAsked] = useState(true)
+  const [codeAsked, setCodeAsked] = useState(() => params.get('code') !== '0')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Trouble>(params.get('error') ? { code: params.get('error')! } : null)
