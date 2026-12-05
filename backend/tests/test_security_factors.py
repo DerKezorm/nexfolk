@@ -114,8 +114,8 @@ def test_new_codes_for_an_account_without_a_password_by_its_fresh_sign_in() -> N
 # --- 3. Codes with the first passkey ----------------------------------------------------------------------------------
 
 
-def _add_passkey(client: TestClient, device: Device) -> dict:
-    begun = client.post("/api/auth/passkeys/begin", json={"password": PASSWORD}, headers={"Origin": LOCAL})
+def _add_passkey(client: TestClient, device: Device, password: str = PASSWORD) -> dict:
+    begun = client.post("/api/auth/passkeys/begin", json={"password": password}, headers={"Origin": LOCAL})
     assert begun.status_code == 200, begun.text
     step = begun.json()
     finished = client.post("/api/auth/passkeys/finish", headers={"Origin": LOCAL},
@@ -180,6 +180,32 @@ def test_a_passkey_account_without_codes_left_gets_no_code_field(client: TestCli
     assert answer.json() == {"second_factor": True, "passkey": True, "code": False}
     refused = browser.post("/api/auth/login/totp", json={"code": "aaaaa-bbbbb"})
     assert refused.status_code == 401 and refused.json()["detail"]["code"] == "second_factor_expired"
+
+
+def test_an_account_that_owes_the_factor_adds_a_passkey_and_is_free_then(client: TestClient, operator: Account) -> None:
+    """E70: the page that requires the factor (Security) shows the box "Passkeys" beside the app; its calls answer
+    while the session may only set a factor up, and the first passkey brings the codes and ends the duty. An account
+    without a password (its provider checks no factor) is told ``required`` and takes the same way, without a password;
+    nexfolk asks the duty itself only of password accounts (``totp.setup_required``)."""
+    _required(True)
+    anna = person("anna")
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is True and me["factor_state"] == "required"
+    assert anna.get("/api/oidc/me").json()["detail"]["code"] == "second_factor_setup_required"
+    assert anna.get("/api/auth/passkeys").json() == []
+    made = _add_passkey(anna, Device(LOCAL, "localhost"))
+    assert len(made["recovery_codes"]) == factor.RECOVERY_CODES
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "passkey"
+    assert me["passkeys"] == 1 and me["two_factor_recovery_left"] == factor.RECOVERY_CODES
+    assert anna.get("/api/oidc/me").status_code == 200
+
+    other, _ = provider_account("idp-anna")
+    assert other.get("/api/auth/me").json()["factor_state"] == "required"
+    made = _add_passkey(other, Device(LOCAL, "localhost"), password="")
+    assert len(made["recovery_codes"]) == factor.RECOVERY_CODES
+    me = other.get("/api/auth/me").json()
+    assert me["factor_state"] == "passkey" and me["second_factor_setup_required"] is False
 
 
 # --- 5. ``me`` names the passkeys -------------------------------------------------------------------------------------

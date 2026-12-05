@@ -124,9 +124,12 @@ def client_ip(request: Request) -> str:
     return normal_address(hops[0] if hops else peer)
 
 
-#: What an account that must set up its second factor may still reach: itself, the way out, and the setup.
+#: What an account that must set up its second factor may still reach: itself, the way out, and the setup: the
+#: authenticator app, or a passkey (konten 1.4.0, E70: the box "Passkeys" beside it, the way for an account without a
+#: password; the first one ends the duty).
 SETUP_ONLY_PATHS = {
     "/api/auth/me", "/api/auth/logout", "/api/auth/totp/begin", "/api/auth/totp/setup", "/api/auth/totp/confirm",
+    "/api/auth/passkeys", "/api/auth/passkeys/begin", "/api/auth/passkeys/finish",
 }
 
 
