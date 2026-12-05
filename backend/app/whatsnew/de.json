@@ -1,4 +1,36 @@
 {
+  "0.9.0": {
+    "lead": "Der Abschnitt Sicherheit ist jetzt derselbe wie in jeder nex-App: Passkeys als zweiter Faktor auch für Konten ohne Passwort, ein Passkey-Schritt nach der Anmeldung beim Anbieter und Wiederherstellungscodes für jeden zweiten Faktor.",
+    "sections": [
+      {
+        "title": "Sicherheit wie in jeder nex-App",
+        "where": "Einstellungen › Mein Konto › Sicherheit",
+        "body": "Passwort, Authenticator-App, Passkeys, Wiederherstellungscodes und angemeldete Geräte sehen jetzt so aus und funktionieren so wie in deinen anderen nex-Apps. Einen Passkey legst du in einem einzigen Fenster an, er bekommt den Namen deines Geräts. Neue Wiederherstellungscodes erscheinen einmal, zum Kopieren oder Speichern als Datei, und „Überall sonst abmelden“ fragt vorher nach."
+      },
+      {
+        "title": "Passkey als zweiter Faktor, auch ohne Passwort",
+        "where": "Einstellungen › Mein Konto › Sicherheit",
+        "body": "Verlangt der Betreiber von allen einen zweiten Faktor, gilt das jetzt auch für Konten, die sich nur über einen Anbieter anmelden: Sie legen einen Passkey an (eine Authenticator-App bekommen sie nicht). Bis dahin erreicht so ein Konto nur die Seite Sicherheit, wo der Kasten Passkeys neben der Authenticator-App steht; der erste Passkey genügt. Nicht gefragt wird, wer über einen Anbieter kommt, der den zweiten Faktor selbst prüft, und ein Konto ohne Passwort, wenn sich hier gar kein Passkey anlegen lässt. So sperrt sich niemand aus."
+      },
+      {
+        "title": "Passkey-Schritt nach dem Anbieter",
+        "where": "Anmelden",
+        "body": "Hast du eine Authenticator-App oder einen Passkey und meldest dich über einen Anbieter an, der den zweiten Faktor nicht selbst prüft, fragt nexfolk danach nach deinem Code oder deinem Passkey, genau wie nach dem Passwort."
+      },
+      {
+        "title": "Wiederherstellungscodes für jeden zweiten Faktor",
+        "where": "Einstellungen › Mein Konto › Sicherheit",
+        "body": "Der erste Passkey bringt zehn Wiederherstellungscodes mit, wie die Authenticator-App. Auch mit Passkeys allein kannst du neue Codes erzeugen, und ist der Passkey nicht zur Hand, nimmt der Codeschritt einen Wiederherstellungscode. Entfernst du den letzten Passkey, gehen seine Codes mit."
+      },
+      {
+        "title": "Handys gleichen weiter ab",
+        "where": "Einstellungen › Mein Konto › Auf iPhone und Co",
+        "body": "iPhone, Android und Thunderbird melden sich weiter mit ihrem Gerätepasswort an, der zweite Faktor hält sie nie auf. API-Schlüssel, MCP-Schlüssel und Verbindungen zu anderen nex-Apps eines Kontos, das seinen zweiten Faktor noch einrichten muss, ruhen bis dahin."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.8.2": {
     "lead": "Geburtstage, die das iPhone ohne Jahr gespeichert hat, zeigt nexfolk jetzt richtig ohne Jahr.",
     "sections": [

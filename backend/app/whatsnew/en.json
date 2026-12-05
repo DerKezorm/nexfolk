@@ -1,4 +1,36 @@
 {
+  "0.9.0": {
+    "lead": "The Security section is now the same as in every nex app: passkeys as a second factor also for accounts without a password, a passkey step after signing in through a provider, and recovery codes for every second factor.",
+    "sections": [
+      {
+        "title": "Security as in every nex app",
+        "where": "Settings › My account › Security",
+        "body": "Password, authenticator app, passkeys, recovery codes and signed-in devices now look and work as in your other nex apps. You add a passkey in a single window, and it takes the name of your device. New recovery codes show once, to copy or save as a file, and “Sign out everywhere else” asks first."
+      },
+      {
+        "title": "A passkey as the second factor, also without a password",
+        "where": "Settings › My account › Security",
+        "body": "Where the operator requires a second factor of everybody, this now holds for accounts that sign in only through a provider too: they add a passkey (they get no authenticator app). Until then such an account reaches only the Security page, where the box Passkeys sits beside the authenticator app; the first passkey is enough. Not asked is whoever comes through a provider that checks the second factor itself, and an account without a password where no passkey can be added here. So nobody is shut out."
+      },
+      {
+        "title": "A passkey step after the provider",
+        "where": "Sign in",
+        "body": "If you have an authenticator app or a passkey and sign in through a provider that does not check the second factor itself, nexfolk then asks for your code or your passkey, just as after the password."
+      },
+      {
+        "title": "Recovery codes for every second factor",
+        "where": "Settings › My account › Security",
+        "body": "The first passkey brings ten recovery codes, as the authenticator app does. With passkeys alone you can make new codes too, and when the passkey is not at hand the code step takes a recovery code. Removing the last passkey takes its codes along."
+      },
+      {
+        "title": "Phones keep syncing",
+        "where": "Settings › My account › On iPhone and more",
+        "body": "iPhone, Android and Thunderbird go on signing in with their device password; the second factor never stops them. API keys, MCP keys and connections with other nex apps of an account that still has to set up its second factor rest until it has."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.8.2": {
     "lead": "Birthdays the iPhone saved without a year now show in nexfolk without a year.",
     "sections": [

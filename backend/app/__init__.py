@@ -1,3 +1,3 @@
 """nexfolk: contacts for families and small groups, self-hosted, on every phone through CardDAV."""
 
-__version__ = "0.8.2"
+__version__ = "0.9.0"
