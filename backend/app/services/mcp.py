@@ -19,6 +19,7 @@ and requests lie in the tables of ``models_mcp.py``.
 
 from __future__ import annotations
 
+import base64
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -32,7 +33,7 @@ from ..models_mcp import McpClient, McpCode, McpRequest, McpSpent, McpToolRight
 from ..vendor import nexmcp, nexschluessel
 from ..vendor.nexmcp import Caller, Client, Code, Grant, Program
 from ..vendor.nexmcp import Request as ToolRequest
-from . import birthdays, folk, settings_service, vcard
+from . import avatars, birthdays, folk, settings_service, vcard
 from .schluessel_store import CONFIG as KEYS
 from .schluessel_store import SchluesselStore
 
@@ -97,6 +98,8 @@ def _brief(contact: dict[str, Any]) -> dict[str, Any]:
         "phones": [item["value"] for item in fields.get("phones") or []],
         "favorite": contact["personal"]["favorite"],
         "labels": contact["personal"]["labels"],
+        # The photo's tag (it changes with the contact), ``None`` without a photo: contact_photo gives the picture.
+        "photo": contact["etag"] if contact["has_photo"] else None,
     }
 
 
@@ -151,12 +154,31 @@ def search_contacts(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
                 continue
         found.append(brief)
     limit = int(args.get("limit") or 25)
-    return {"contacts": found[:limit], "more": len(found) > limit}
+    offset = int(args.get("offset") or 0)
+    return {"contacts": found[offset:offset + limit], "more": len(found) > offset + limit, "total": len(found)}
 
 
 def read_contact(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
     contact, _right = _contact(ctx, args["contact_id"])
     return _out(ctx, contact)
+
+
+#: The side of a photo contact_photo draws, in pixels: from a small list picture up to a big one.
+PHOTO_SIZES = (32, 512)
+
+
+def contact_photo(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
+    """A contact's photo drawn anew as a small square JPEG (nothing of the stored file but its pixels), as base64,
+    with its tag: the same as the ``photo`` of search_contacts while the contact stays as it is."""
+    contact, _right = _contact(ctx, args["contact_id"])
+    if not contact.has_photo:
+        raise nexmcp.ToolError("This contact has no photo.")
+    data, _media = folk.photo(ctx.store.db, _account(ctx), contact.id)
+    try:
+        picture = avatars.card_photo(data, int(args.get("size") or 256))
+    except avatars.AvatarError:
+        raise nexmcp.ToolError("This contact has no photo.") from None
+    return {"type": "image/jpeg", "data": base64.b64encode(picture).decode("ascii"), "tag": contact.etag}
 
 
 def upcoming_birthdays(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
@@ -364,14 +386,22 @@ TOOLS = (
                 _schema({}), list_address_books),
     nexmcp.Tool("search_contacts", "read", "read",
                 "Contacts whose name, nickname, company, mail address or phone number contains the words; without "
-                "words, all, by name. Optionally in one address book or with one of your labels.",
+                "words, all, by name. Optionally in one address book or with one of your labels. At most 100 at "
+                "once: 'more' says there are others, 'offset' skips the ones read already, 'total' counts all.",
                 _schema({"query": {"type": "string", "maxLength": 200}, "book_id": _ID, "label_id": _ID,
-                         "limit": {"type": "integer", "minimum": 1, "maximum": 100}}),
+                         "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+                         "offset": {"type": "integer", "minimum": 0, "maximum": 1_000_000}}),
                 search_contacts),
     nexmcp.Tool("read_contact", "read", "read",
                 "One contact: every field of the card, relations, anniversaries, and your favourite mark, labels and "
                 "gift ideas. Its etag guards a later update_contact.",
                 _schema({"contact_id": _ID}, ["contact_id"]), read_contact),
+    nexmcp.Tool("contact_photo", "read", "read",
+                "The photo of a contact as a square JPEG in base64, 'size' pixels wide (256 unless named). Only for "
+                "contacts whose 'photo' (from search_contacts) or 'has_photo' (from read_contact) is set.",
+                _schema({"contact_id": _ID, "size": {"type": "integer", "minimum": PHOTO_SIZES[0],
+                                                     "maximum": PHOTO_SIZES[1]}}, ["contact_id"]),
+                contact_photo),
     nexmcp.Tool("upcoming_birthdays", "read", "read",
                 "Birthdays (and anniversaries) from today on, with the age where the year is known.",
                 _schema({"days": {"type": "integer", "minimum": 1, "maximum": 366},

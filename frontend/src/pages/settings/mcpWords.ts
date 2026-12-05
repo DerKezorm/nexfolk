@@ -13,7 +13,7 @@ export const mcpRequest: McpRequest = <T,>(path: string, init: Parameters<McpReq
 export const connectRequest: VerbindenRequest = <T,>(path: string, init: Parameters<VerbindenRequest>[1] = {}) => api<T>(path, init)
 
 /** The tools of `backend/app/services/mcp.py`, in its order. */
-export const TOOL_NAMES = ['list_address_books', 'search_contacts', 'read_contact', 'upcoming_birthdays', 'list_labels', 'create_contact', 'update_contact', 'set_labels', 'trash_contact', 'merge_contacts'] as const
+export const TOOL_NAMES = ['list_address_books', 'search_contacts', 'read_contact', 'contact_photo', 'upcoming_birthdays', 'list_labels', 'create_contact', 'update_contact', 'set_labels', 'trash_contact', 'merge_contacts'] as const
 
 export function useMcpWords(): { tools: McpWords; keys: AppWords } {
   const { t } = useTranslation()

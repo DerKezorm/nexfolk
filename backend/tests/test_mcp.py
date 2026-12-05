@@ -128,8 +128,8 @@ def test_a_read_key_has_no_changing_tool_and_a_shared_book_for_reading_takes_no_
 ) -> None:
     with new_client(family["kim"]) as browser:
         reader, writer = _key(browser, right="read"), _key(browser)
-    assert _names(client, reader) == {"list_address_books", "search_contacts", "read_contact", "upcoming_birthdays",
-                                       "list_labels", "request_status"}
+    assert _names(client, reader) == {"list_address_books", "search_contacts", "read_contact", "contact_photo",
+                                       "upcoming_birthdays", "list_labels", "request_status"}
     answer = _call(client, reader, "create_contact", given="Eve")
     assert answer["isError"] and answer["content"][0]["text"] == "No tool called 'create_contact'."
     refused = _call(client, writer, "update_contact", contact_id=family["neighbour"], given="Changed")
@@ -186,6 +186,57 @@ def test_labels_trash_and_merge(client: TestClient, family: dict[str, Any]) -> N
         for contact_id in (family["mum"], family["boss"]):
             gone = db.get(Contact, contact_id)
             assert gone is not None and gone.deleted_at is not None, contact_id
+
+
+def test_search_pages_past_a_hundred(client: TestClient, family: dict[str, Any]) -> None:
+    """search_contacts gives at most 100 at once; 'offset' reads the rest, 'more' and 'total' say how many are left."""
+    with SessionLocal() as db:
+        me = db.get(Account, family["kim"].id)
+        assert me is not None
+        for number in range(130):
+            folk.create_contact(db, me, family["home"], {"fields": {"given": f"Person {number:03d}"}})
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser)
+    first = _call(client, secret, "search_contacts", book_id=family["home"], limit=100)["structuredContent"]
+    assert len(first["contacts"]) == 100 and first["more"] and first["total"] == 131
+    rest = _call(client, secret, "search_contacts", book_id=family["home"], limit=100,
+                 offset=100)["structuredContent"]
+    assert len(rest["contacts"]) == 31 and not rest["more"] and rest["total"] == 131
+    seen = {contact["id"] for contact in first["contacts"] + rest["contacts"]}
+    assert len(seen) == 131 and family["mum"] in seen
+
+
+def test_a_photo_comes_as_a_small_square_jpeg_with_its_tag(client: TestClient, family: dict[str, Any]) -> None:
+    """contact_photo draws the photo anew at the size asked (256 unless named) with the tag search_contacts names;
+    a contact without a photo says so, one out of the key's reach is "Not found."."""
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (900, 600), (138, 79, 125)).save(out, "JPEG")
+    with SessionLocal() as db:
+        me = db.get(Account, family["kim"].id)
+        assert me is not None
+        folk.set_photo(db, me, family["mum"], out.getvalue())
+    with new_client(family["kim"]) as browser:
+        secret = _key(browser)
+        limited = _key(browser, areas=[family["work"]])
+    found = _call(client, secret, "search_contacts", query="Ada")["structuredContent"]["contacts"][0]
+    boss = _call(client, secret, "search_contacts", query="Bea")["structuredContent"]["contacts"][0]
+    assert found["photo"] and boss["photo"] is None
+    answer = _call(client, secret, "contact_photo", contact_id=family["mum"], size=96)
+    assert not answer["isError"] and answer["structuredContent"]["type"] == "image/jpeg"
+    assert answer["structuredContent"]["tag"] == found["photo"]
+    with Image.open(io.BytesIO(base64.b64decode(answer["structuredContent"]["data"]))) as picture:
+        assert picture.format == "JPEG" and picture.size == (96, 96)
+    whole = _call(client, secret, "contact_photo", contact_id=family["mum"])["structuredContent"]
+    with Image.open(io.BytesIO(base64.b64decode(whole["data"]))) as picture:
+        assert picture.size == (256, 256)
+    none = _call(client, secret, "contact_photo", contact_id=family["boss"])
+    assert none["isError"] and none["content"][0]["text"] == "This contact has no photo."
+    away = _call(client, limited, "contact_photo", contact_id=family["mum"])
+    assert away["isError"] and away["content"][0]["text"] == "Not found."
 
 
 def test_upcoming_birthdays_name_the_age(client: TestClient, family: dict[str, Any]) -> None:
