@@ -1,4 +1,16 @@
 {
+  "0.8.1": {
+    "lead": "KI-Werkzeuge und Programme mit MCP-Schlüssel sehen jetzt alle Kontakte eines Adressbuchs und ihre Fotos.",
+    "sections": [
+      {
+        "title": "Mehr als 100 Kontakte und Fotos über MCP",
+        "where": "Einstellungen › Verbindungen › KI-Werkzeuge (MCP)",
+        "body": "„Kontakte suchen“ lieferte bisher höchstens 100 Kontakte und kein Weiterblättern. Jetzt liest ein Programm mit „offset“ weiter und erfährt mit „total“, wie viele es insgesamt sind. Jeder gefundene Kontakt sagt, ob er ein Foto hat, und das neue Lese-Werkzeug „Foto eines Kontakts“ gibt es als kleines quadratisches Bild heraus. Ein Schlüssel, der nur lesen darf, kann es ebenfalls nutzen; es reicht nur so weit wie seine Adressbücher."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.8.0": {
     "lead": "Nummern sehen überall gleich aus, iCloud merkt sich das Passwort, Neue holen lässt deine Änderungen stehen, und Geburtstage ohne Jahr kommen aufs Handy.",
     "sections": [

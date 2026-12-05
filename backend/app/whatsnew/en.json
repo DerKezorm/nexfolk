@@ -1,4 +1,16 @@
 {
+  "0.8.1": {
+    "lead": "AI tools and programs with an MCP key now see every contact of an address book and their photos.",
+    "sections": [
+      {
+        "title": "More than 100 contacts and photos through MCP",
+        "where": "Settings › Connections › AI tools (MCP)",
+        "body": "“Search contacts” gave at most 100 contacts and no way to read on. Now a program reads on with “offset” and learns from “total” how many there are. Every contact found says whether it has a photo, and the new reading tool “A contact's photo” gives it as a small square picture. A key that may only read can use it too; it reaches only as far as its address books."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.8.0": {
     "lead": "Numbers look the same everywhere, iCloud's password is saved, fetching new ones leaves your changes alone, and birthdays without a year reach the phone.",
     "sections": [
