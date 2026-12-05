@@ -1,4 +1,16 @@
 {
+  "0.8.2": {
+    "lead": "Geburtstage, die das iPhone ohne Jahr gespeichert hat, zeigt nexfolk jetzt richtig ohne Jahr.",
+    "sections": [
+      {
+        "title": "Kein „wird 423“ mehr",
+        "where": "Kontakte › Geburtstag",
+        "body": "Das iPhone speichert einen Geburtstag ohne Jahr mit dem Platzhalterjahr 1604. nexfolk hat das bisher bei manchen Kontakten als echtes Jahr gelesen und zum Beispiel „wird 423“ angezeigt. Jetzt gilt ein solcher Geburtstag überall als „ohne Jahr“: in der Ansicht, bei den nächsten Geburtstagen und über MCP. Betroffene Kontakte bereinigt nexfolk beim ersten Start einmal selbst, und das iPhone bekommt die Karte in seiner eigenen Form zurück."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.8.1": {
     "lead": "KI-Werkzeuge und Programme mit MCP-Schlüssel sehen jetzt alle Kontakte eines Adressbuchs und ihre Fotos.",
     "sections": [

@@ -1,4 +1,16 @@
 {
+  "0.8.2": {
+    "lead": "Birthdays the iPhone saved without a year now show in nexfolk without a year.",
+    "sections": [
+      {
+        "title": "No more “turns 423”",
+        "where": "Contacts › Birthday",
+        "body": "The iPhone saves a birthday without a year with the stand-in year 1604. For some contacts nexfolk read that as a real year and showed, for example, “turns 423”. Now such a birthday counts as one without a year everywhere: in the contact, in the coming birthdays and through MCP. nexfolk cleans up the contacts concerned once on its first start, and the iPhone gets the card back in its own form."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.8.1": {
     "lead": "AI tools and programs with an MCP key now see every contact of an address book and their photos.",
     "sections": [
