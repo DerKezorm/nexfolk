@@ -91,6 +91,43 @@ def test_birthdays_without_year_of_before_go_onto_the_cards_once(client: TestCli
     assert database._birthdays_on_cards() == 0, "once"
 
 
+def test_a_birthday_in_1604_is_one_without_its_year(client: TestClient, operator: Account) -> None:
+    """Apple's stand-in year typed or sent as a year: kept as a birthday without its year, in Apple's form."""
+    book = _book(client)
+    made = _contact(client, book, {"given": "Christoph", "birthday": "1604-02-08"})
+    assert made["fields"]["birthday"] == "--02-08"
+    with SessionLocal() as db:
+        contact = db.get(Contact, made["id"])
+        assert "BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-08" in contact.vcard
+        assert contact.fields["birthday"] == "" and contact.extra["birthday"] == "--02-08"
+
+
+def test_birthdays_read_as_1604_become_ones_without_year_once(client: TestClient, operator: Account) -> None:
+    """Up to 0.8.1 a card from the iPhone could be kept with the birthday 1604-02-08 (shown as "wird 423"): once, it
+    becomes one without its year; the card, already in Apple's form, stays as it is, so no phone sees a change."""
+    from app import db as database
+    from app.services import settings_service
+
+    book = _book(client)
+    made = _contact(client, book, {"given": "Christoph", "birthday": "--02-08"})
+    with SessionLocal() as db:
+        contact = db.get(Contact, made["id"])
+        contact.fields = {**contact.fields, "birthday": "1604-02-08"}
+        contact.extra = {**contact.extra, "birthday": ""}
+        settings_service.save(db, {folk.BIRTHDAYS_OF_1604: False})
+        card, etag, revision = contact.vcard, contact.etag, db.get(AddressBook, book).revision
+    shown = next(c for c in client.get("/api/folk").json()["contacts"] if c["id"] == made["id"])
+    assert shown["fields"]["birthday"] == "1604-02-08", "as it was up to 0.8.1"
+    assert database._birthdays_of_1604() == 1
+    shown = next(c for c in client.get("/api/folk").json()["contacts"] if c["id"] == made["id"])
+    assert shown["fields"]["birthday"] == "--02-08"
+    with SessionLocal() as db:
+        contact = db.get(Contact, made["id"])
+        assert (contact.vcard, contact.etag) == (card, etag)
+        assert db.get(AddressBook, book).revision == revision
+    assert database._birthdays_of_1604() == 0, "once"
+
+
 def test_sharing_to_read_and_to_change(client: TestClient, operator: Account) -> None:
     nora = make_account("nora")
     book = _book(client)

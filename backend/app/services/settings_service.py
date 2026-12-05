@@ -31,6 +31,9 @@ DEFAULTS: dict[str, Any] = {
     #: A birthday without its year lay only beside the card up to 0.7.0; ``db._birthdays_on_cards`` wrote each into its
     #: card once (Apple's way), so that it reaches the phones.
     "birthdays_without_year_on_cards": False,
+    #: Up to 0.8.1 a birthday Apple wrote without its year could be kept as one of 1604; ``db._birthdays_of_1604``
+    #: made each one without its year once.
+    "birthdays_of_1604_without_year": False,
     "log_mode": "normal",
     "log_mode_until": None,
     #: off | daily | weekly | monthly (the shared module sicherung). Daily in the night unless the operator decides

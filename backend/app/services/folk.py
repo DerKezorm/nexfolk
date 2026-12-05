@@ -362,7 +362,7 @@ def _clean_fields(data: dict[str, Any]) -> vcard.Fields:
         for a in data.get("addresses") or []
     ]
     out.addresses = [a for a in out.addresses if any(a[k] for k in ("street", "postcode", "city", "region", "country"))]
-    out.birthday = str(data.get("birthday") or "")
+    out.birthday = vcard.without_omitted_year(str(data.get("birthday") or ""))
     return out
 
 
@@ -797,6 +797,35 @@ def birthdays_onto_cards(db: Session) -> int:
         book = db.get(AddressBook, contact.book_id)
         if book is not None:
             _changed(db, book, contact.resource)
+        done += 1
+    db.commit()
+    return done
+
+
+BIRTHDAYS_OF_1604 = "birthdays_of_1604_without_year"
+
+
+def birthdays_in_1604(db: Session) -> list[Contact]:
+    """Contacts whose birthday was read with Apple's stand-in year 1604 as if it were the year (up to 0.8.1)."""
+    return [
+        contact
+        for contact in db.scalars(select(Contact))
+        if isinstance(contact.fields, dict)
+        and str(contact.fields.get("birthday") or "").startswith(vcard.OMITTED_YEAR + "-")
+    ]
+
+
+def birthdays_of_1604_without_year(db: Session) -> int:
+    """Each birthday read as one of 1604 becomes one without its year, the way nexfolk keeps those (beside the card).
+    The card stays as it is: it is in Apple's form already, so neither the phones nor a source read along see a change.
+    Answers how many contacts changed."""
+    done = 0
+    for contact in birthdays_in_1604(db):
+        fields = dict(contact.fields)
+        extra = dict(contact.extra) if isinstance(contact.extra, dict) else {}
+        extra["birthday"] = vcard.without_omitted_year(str(fields["birthday"]))
+        fields["birthday"] = ""
+        contact.fields, contact.extra = fields, extra
         done += 1
     db.commit()
     return done

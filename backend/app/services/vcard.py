@@ -257,13 +257,20 @@ def _place_kind(types: set[str]) -> str:
 OMITTED_YEAR = "1604"
 
 
+def without_omitted_year(birthday: str) -> str:
+    """A birthday in Apple's stand-in year (``1604-MM-DD``) is one without its year (``--MM-DD``); nobody alive was
+    born then, so it counts as left out even where the card does not say so. Any other value stays as it is."""
+    match = re.fullmatch(OMITTED_YEAR + r"-(\d{2})-(\d{2})", birthday or "")
+    return f"--{match.group(1)}-{match.group(2)}" if match else birthday
+
+
 def birthday_of(line: Line) -> str:
     value = line.value.strip()
     omit_year = line.param("X-APPLE-OMIT-YEAR")
     match = re.match(r"^(\d{4})-?(\d{2})-?(\d{2})", value)
     if match:
         year, month, day = match.groups()
-        if omit_year and omit_year == year:
+        if (omit_year and omit_year == year) or year == OMITTED_YEAR:
             return f"--{month}-{day}"
         return f"{year}-{month}-{day}"
     match = re.match(r"^--(\d{2})-?(\d{2})", value)

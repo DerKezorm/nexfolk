@@ -43,6 +43,33 @@ def test_the_days_coming_up_with_age(client: TestClient, operator: Account) -> N
         assert [(o.kind, o.years) for o in may] == [("Hochzeitstag", 57)]
 
 
+def test_a_birthday_from_the_iphone_without_its_year_has_no_age(client: TestClient, operator: Account) -> None:
+    """Apple's ``1604`` is no year: no age in the days coming up, the API (``years``) and the calendar feed."""
+    book = client.post("/api/books", json={"name": "Familie"}).json()["id"]
+    phone = (
+        "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:christoph\r\nN:Sonntag;Christoph;;;\r\nFN:Christoph Sonntag\r\n"
+        "BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-08\r\nEND:VCARD\r\n"
+    )
+    plain = "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:ida\r\nN:;Ida;;;\r\nFN:Ida\r\nBDAY:1604-02-09\r\nEND:VCARD\r\n"
+    from app.models_folk import AddressBook
+    from app.services import folk
+
+    with SessionLocal() as db:
+        found, account = db.get(AddressBook, book), db.get(Account, operator.id)
+        folk.put_card(db, account, found, "christoph.vcf", phone, "iPhone")
+        folk.put_card(db, account, found, "ida.vcf", plain, "iPhone")
+        db.commit()
+        days = birthdays.occasions(db, account, date(2027, 2, 8), date(2027, 2, 9))
+        assert [(o.name, o.day.isoformat(), o.years) for o in days] == [
+            ("Christoph Sonntag", "2027-02-08", None),
+            ("Ida", "2027-02-09", None),
+        ]
+    feed = client.put("/api/folk/feed", json={"on": True, "age": True}).json()
+    calendar = TestClient(client.app).get(feed["url"].split("testserver", 1)[1]).text
+    assert "SUMMARY:Christoph Sonntag\r\n" in calendar and "SUMMARY:Ida\r\n" in calendar
+    assert "(4" not in calendar
+
+
 def test_the_calendar_feed(client: TestClient, operator: Account) -> None:
     _setup(client)
     assert client.get("/api/folk/reminders").json()["feed"]["on"] is False

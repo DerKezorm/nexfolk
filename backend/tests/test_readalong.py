@@ -160,6 +160,29 @@ def test_a_book_read_along_both_ways(client: TestClient, operator: Account, monk
     assert "Ruth" not in _contacts(client)
 
 
+def test_a_birthday_without_its_year_goes_back_to_icloud_as_apple_wrote_it(
+    client: TestClient, operator: Account, monkeypatch
+) -> None:
+    """iCloud's ``BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-08`` is a birthday without its year in nexfolk, and a change
+    written back leaves the line as Apple wrote it."""
+    source, book = _connect(client, monkeypatch)
+    apple = "BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-08\r\n"
+    source.put("ruth.vcf", card("ruth", "Ruth", "eins").replace("END:VCARD", apple.strip() + "\r\nEND:VCARD"))
+    assert _sync(client, book)["pulled"] == 1
+    ruth = _contacts(client)["Ruth"]
+    assert ruth["fields"]["birthday"] == "--02-08"
+    client.patch(f"/api/contacts/{ruth['id']}", json={"fields": {**ruth["fields"], "note": "aus nexfolk"}})
+    assert _sync(client, book)["pushed"] == 1
+    back = source.cards[BOOK + "ruth.vcf"]
+    assert apple in back and back.count("BDAY") == 1 and "NOTE:aus nexfolk" in back
+    # The birthday itself changed in nexfolk, still without its year: Apple's form, too.
+    ruth = _contacts(client)["Ruth"]
+    client.patch(f"/api/contacts/{ruth['id']}", json={"fields": {**ruth["fields"], "birthday": "--02-09"}})
+    assert _sync(client, book)["pushed"] == 1
+    assert "BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-09\r\n" in source.cards[BOOK + "ruth.vcf"]
+    assert _contacts(client)["Ruth"]["fields"]["birthday"] == "--02-09"
+
+
 def test_the_source_wins_a_conflict(client: TestClient, operator: Account, monkeypatch) -> None:
     source, book = _connect(client, monkeypatch)
     ruth = _contacts(client)["Ruth"]

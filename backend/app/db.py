@@ -102,6 +102,7 @@ def init_db() -> None:
     _relations_both_ways()
     _symbol_names()
     _birthdays_on_cards()
+    _birthdays_of_1604()
 
 
 def _levels_of_teilen() -> int:
@@ -186,6 +187,27 @@ def _birthdays_on_cards() -> int:
         settings_service.save(db, {folk.BIRTHDAYS_ON_CARDS: True})
     if changed:
         logger.info("Birthdays without year written into the cards count=%s", changed)
+    return changed
+
+
+def _birthdays_of_1604() -> int:
+    """Up to 0.8.1 a birthday Apple wrote without its year (``X-APPLE-OMIT-YEAR=1604``) could be kept as one of 1604,
+    so that the pages, the API and the birthday calendar showed an age of over 400. Once, at the first start of a
+    later version, every such birthday becomes one without its year (``folk.birthdays_of_1604_without_year``); the
+    cards stay as they are. A backup comes first when there is any. Answers how many contacts changed."""
+    from .services import backups, folk, settings_service
+
+    with SessionLocal() as db:
+        if not inspect(db.get_bind()).has_table("settings") or settings_service.get(db, folk.BIRTHDAYS_OF_1604):
+            return 0
+        due = bool(folk.birthdays_in_1604(db))
+    if due:
+        backups.create(kind=backups.UPDATE, note="before birthdays of 1604 without year")
+    with SessionLocal() as db:
+        changed = folk.birthdays_of_1604_without_year(db) if due else 0
+        settings_service.save(db, {folk.BIRTHDAYS_OF_1604: True})
+    if changed:
+        logger.info("Birthdays of 1604 kept without year count=%s", changed)
     return changed
 
 

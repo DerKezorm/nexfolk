@@ -106,10 +106,20 @@ def test_birthdays_of_other_writers() -> None:
         ("BDAY:--1212", "--12-12"),
         ("BDAY:--12-12", "--12-12"),
         ("BDAY;X-APPLE-OMIT-YEAR=1604:1604-12-12", "--12-12"),
+        # Apple's stand-in year where the card does not name it as left out: still no year (nobody born in 1604).
+        ("BDAY:1604-12-12", "--12-12"),
+        ("BDAY;VALUE=date:16041212", "--12-12"),
+        ("BDAY:1605-12-12", "1605-12-12"),
         ("BDAY:1946-12-12T00:00:00Z", "1946-12-12"),
     ):
         card = f"BEGIN:VCARD\r\nVERSION:3.0\r\nFN:X\r\n{raw}\r\nEND:VCARD\r\n"
         assert vcard.parse(card)[1].birthday == expected, raw
+
+
+def test_the_year_1604_is_no_year() -> None:
+    assert vcard.without_omitted_year("1604-02-08") == "--02-08"
+    for kept in ("--02-08", "1946-02-08", "", "1604"):
+        assert vcard.without_omitted_year(kept) == kept
 
 
 def test_folded_and_quoted_printable_lines() -> None:
