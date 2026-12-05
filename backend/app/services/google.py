@@ -499,7 +499,7 @@ def move(
     for remote, cards in fetched:
         book = folk.create_book(db, account, remote.name, "#4a6491")
         book.origin = sources.stamp("Aus Google umgezogen")
-        moving.remember(db, book, "google", root(login.email), login.email, remote.url)
+        moving.remember(db, book, "google", root(login.email), login.email, remote.url, cards)
         db.commit()
         out.append((book, sources.import_cards(db, account, book, cards)))
     logger.info("Moved from Google login=%s books=%d", login.id, len(out))

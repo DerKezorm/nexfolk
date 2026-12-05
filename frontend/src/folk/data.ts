@@ -21,7 +21,7 @@ export type Buch = {
   mitlesen?: { konto: string; schreiben: boolean; stand: string; fehler?: string }
   herkunft?: string
   /** Moved from iCloud, Google or a CardDAV server (only its owner sees it): where "Neue holen" and "Zurück" ask. */
-  umzug?: { art: 'icloud' | 'google' | 'carddav'; konto: string; url: string; href: string; am: string; geholt?: string; zurueck?: string }
+  umzug?: { art: 'icloud' | 'google' | 'carddav'; konto: string; url: string; href: string; am: string; geholt?: string; zurueck?: string; kennwort?: boolean }
   freigaben: { konto: KontoId; recht: Recht }[]
   /** How many contacts the book holds (the server counts them). */
   anzahl?: number

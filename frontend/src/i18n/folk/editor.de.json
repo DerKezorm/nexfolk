@@ -83,7 +83,7 @@
   "birthday": {
     "title": "Geburtstag",
     "yearUnknown": "Jahr unbekannt",
-    "noYear": "Ohne Jahr bleibt der Geburtstag in nexfolk und kommt nicht aufs Handy.",
+    "noYear": "Ohne Jahr kommen Tag und Monat aufs Handy, nur das Alter fehlt.",
     "day": "Tag",
     "month": "Monat",
     "year": "Jahr",

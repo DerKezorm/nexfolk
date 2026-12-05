@@ -108,7 +108,9 @@
   "password": {
     "appSpecific": "App-specific password",
     "plain": "Password",
-    "notKept": "nexfolk doesn't keep it and asks again each time."
+    "kept": "The password is saved in nexfolk.",
+    "change": "Enter a new password",
+    "keptOnce": "nexfolk saves it encrypted and only asks again when it no longer works."
   },
   "back": {
     "title": "Back to {{source}}",
@@ -134,8 +136,8 @@
     "nothing": "Nothing has been added in {{source}} that nexfolk doesn't have yet.",
     "found_one": "Since the move, one contact has been added in {{source}}",
     "found_other": "Since the move, {{count}} contacts have been added in {{source}}",
-    "missing_one": "and one has something nexfolk is missing",
-    "missing_other": "and {{count}} have something nexfolk is missing",
+    "missing_one": "and one was changed there since",
+    "missing_other": "and {{count}} were changed there since",
     "noTwice": "nexfolk doesn't fetch twice what it has already.",
     "rows": "New in {{source}}",
     "new": "new",
@@ -143,7 +145,7 @@
     "skip": "don't fetch",
     "supplemented": "filled in · {{what}}",
     "supplementIn": "Fill in {{name}} in “{{book}}”",
-    "footer": "nexfolk remembers “don't fetch”: the contact won't show up here again. Only what nexfolk is missing gets filled in; nothing is overwritten.",
+    "footer": "nexfolk remembers “don't fetch”: the contact won't show up here again. Only what changed there since the last fetch is taken; what you changed in nexfolk stays.",
     "doneNew": "{{count}} new fetched",
     "doneSupplemented": "{{count}} filled in",
     "doneSkipped": "{{count}} not fetched (they won't come back)"

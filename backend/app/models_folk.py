@@ -205,8 +205,11 @@ class RemoteDelete(Base):
 
 class MoveOrigin(Base):
     """Where a moved book came from: the kind of source, the address, the account's name and the book there, so that
-    "Neue holen" and "Zurück" know where to ask. Never the password: it is asked again each time. ``skipped`` are the
-    UIDs the owner chose not to take ("nicht holen"); they are not offered again."""
+    "Neue holen" and "Zurück" know where to ask. The password the owner gave last (an app-specific one for iCloud) is
+    kept encrypted with the server's key (``password_enc``, empty for Google, which has a token), so that neither way
+    asks again until the source refuses it. ``skipped`` are the UIDs the owner chose not to take ("nicht holen"); they
+    are not offered again. ``seen`` holds each card of the source as nexfolk last saw it (UID → its standard fields
+    without the photo), so that only what changed there since counts as new, not what changed in nexfolk."""
 
     __tablename__ = "move_origins"
 
@@ -216,6 +219,8 @@ class MoveOrigin(Base):
     user: Mapped[str] = mapped_column(String(300))
     href: Mapped[str] = mapped_column(String(1000))
     skipped: Mapped[Any] = mapped_column(JSON, default=list)
+    password_enc: Mapped[str] = mapped_column(Text, default="")
+    seen: Mapped[Any] = mapped_column(JSON, nullable=True, default=dict)
     moved_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     pulled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     returned_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)

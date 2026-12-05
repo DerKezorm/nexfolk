@@ -101,6 +101,7 @@ def init_db() -> None:
     _levels_of_teilen()
     _relations_both_ways()
     _symbol_names()
+    _birthdays_on_cards()
 
 
 def _levels_of_teilen() -> int:
@@ -165,6 +166,27 @@ def _symbol_names() -> int:
     if renamed:
         logger.info("Symbols of address books renamed to lucide names count=%s", renamed)
     return renamed
+
+
+def _birthdays_on_cards() -> int:
+    """After 0.7.0 a birthday without its year goes into the card (Apple's way, ``BDAY;X-APPLE-OMIT-YEAR=1604``), so
+    that it reaches the phones; up to 0.7.0 it lay only beside the card. Once, at the first start of a later version,
+    every card whose birthday lies only beside it gets it (``folk.birthdays_onto_cards``); a backup comes first when
+    there is any. Answers how many cards changed."""
+    from .services import backups, folk, settings_service
+
+    with SessionLocal() as db:
+        if not inspect(db.get_bind()).has_table("settings") or settings_service.get(db, folk.BIRTHDAYS_ON_CARDS):
+            return 0
+        due = bool(folk.birthdays_off_the_cards(db))
+    if due:
+        backups.create(kind=backups.UPDATE, note="before birthdays without year on the cards")
+    with SessionLocal() as db:
+        changed = folk.birthdays_onto_cards(db) if due else 0
+        settings_service.save(db, {folk.BIRTHDAYS_ON_CARDS: True})
+    if changed:
+        logger.info("Birthdays without year written into the cards count=%s", changed)
+    return changed
 
 
 def _sql_literal(value: Any) -> str:

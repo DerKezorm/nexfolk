@@ -108,7 +108,9 @@
   "password": {
     "appSpecific": "App-spezifisches Passwort",
     "plain": "Passwort",
-    "notKept": "nexfolk merkt es sich nicht und fragt jedes Mal neu."
+    "kept": "Das Passwort ist in nexfolk gespeichert.",
+    "change": "Neues Passwort eingeben",
+    "keptOnce": "nexfolk speichert es verschlüsselt und fragt erst wieder, wenn es nicht mehr passt."
   },
   "back": {
     "title": "Zurück nach {{source}}",
@@ -134,8 +136,8 @@
     "nothing": "In {{source}} ist nichts dazugekommen, was nexfolk noch nicht hat.",
     "found_one": "Seit dem Umzug ist in {{source}} ein Kontakt dazugekommen",
     "found_other": "Seit dem Umzug sind in {{source}} {{count}} Kontakte dazugekommen",
-    "missing_one": "und einer hat etwas, das nexfolk noch fehlt",
-    "missing_other": "und {{count}} haben etwas, das nexfolk noch fehlt",
+    "missing_one": "und einer wurde dort seitdem geändert",
+    "missing_other": "und {{count}} wurden dort seitdem geändert",
     "noTwice": "Was nexfolk schon hat, holt es nicht doppelt.",
     "rows": "Neues aus {{source}}",
     "new": "neu",
@@ -143,7 +145,7 @@
     "skip": "nicht holen",
     "supplemented": "ergänzt · {{what}}",
     "supplementIn": "{{name}} ergänzen in „{{book}}“",
-    "footer": "„Nicht holen“ merkt sich nexfolk: Der Kontakt erscheint hier nicht wieder. Ergänzt wird nur, was in nexfolk fehlt; nichts wird überschrieben.",
+    "footer": "„Nicht holen“ merkt sich nexfolk: Der Kontakt erscheint hier nicht wieder. Übernommen wird nur, was sich dort seit dem letzten Holen geändert hat; was du in nexfolk geändert hast, bleibt.",
     "doneNew": "{{count}} neu geholt",
     "doneSupplemented": "{{count}} ergänzt",
     "doneSkipped": "{{count}} nicht geholt (kommen nicht wieder)"

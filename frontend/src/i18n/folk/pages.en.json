@@ -33,7 +33,7 @@
     "showDays": "Show anniversaries",
     "showDaysHint": "Wedding anniversaries and other days from “Only in nexfolk”",
     "withoutYear": "No year",
-    "withoutYearHint": "Shows without an age. A birthday without a year does not reach the phone.",
+    "withoutYearHint": "Shows without an age. The day and month reach the phone.",
     "asOf": "As of {{date}}"
   },
   "duplicates": {

@@ -14,6 +14,7 @@ import {
   type Buch, type Etikett, type Geraet, type Kontakt, type KontoId, type Persoenlich, type QuelleKonto,
 } from './data'
 import { notiz } from './host'
+import { telefonText } from './telefon'
 
 export type Probe = { leer: boolean; offline: boolean }
 export type Geloescht = Kontakt & { geloescht: string; von: KontoId; bleibt: number }
@@ -133,7 +134,7 @@ export function suche(q: string): Kontakt[] {
   return sortiert(
     kontakteSichtbar().filter((k) => {
       const text = norm(
-        [anzeigeName(k, true), k.spitz, k.firma, k.position, ...k.tel.map((t) => t.nr.replace(/\s/g, '') + ' ' + t.nr), ...k.mail.map((m) => m.adr), ...k.adr.map((a) => `${a.str} ${a.plz} ${a.ort}`), k.notiz, ...pers(k).etiketten.map((e) => etikett(e)?.name ?? '')].join(' | '),
+        [anzeigeName(k, true), k.spitz, k.firma, k.position, ...k.tel.map((t) => t.nr.replace(/\s/g, '') + ' ' + t.nr + ' ' + telefonText(t.nr) + ' ' + telefonText(t.nr).replace(/\s/g, '')), ...k.mail.map((m) => m.adr), ...k.adr.map((a) => `${a.str} ${a.plz} ${a.ort}`), k.notiz, ...pers(k).etiketten.map((e) => etikett(e)?.name ?? '')].join(' | '),
       )
       return w.every((x) => text.includes(x))
     }),

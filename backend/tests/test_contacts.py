@@ -64,7 +64,31 @@ def test_a_birthday_without_its_year(client: TestClient, operator: Account) -> N
     made = _contact(client, book, {"given": "Marie", "birthday": "--04-02"})
     assert made["fields"]["birthday"] == "--04-02"
     with SessionLocal() as db:
-        assert "BDAY" not in db.get(Contact, made["id"]).vcard
+        assert "BDAY;X-APPLE-OMIT-YEAR=1604:1604-04-02" in db.get(Contact, made["id"]).vcard
+    shown = next(c for c in client.get("/api/folk").json()["contacts"] if c["id"] == made["id"])
+    assert shown["fields"]["birthday"] == "--04-02"
+
+
+def test_birthdays_without_year_of_before_go_onto_the_cards_once(client: TestClient, operator: Account) -> None:
+    """Up to 0.7.0 a birthday without its year lay only beside the card: written into it once, and the phones learn
+    it at their next sync."""
+    from app import db as database
+    from app.models_folk import AddressBook
+    from app.services import folk, settings_service
+
+    book = _book(client)
+    made = _contact(client, book, {"given": "Marie", "birthday": "--04-02"})
+    with SessionLocal() as db:
+        contact = db.get(Contact, made["id"])
+        contact.vcard = contact.vcard.replace("BDAY;X-APPLE-OMIT-YEAR=1604:1604-04-02\r\n", "")
+        assert "BDAY" not in contact.vcard and contact.extra["birthday"] == "--04-02"
+        settings_service.save(db, {folk.BIRTHDAYS_ON_CARDS: False})
+        revision = db.get(AddressBook, book).revision
+    assert database._birthdays_on_cards() == 1
+    with SessionLocal() as db:
+        assert "BDAY;X-APPLE-OMIT-YEAR=1604:1604-04-02" in db.get(Contact, made["id"]).vcard
+        assert db.get(AddressBook, book).revision == revision + 1
+    assert database._birthdays_on_cards() == 0, "once"
 
 
 def test_sharing_to_read_and_to_change(client: TestClient, operator: Account) -> None:

@@ -28,6 +28,9 @@ DEFAULTS: dict[str, Any] = {
     #: The symbols of address books are lucide names since 0.6.0 (ui 1.6.0); ``db._symbol_names`` renamed the short
     #: names of before once and wrote ``lucide`` here.
     "symbol_names": "",
+    #: A birthday without its year lay only beside the card up to 0.7.0; ``db._birthdays_on_cards`` wrote each into its
+    #: card once (Apple's way), so that it reaches the phones.
+    "birthdays_without_year_on_cards": False,
     "log_mode": "normal",
     "log_mode_until": None,
     #: off | daily | weekly | monthly (the shared module sicherung). Daily in the night unless the operator decides

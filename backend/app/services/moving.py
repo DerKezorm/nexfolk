@@ -1,13 +1,17 @@
 """After a move: fetch what is new at the source ("Neue holen"), or send the contacts back there ("Zurück nach iCloud").
 
-A moved book remembers where it came from (``MoveOrigin``: kind, address, the account's name, the book there), never
-the password; both ways ask for it again and forget it afterwards. A book moved from Google has no password: both ways
-take the token of the Google account the owner connected (``services/google``), found by its address.
+A moved book remembers where it came from (``MoveOrigin``: kind, address, the account's name, the book there) and the
+password the owner gave last, encrypted with the server's key: both ways take it without asking again, and ask only
+when there is none yet or the source refuses it. A book moved from Google has no password: both ways take the token of
+the Google account the owner connected (``services/google``), found by its address.
 
-Fetching what is new never overwrites what nexfolk has: a card unknown to nexfolk is offered as new (into a book of
-the owner's choice, or "nicht holen", which is remembered); a card nexfolk knows (by its UID, in any book of the
-owner, the trash included) only adds what nexfolk lacks: a telephone number, a mail address, an address or a web
-address it does not have yet, a field that is empty in nexfolk. A contact deleted in nexfolk stays deleted.
+Fetching what is new counts only what changed at the source since nexfolk last saw it (``MoveOrigin.seen``, each card
+as it was at the move or the last fetch), never what was changed in nexfolk: a card unknown to nexfolk is offered as
+new (into a book of the owner's choice, or "nicht holen", which is remembered); a card nexfolk knows (by its UID, in
+any book of the owner, the trash included) and that changed at the source gets what changed there: a telephone
+number, a mail address, an address or a web address new there, a field changed there that nexfolk left as it was or
+has empty. What the owner changed in nexfolk stays. A contact deleted in nexfolk stays deleted. A card nexfolk has no
+earlier state of (moved before nexfolk kept one) is seen as it is now and offers nothing until it changes.
 
 Sending back writes only what the source lacks (by UID), each card as nexfolk keeps it; nothing at the source is
 deleted or overwritten. iCloud has one address book: every book of nexfolk becomes a list there (a group card with
@@ -30,6 +34,7 @@ from sqlalchemy.orm import Session
 from ..errors import error
 from ..models import Account, utcnow
 from ..models_folk import AddressBook, Contact, MoveOrigin
+from ..security import decrypt_secret, encrypt_secret
 from . import folk, sources, vcard
 
 logger = logging.getLogger("nexfolk.sources")
@@ -39,8 +44,92 @@ LISTS = ("phones", "emails", "addresses", "urls")
 SINGLE = ("prefix", "middle", "suffix", "nickname", "org", "department", "title", "birthday", "note")
 
 
-def remember(db: Session, book: AddressBook, kind: str, url: str, user: str, href: str) -> None:
-    db.merge(MoveOrigin(book_id=book.id, kind=kind, url=url, user=user, href=href, skipped=[], moved_at=utcnow()))
+def remember(
+    db: Session, book: AddressBook, kind: str, url: str, user: str, href: str, cards: list[str], password: str = ""
+) -> None:
+    """A moved book: where it came from, the password (encrypted; none for Google) and its cards as they were."""
+    db.merge(
+        MoveOrigin(
+            book_id=book.id,
+            kind=kind,
+            url=url,
+            user=user,
+            href=href,
+            skipped=[],
+            password_enc=encrypt_secret(password, _context(book.id)) if password else "",
+            seen=dict(item for item in (_seen_of(text) for text in cards) if item),
+            moved_at=utcnow(),
+        )
+    )
+
+
+def _context(book_id: str) -> str:
+    return f"move:{book_id}"
+
+
+def password_of(origin: MoveOrigin, given: str) -> str:
+    """The password to ask the source with: the one given now, else the one kept. Without either the page asks."""
+    if origin.kind == "google":
+        return ""
+    password = given or decrypt_secret(origin.password_enc or "", _context(origin.book_id))
+    if not password:
+        raise error("source_password_needed", "Enter the password for this account.", 422)
+    return password
+
+
+def keep_password(origin: MoveOrigin, given: str) -> None:
+    """The source took ``given``: kept for next time (encrypted), in place of the one before."""
+    if given and origin.kind != "google":
+        origin.password_enc = encrypt_secret(given, _context(origin.book_id))
+
+
+def kept_password(db: Session, account: Account, url: str, user: str) -> str:
+    """The password kept for this account at this address by any book the owner moved from there, or ""."""
+    for origin in db.scalars(
+        select(MoveOrigin)
+        .join(AddressBook, AddressBook.id == MoveOrigin.book_id)
+        .where(
+            AddressBook.owner_id == account.id,
+            MoveOrigin.url == url,
+            MoveOrigin.user == user,
+            MoveOrigin.password_enc != "",
+        )
+    ):
+        password = decrypt_secret(origin.password_enc, _context(origin.book_id))
+        if password:
+            return password
+    return ""
+
+
+def keep_for_all(db: Session, account: Account, url: str, user: str, password: str) -> None:
+    """The source took ``password`` for this account: every book the owner moved from this address keeps it."""
+    for origin in db.scalars(
+        select(MoveOrigin)
+        .join(AddressBook, AddressBook.id == MoveOrigin.book_id)
+        .where(AddressBook.owner_id == account.id, MoveOrigin.url == url, MoveOrigin.user == user)
+    ):
+        keep_password(origin, password)
+
+
+def _snapshot(fields: vcard.Fields) -> dict[str, Any]:
+    data = fields.as_dict()
+    data.pop("photo", None)
+    data.pop("photo_type", None)
+    return data
+
+
+def _fields(snapshot: dict[str, Any]) -> vcard.Fields:
+    known = vcard.Fields.__dataclass_fields__
+    return vcard.Fields(**{key: value for key, value in snapshot.items() if key in known})
+
+
+def _seen_of(text: str) -> tuple[str, dict[str, Any]] | None:
+    try:
+        lines, fields = vcard.parse(text)
+    except vcard.VCardError:
+        return None
+    uid = vcard.uid_of(lines)
+    return (uid, _snapshot(fields)) if uid else None
 
 
 def origin_of(db: Session, account: Account, book_id: str) -> tuple[AddressBook, MoveOrigin]:
@@ -66,6 +155,8 @@ class News:
     new: list[Remote] = field(default_factory=list)
     #: (remote card, the contact in nexfolk, the fields it would add)
     supplement: list[tuple[Remote, Contact, list[str]]] = field(default_factory=list)
+    #: every card the source has now, by UID, as ``MoveOrigin.seen`` keeps it
+    seen: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def _remote_cards(db: Session, account: Account, origin: MoveOrigin, user: str, password: str) -> list[Remote]:
@@ -110,13 +201,22 @@ def _same(kind: str, a: dict[str, Any], b: dict[str, Any]) -> bool:
     return a["value"].strip().lower() == b["value"].strip().lower()
 
 
-def additions(have: vcard.Fields, there: vcard.Fields) -> tuple[vcard.Fields, list[str]]:
-    """``have`` with what ``there`` adds to it, and the names of the fields that grew."""
+def additions(
+    have: vcard.Fields, there: vcard.Fields, before: vcard.Fields | None = None
+) -> tuple[vcard.Fields, list[str]]:
+    """``have`` with what ``there`` adds to it, and the names of the fields that grew. With ``before`` (the card as the
+    source had it when nexfolk last saw it) only what changed at the source since counts: an entry of a list new there,
+    a field changed there that nexfolk has empty or still as it was. Without it, what nexfolk lacks."""
     merged = vcard.Fields(**have.as_dict())
     grown: list[str] = []
     for kind in LISTS:
         mine = list(getattr(merged, kind))
-        extra = [item for item in getattr(there, kind) if not any(_same(kind, item, own) for own in mine)]
+        earlier = getattr(before, kind) if before is not None else []
+        extra = [
+            item
+            for item in getattr(there, kind)
+            if not any(_same(kind, item, own) for own in mine) and not any(_same(kind, item, old) for old in earlier)
+        ]
         if extra:
             setattr(merged, kind, mine + extra)
             grown.append(kind)
@@ -124,29 +224,51 @@ def additions(have: vcard.Fields, there: vcard.Fields) -> tuple[vcard.Fields, li
         value = getattr(there, name)
         if name == "birthday" and not re.match(r"^\d{4}-\d{2}-\d{2}$", value or ""):
             continue
-        if value and not getattr(merged, name):
+        if not value:
+            continue
+        mine = getattr(merged, name)
+        if before is None:
+            if not mine:
+                setattr(merged, name, value)
+                grown.append(name)
+            continue
+        earlier = getattr(before, name)
+        # Changed at the source, and nexfolk has it empty or as it was then: what the owner changed stays.
+        if value != earlier and value != mine and (not mine or mine == earlier):
             setattr(merged, name, value)
             grown.append(name)
     return merged, grown
 
 
 def news(db: Session, account: Account, book_id: str, user: str, password: str) -> News:
+    """What is new at the source. ``password`` "" takes the one kept; one the source took is kept for next time. A
+    card nexfolk knows but has no earlier state of is noted as it is now (and offers nothing)."""
     _, origin = origin_of(db, account, book_id)
+    remote_cards = _remote_cards(db, account, origin, user or origin.user, password_of(origin, password))
+    keep_password(origin, password)
     known = _known(db, account)
     skipped = set(origin.skipped or [])
+    seen = dict(origin.seen or {})
     out = News()
-    for remote in _remote_cards(db, account, origin, user or origin.user, password):
+    for remote in remote_cards:
+        out.seen[remote.uid] = _snapshot(remote.fields)
         contact = known.get(remote.uid)
         if contact is None:
             if remote.uid not in skipped:
                 out.new.append(remote)
             continue
-        if contact.deleted_at is not None:
+        earlier = seen.get(remote.uid)
+        if earlier is None:
+            seen[remote.uid] = out.seen[remote.uid]
+            continue
+        if contact.deleted_at is not None or earlier == out.seen[remote.uid]:
             continue
         _, have = vcard.parse(contact.vcard)
-        _, grown = additions(have, remote.fields)
+        _, grown = additions(have, remote.fields, _fields(earlier))
         if grown:
             out.supplement.append((remote, contact, grown))
+    origin.seen = seen
+    db.commit()
     return out
 
 
@@ -186,16 +308,19 @@ def pull(
         sources.import_cards(db, account, db.get(AddressBook, target), [remote.text])
         result.created += 1
     wanted = set(supplement)
+    earlier = dict(origin.seen or {})
     for remote, contact, _ in found.supplement:
         if remote.uid not in wanted:
             continue
         _, have = vcard.parse(contact.vcard)
-        merged, _ = additions(have, remote.fields)
+        merged, _ = additions(have, remote.fields, _fields(earlier[remote.uid]))
         folk.update_contact(db, account, contact.id, {"fields": merged.as_dict()}, None)
         result.supplemented += 1
     origin = db.get(MoveOrigin, book.id)
     assert origin is not None
     origin.skipped = skipped
+    # What the source has now is what nexfolk saw: a change not taken (unticked) is not offered again.
+    origin.seen = found.seen
     origin.pulled_at = utcnow()
     db.commit()
     logger.info(
@@ -318,6 +443,8 @@ def back(
                 answer = _write(client, "PUT", group_href, card, {"If-Match": etag} if etag else {})
             if answer.status_code not in (200, 201, 204):
                 raise sources.SourceError("source_write_failed", "The server did not take a list.")
+    keep_for_all(db, account, url, user, password)
+    db.commit()
     if not dry_run:
         for book in books:
             origin = db.get(MoveOrigin, book.id)

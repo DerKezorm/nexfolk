@@ -151,6 +151,8 @@ def _moved_out(db: Session, book: AddressBook) -> dict[str, Any] | None:
         "at": origin.moved_at.isoformat(),
         "pulled_at": origin.pulled_at.isoformat() if origin.pulled_at else None,
         "returned_at": origin.returned_at.isoformat() if origin.returned_at else None,
+        # Whether a password is kept (never the password): the page asks for one only without it.
+        "password_kept": bool(origin.password_enc),
     }
 
 
@@ -761,6 +763,43 @@ def _rewrite(contact: Contact, lines: list[vcard.Line], old: vcard.Fields, new: 
     card = vcard.write(lines, old, new, contact.uid)
     contact.vcard, contact.fields, contact.etag = card, _stored_fields(new), etag_of(card)
     contact.sort_name = _sort_name(new)
+
+
+BIRTHDAYS_ON_CARDS = "birthdays_without_year_on_cards"
+
+
+def birthdays_off_the_cards(db: Session) -> list[Contact]:
+    """Contacts whose birthday without its year lies only beside the card (up to 0.7.0 it never went into it)."""
+    out = []
+    for contact in db.scalars(select(Contact).where(Contact.deleted_at.is_(None))):
+        extra = contact.extra if isinstance(contact.extra, dict) else {}
+        if not str(extra.get("birthday") or "").startswith("--"):
+            continue
+        try:
+            _, fields = vcard.parse(contact.vcard)
+        except vcard.VCardError:
+            continue
+        if not fields.birthday:
+            out.append(contact)
+    return out
+
+
+def birthdays_onto_cards(db: Session) -> int:
+    """Each birthday without its year into its card (the way Apple writes it), so that the phones get the day; the
+    phones and a source read along learn it like any change. Answers how many cards changed."""
+    done = 0
+    for contact in birthdays_off_the_cards(db):
+        lines, old = vcard.parse(contact.vcard)
+        new = vcard.Fields(**old.as_dict())
+        new.birthday = str(contact.extra["birthday"])
+        _rewrite(contact, lines, old, new)
+        contact.updated_at = utcnow()
+        book = db.get(AddressBook, contact.book_id)
+        if book is not None:
+            _changed(db, book, contact.resource)
+        done += 1
+    db.commit()
+    return done
 
 
 def _touched(db: Session, account: Account, contact: Contact) -> None:

@@ -7,7 +7,7 @@ import i18n from 'i18next'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import { Check } from '../components/Check'
 import { problemText } from '../lib/errors'
 import { useAccountId } from '../state/auth'
@@ -24,6 +24,7 @@ import {
   kopieren, recht, S, schreibbareBuecher, useFolk, verschieben, vorname, zaehle,
 } from './store'
 import { BuchMark } from './ui'
+import { telefonText } from './telefon'
 
 function Knoepfe({ children }: { children: ReactNode }) {
   return <div className="mt-5 flex flex-wrap items-center justify-end gap-2">{children}</div>
@@ -395,9 +396,21 @@ const umzugApi = {
  * value); a field the texts don't know shows its name. */
 const wasNeu = (adds: string[]) => adds.map((a) => i18n.t(`folk.dialogs.what.${a}`, { defaultValue: a })).join(', ')
 
-/** The password of the source, asked each time and never kept: an app-specific one for iCloud. */
-function Passwort({ art, wert, setzen }: { art: 'icloud' | 'carddav'; wert: string; setzen: (v: string) => void }) {
+/** The source refused the password kept, or none is kept: the dialog asks for one (Befund 2). */
+const kennwortFehlt = (fehler: unknown) => fehler instanceof ApiError && ['source_refused', 'source_password_needed'].includes(fehler.code)
+
+/** The password of the source (an app-specific one for iCloud). nexfolk keeps the last one that worked, encrypted, so
+ * the field shows only without one, after the source refused it, or when the person wants to give a new one. */
+function Passwort({ art, wert, setzen, gemerkt, fragen, oeffnen }: { art: 'icloud' | 'carddav'; wert: string; setzen: (v: string) => void; gemerkt: boolean; fragen: boolean; oeffnen: () => void }) {
   const { t } = useTranslation()
+  if (gemerkt && !fragen) {
+    return (
+      <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-mist-500" data-testid="password-kept">
+        {t('folk.dialogs.password.kept')}
+        <button type="button" className="nn-btn-quiet text-sm" onClick={oeffnen}>{t('folk.dialogs.password.change')}</button>
+      </p>
+    )
+  }
   return (
     <Field
       label={t(art === 'icloud' ? 'folk.dialogs.password.appSpecific' : 'folk.dialogs.password.plain')}
@@ -406,7 +419,7 @@ function Passwort({ art, wert, setzen }: { art: 'icloud' | 'carddav'; wert: stri
       autoComplete="off"
       value={wert}
       onChange={(e) => setzen(e.target.value)}
-      hints={[t('folk.dialogs.password.notKept')]}
+      hints={[t('folk.dialogs.password.keptOnce')]}
     />
   )
 }
@@ -424,8 +437,10 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
   const [zahl, setZahl] = useState<{ sent: number; there: number; lists: string[] } | null>(null)
   const [fehler, setFehler] = useState('')
   const [neuGoogle, setNeuGoogle] = useState(false)
+  const [fragen, setFragen] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   if (!q || !u) return null
+  const gemerkt = !!u.kennwort
   const zugang = { kind: art, url: u.url, user: u.konto, password: pw, href: u.href, books: welche }
   const tun = async (probe: boolean) => {
     setLaeuft(true)
@@ -440,6 +455,7 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
     } catch (err) {
       setFehler(problemText(err))
       setNeuGoogle(neuAnmelden(err))
+      if (kennwortFehlt(err)) setFragen(true)
     } finally {
       setLaeuft(false)
     }
@@ -460,7 +476,7 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
           {zahl ? (
             <Button kind="primary" icon="Undo2" busy={laeuft} disabled={!welche.length || !zahl.sent} onClick={() => void tun(false)}>{t('folk.dialogs.back.write', { source: name })}</Button>
           ) : (
-            <Button kind="primary" icon={Search} busy={laeuft} disabled={!welche.length || (art !== 'google' && !pw)} onClick={() => void tun(true)}>{t('folk.dialogs.check')}</Button>
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={!welche.length || (art !== 'google' && !pw && (!gemerkt || fragen))} onClick={() => void tun(true)}>{t('folk.dialogs.check')}</Button>
           )}
         </>
       }
@@ -469,7 +485,7 @@ function Zurueck({ quelleId, zu }: { quelleId: string; zu: () => void }) {
       {meine.map((b) => (
         <CheckboxRow key={b.id} label={b.name} hint={t('folk.dialogs.contacts', { count: zaehle({ art: 'buch', id: b.id }) })} checked={welche.includes(b.id)} onChange={(an) => waehlen(b.id, an)} />
       ))}
-      {art !== 'google' && <Passwort art={art} wert={pw} setzen={(v) => { setPw(v); setZahl(null) }} />}
+      {art !== 'google' && <Passwort art={art} wert={pw} setzen={(v) => { setPw(v); setZahl(null) }} gemerkt={gemerkt} fragen={fragen} oeffnen={() => { setFragen(true); setZahl(null) }} />}
       {zahl && (
         <Notice tone="ok">
           {t('folk.dialogs.back.goes', { count: zahl.sent, source: name })}
@@ -498,8 +514,10 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
   const [ergaenzen, setErgaenzen] = useState<string[]>([])
   const [fehler, setFehler] = useState('')
   const [neuGoogle, setNeuGoogle] = useState(false)
+  const [fragen, setFragen] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   if (!q || !u) return null
+  const gemerkt = !!u.kennwort
   const mitFehler = async (schritt: () => Promise<void>) => {
     setLaeuft(true)
     setFehler('')
@@ -509,6 +527,10 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
     } catch (err) {
       setFehler(problemText(err))
       setNeuGoogle(neuAnmelden(err))
+      if (kennwortFehlt(err)) {
+        setFragen(true)
+        setFunde(null)
+      }
     } finally {
       setLaeuft(false)
     }
@@ -539,7 +561,7 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
         <>
           <Button kind="secondary" icon="X" onClick={zu}>{t(nichts ? 'common.close' : 'common.cancel')}</Button>
           {!funde ? (
-            <Button kind="primary" icon={Search} busy={laeuft} disabled={art !== 'google' && !pw} onClick={() => void nachsehen()}>{t('folk.dialogs.check')}</Button>
+            <Button kind="primary" icon={Search} busy={laeuft} disabled={art !== 'google' && !pw && (!gemerkt || fragen)} onClick={() => void nachsehen()}>{t('folk.dialogs.check')}</Button>
           ) : nichts ? null : (
             <Button kind="primary" icon="Download" busy={laeuft} onClick={() => void holen()}>{t('folk.dialogs.fetch.go')}</Button>
           )}
@@ -549,7 +571,7 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
       {!funde ? (
         <>
           <p className="m-0">{t('folk.dialogs.fetch.intro', { source: name, account: u.konto })}</p>
-          {art !== 'google' && <Passwort art={art} wert={pw} setzen={setPw} />}
+          {art !== 'google' && <Passwort art={art} wert={pw} setzen={setPw} gemerkt={gemerkt} fragen={fragen} oeffnen={() => setFragen(true)} />}
         </>
       ) : nichts ? (
         <p className="m-0">{t('folk.dialogs.fetch.nothing', { source: name })}</p>
@@ -564,7 +586,7 @@ function Nachholen({ quelleId, zu }: { quelleId: string; zu: () => void }) {
               <Row
                 key={n.uid}
                 name={n.name}
-                sub={t('folk.dialogs.fetch.new') + (n.phone || n.email ? ' · ' + (n.phone || n.email) : '')}
+                sub={t('folk.dialogs.fetch.new') + (n.phone || n.email ? ' · ' + (n.phone ? telefonText(n.phone) : n.email) : '')}
                 action={
                   <select className="h-8 rounded-[9px] border border-[var(--nexui-edge)] bg-[var(--nexui-field)] px-2 text-xs text-[var(--nexui-text)]" value={wahl[n.uid] ?? ''} onChange={(e) => setWahl({ ...wahl, [n.uid]: e.target.value })} aria-label={t('folk.dialogs.fetch.goesTo', { name: n.name })}>
                     {ziele.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}

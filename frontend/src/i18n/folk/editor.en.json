@@ -83,7 +83,7 @@
   "birthday": {
     "title": "Birthday",
     "yearUnknown": "Year unknown",
-    "noYear": "Without a year the birthday stays in nexfolk and does not reach the phone.",
+    "noYear": "Without a year the day and month reach the phone; only the age is missing.",
     "day": "Day",
     "month": "Month",
     "year": "Year",

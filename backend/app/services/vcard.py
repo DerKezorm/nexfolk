@@ -253,6 +253,10 @@ def _place_kind(types: set[str]) -> str:
     return "work" if "WORK" in types else "home"
 
 
+#: The year Apple puts into a birthday without one (``X-APPLE-OMIT-YEAR``).
+OMITTED_YEAR = "1604"
+
+
 def birthday_of(line: Line) -> str:
     value = line.value.strip()
     omit_year = line.param("X-APPLE-OMIT-YEAR")
@@ -422,8 +426,14 @@ def _lines_for(group: str, fields: Fields) -> list[str]:
             if u["value"]
         ]
     if group == "birthday":
-        # A birthday without its year stays in nexfolk: phones write it each their own way.
-        return ["BDAY:" + fields.birthday] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", fields.birthday) else []
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", fields.birthday):
+            return ["BDAY:" + fields.birthday]
+        # Without its year the way Apple writes it (iPhone, iPad, Mac, iCloud; DAVx5 reads it too): a stand-in year
+        # the card names as left out, so that the day reaches the phone and no age is made of it.
+        match = re.fullmatch(r"--(\d{2})-(\d{2})", fields.birthday)
+        if match:
+            return [f"BDAY;X-APPLE-OMIT-YEAR={OMITTED_YEAR}:{OMITTED_YEAR}-{match.group(1)}-{match.group(2)}"]
+        return []
     if group == "note":
         return ["NOTE:" + escape(fields.note)] if fields.note else []
     if group == "photo":
@@ -439,9 +449,7 @@ def _comparable(fields: Fields, group: str) -> Any:
         "photo": ("photo", "photo_type"),
     }.get(group, (group,))
     if group == "birthday":
-        # Only a birthday with its year reaches the card: one without stays in nexfolk and changes nothing there.
-        value = data["birthday"]
-        return value if re.match(r"^\d{4}-", value) else ""
+        return data["birthday"]
     return [data[key] for key in keys]
 
 

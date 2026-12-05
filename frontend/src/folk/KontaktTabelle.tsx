@@ -23,6 +23,7 @@ import {
   anzeigeName, ansichtSetzen, artText, buch, darfAendern, datumLesen, datumText, etikett, kontaktSichern, laden, pers, S, sortName, SPALTEN, type Spalte,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
+import { telefonText } from './telefon'
 
 export type Sortierung = { nach: 'name' | Spalte; ab: boolean }
 
@@ -114,8 +115,8 @@ function Zelle({ k, s, darf, aendern }: { k: Kontakt; s: Spalte; darf: boolean; 
       <span className="flex flex-col">
         {eintraege.map((x, i) => (
           <Feld key={i} k={k} s={s} i={i} start={x.wert} darf={darf} aendern={aendern}>
-            <span className="truncate" title={x.wert}>
-              {x.wert}
+            <span className="truncate" title={s === 'phone' ? telefonText(x.wert) : x.wert}>
+              {s === 'phone' ? telefonText(x.wert) : x.wert}
             </span>
             <span className="shrink-0 text-[11px] text-mist-500">{artText(x.art)}</span>
           </Feld>

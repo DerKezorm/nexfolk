@@ -406,7 +406,7 @@ export function ContactEditor({ id, vorgabeBuch, vorgabeEtikett, zurueck }: { id
               {t('folk.editor.birthday.yearUnknown')}
             </label>
           </div>
-          {gt.ohneJahr && <p className="text-xs text-warn-500">{t('folk.editor.birthday.noYear')}</p>}
+          {gt.ohneJahr && <p className="text-xs text-mist-500">{t('folk.editor.birthday.noYear')}</p>}
           <Unter>{t('folk.editor.note.title')}</Unter>
           <textarea className="nn-field h-auto min-h-20 py-2" rows={3} disabled={!std} value={e.notiz} placeholder={t('folk.editor.note.placeholder')} onChange={(x) => set({ notiz: x.target.value })} aria-label={t('folk.editor.note.title')} />
           <Unter>{t('folk.editor.photo.title')}</Unter>

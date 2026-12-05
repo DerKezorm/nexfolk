@@ -82,11 +82,22 @@ def test_a_changed_address_takes_its_label_with_it() -> None:
     assert "ADR;TYPE=WORK:;;Hafen 1;Kiel;;1;" in card
 
 
-def test_a_birthday_without_a_year_stays_out_of_the_card() -> None:
+def test_a_birthday_without_a_year_goes_into_the_card_the_way_apple_writes_it() -> None:
+    """Befund 4: without its year the day still reaches the phone; Apple's stand-in year names it as left out."""
     fields = vcard.Fields(given="Marie", birthday="--04-02")
     card = vcard.write(None, None, fields, "abc")
-    assert "BDAY" not in card
+    assert "BDAY;X-APPLE-OMIT-YEAR=1604:1604-04-02" in card
     assert "UID:abc" in card and "FN:Marie" in card and "N:;Marie;;;" in card
+    lines, read = vcard.parse(card)
+    assert read.birthday == "--04-02"
+    # The year learnt later replaces it; no birthday at all takes the line out.
+    with_year = vcard.Fields(**read.as_dict())
+    with_year.birthday = "1990-04-02"
+    changed = vcard.write(lines, read, with_year, "abc")
+    assert "BDAY:1990-04-02" in changed and "OMIT-YEAR" not in changed
+    none = vcard.Fields(**read.as_dict())
+    none.birthday = ""
+    assert "BDAY" not in vcard.write(lines, read, none, "abc")
 
 
 def test_birthdays_of_other_writers() -> None:

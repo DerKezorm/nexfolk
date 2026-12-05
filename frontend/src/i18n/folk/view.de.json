@@ -56,7 +56,7 @@
     "turns": "wird {{age}}",
     "inNextime": "steht in nextime im Kalender „Geburtstage“",
     "yearUnknown": "Jahr unbekannt",
-    "noYear": "Ohne Jahr bleibt der Geburtstag in nexfolk. Aufs Handy kommt er nicht, weil jedes Gerät ihn anders schreibt."
+    "noYear": "Ohne Jahr: Aufs Handy kommen Tag und Monat, ein Alter gibt es nicht."
   },
   "onlyHere": {
     "title": "Nur in nexfolk",

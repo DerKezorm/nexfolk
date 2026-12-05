@@ -21,6 +21,7 @@ import {
   quellName, recht, S, schreibbareBuecher, tageBis, vorname, type Datum,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
+import { telefonLink, telefonText } from './telefon'
 
 /** "heute", "morgen", "in 12 Tagen" in the set language. */
 const abstand = (n: number) => (n === 0 ? i18n.t('folk.view.soon.today') : n === 1 ? i18n.t('folk.view.soon.tomorrow') : i18n.t('folk.view.soon.inDays', { count: n }))
@@ -167,7 +168,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
         <Karte icon={<Smartphone className={I} aria-hidden />} titel={t('folk.view.onPhone.title')} fuss={b.mitlesen ? t('folk.view.onPhone.fromSource', { source: quellName(b) }) : t('folk.view.onPhone.fromBook', { book: b.name })}>
           {handyLeer && <p className="px-4 pb-3 text-sm text-mist-500">{t('folk.view.onPhone.empty')}</p>}
           {k.spitz && <Zeile art={t('folk.view.onPhone.nickname')}>{k.spitz}</Zeile>}
-          {k.tel.map((nr, i) => <Zeile key={'t' + i} art={artText(nr.art)} icon={<Phone className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={`tel:${nr.nr.replace(/\s/g, '')}`}>{nr.nr}</a></Zeile>)}
+          {k.tel.map((nr, i) => <Zeile key={'t' + i} art={artText(nr.art)} icon={<Phone className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={`tel:${telefonLink(nr.nr)}`}>{telefonText(nr.nr)}</a></Zeile>)}
           {k.mail.map((m, i) => <Zeile key={'m' + i} art={artText(m.art)} icon={<Mail className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={`mailto:${m.adr}`}>{m.adr}</a></Zeile>)}
           {k.adr.map((a, i) => <Zeile key={'a' + i} art={artText(a.art)} icon={<MapPin className={I} aria-hidden />}>{a.str}<br />{a.plz} {a.ort}{a.land !== 'Deutschland' && <><br />{a.land}</>}</Zeile>)}
           {k.web.map((w, i) => <Zeile key={'w' + i} art={artText(w.art)} icon={<Globe className={I} aria-hidden />}><a className="font-medium text-accent-400 hover:underline" href={w.url} target="_blank" rel="noreferrer">{w.url.replace(/^https?:\/\//, '')}</a></Zeile>)}
@@ -182,7 +183,7 @@ export function ContactView({ k, zurueckPfad }: { k: Kontakt; zurueckPfad: strin
               ) : (
                 <>
                   {datumText(g)} <span className="text-mist-500">· {t('folk.view.birthday.yearUnknown')}</span>
-                  <span className="block text-xs text-warn-500">{t('folk.view.birthday.noYear')}</span>
+                  <span className="block text-xs text-mist-500">{t('folk.view.birthday.noYear')}</span>
                 </>
               )}
             </Zeile>

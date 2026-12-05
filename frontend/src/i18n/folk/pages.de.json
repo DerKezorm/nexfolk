@@ -33,7 +33,7 @@
     "showDays": "Jahrestage zeigen",
     "showDaysHint": "Hochzeitstage und andere Tage aus „Nur in nexfolk“",
     "withoutYear": "Ohne Jahr",
-    "withoutYearHint": "Erscheint ohne Alter. Aufs Handy kommt ein Geburtstag ohne Jahr nicht.",
+    "withoutYearHint": "Erscheint ohne Alter. Aufs Handy kommen Tag und Monat.",
     "asOf": "Stand {{date}}"
   },
   "duplicates": {

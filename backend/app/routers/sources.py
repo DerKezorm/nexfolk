@@ -10,8 +10,10 @@
 | POST | ``/api/sources/{book}/pull`` | take what is new, or note it as not wanted; add to contacts nexfolk has |
 | POST | ``/api/sources/back`` | the contacts of books back to iCloud or a CardDAV server (``dry_run`` counts only) |
 
-A move copies once and forgets the password; it keeps where it came from (kind, address, name, book there), so that
-fetching what is new and sending back know where to ask. Both ask for the password again.
+A move copies once and keeps where it came from (kind, address, name, book there) and the password, encrypted with the
+server's key, so that fetching what is new and sending back know where to ask and need no password again. Either
+takes a password given with the request instead and keeps that one; without any the answer is
+``source_password_needed``.
 """
 
 from __future__ import annotations
@@ -126,7 +128,9 @@ def move(payload: MoveIn, account: Account, db: DbSession) -> dict[str, Any]:
         name = "iCloud" if payload.kind == "icloud" and remote.name.lower() in ("card", "contacts", "") else remote.name
         book = folk.create_book(db, account, name, "#4a6491")
         book.origin = sources.stamp(origin)
-        moving.remember(db, book, payload.kind, _address(payload), payload.user.strip(), remote.url)
+        moving.remember(
+            db, book, payload.kind, _address(payload), payload.user.strip(), remote.url, cards, payload.password
+        )
         db.commit()
         out.append(_imported(sources.import_cards(db, account, book, cards), book))
     return {"books": out}
@@ -179,7 +183,8 @@ def sync_now(book_id: str, account: Account, db: DbSession) -> dict[str, Any]:
 
 class NewsIn(BaseModel):
     user: Annotated[str, Field(max_length=300)] = ""
-    password: Annotated[str, Field(min_length=1, max_length=300)]
+    #: "" takes the password kept since the move or the last fetch.
+    password: Annotated[str, Field(max_length=300)] = ""
 
 
 Uid = Annotated[str, Field(max_length=255)]
@@ -193,6 +198,8 @@ class PullIn(NewsIn):
 
 
 class BackIn(Login):
+    #: "" takes the password kept for this account at the source.
+    password: Annotated[str, Field(max_length=300)] = ""
     href: Annotated[str, Field(min_length=1, max_length=1000)]
     books: Annotated[list[Annotated[str, Field(max_length=36)]], Field(min_length=1, max_length=100)]
     dry_run: bool = False
@@ -236,14 +243,18 @@ def pull(book_id: str, payload: PullIn, account: Account, db: DbSession) -> dict
 
 @router.post("/api/sources/back", summary="Send the contacts of address books back to iCloud or a CardDAV server")
 def send_back(payload: BackIn, account: Account, db: DbSession) -> dict[str, Any]:
+    address, user = _address(payload), payload.user.strip()
+    password = payload.password or moving.kept_password(db, account, address, user)
+    if not password:
+        raise error("source_password_needed", "Enter the password for this account.", 422)
     try:
         done = moving.back(
             db,
             account,
             payload.kind,
-            _address(payload),
-            payload.user.strip(),
-            payload.password,
+            address,
+            user,
+            password,
             payload.href,
             payload.books,
             dry_run=payload.dry_run,

@@ -33,7 +33,7 @@ export type ApiBook = {
   icon?: string
   shares: { account: number; right: 'read' | 'edit' }[]
   source: { kind: 'icloud' | 'google' | 'carddav'; write: boolean; user: string; last_sync_at: string | null; error: string } | null
-  moved?: { kind: 'icloud' | 'google' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null } | null
+  moved?: { kind: 'icloud' | 'google' | 'carddav'; user: string; url: string; href: string; at: string; pulled_at: string | null; returned_at: string | null; password_kept?: boolean } | null
 }
 export type ApiPerson = { id: number; name: string; display_name: string; has_avatar: boolean; blocked: boolean }
 export type ApiState = { me: number; people: ApiPerson[]; books: ApiBook[]; default_book: string; labels: { id: string; name: string; color: string }[]; contacts: ApiContact[]; duplicates: { a: string; b: string; reason: string; kind?: 'number' | 'mail' | 'name'; value?: string }[]; view?: ApiView; nextime?: ApiNextime }
@@ -120,7 +120,7 @@ export function buchVon(b: ApiBook, ich: number): Buch {
     id: b.id, name: b.name, farbe: b.color, icon: b.icon ?? '', besitzer: b.owner, quelle: b.source?.kind ?? 'eigen', herkunft: b.origin || undefined, anzahl: b.count,
     mitlesen: b.source ? { konto: b.source.user, schreiben: b.source.write, stand: b.source.last_sync_at ? uhrzeit(b.source.last_sync_at) : i18n.t('folk.store.never'), fehler: b.source.error } : undefined,
     umzug: b.moved
-      ? { art: b.moved.kind, konto: b.moved.user, url: b.moved.url, href: b.moved.href, am: uhrzeit(b.moved.at), geholt: b.moved.pulled_at ? uhrzeit(b.moved.pulled_at) : undefined, zurueck: b.moved.returned_at ? uhrzeit(b.moved.returned_at) : undefined }
+      ? { art: b.moved.kind, konto: b.moved.user, url: b.moved.url, href: b.moved.href, am: uhrzeit(b.moved.at), geholt: b.moved.pulled_at ? uhrzeit(b.moved.pulled_at) : undefined, zurueck: b.moved.returned_at ? uhrzeit(b.moved.returned_at) : undefined, kennwort: !!b.moved.password_kept }
       : undefined,
     // A book shared with me names only me among its shares: that is my right in it.
     freigaben: b.right === 'own' ? b.shares.map((s) => ({ konto: s.account, recht: RECHT_IN(s.right) })) : [{ konto: ich, recht: RECHT_IN(b.right) }],

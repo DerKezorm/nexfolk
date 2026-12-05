@@ -17,6 +17,7 @@ import {
   leeren, naechster, papierkorbLaden, pers, recht, S, sortName, suche, tageBis, useFolk, verschiedene, wiederherstellen, wochentag, zusammenfuehren,
 } from './store'
 import { BuchMark, KontaktBild } from './ui'
+import { telefonText } from './telefon'
 
 function Seite({ titel, text, rechts, children, breit = false }: { titel: string; text?: string; rechts?: ReactNode; children: ReactNode; breit?: boolean }) {
   useTitle(titel)
@@ -180,7 +181,7 @@ export function BirthdaysPage() {
 const FELDER: [string, (k: Kontakt) => string][] = [
   ['name', (k) => anzeigeName(k, true)],
   ['company', (k) => [k.firma, k.position].filter(Boolean).join(', ')],
-  ['phone', (k) => k.tel.map((t) => t.nr).join('\n')],
+  ['phone', (k) => k.tel.map((t) => telefonText(t.nr)).join('\n')],
   ['mail', (k) => k.mail.map((m) => m.adr).join('\n')],
   ['address', (k) => k.adr.map((a) => `${a.str}, ${a.plz} ${a.ort}`).join('\n')],
   ['birthday', (k) => k.geb],
@@ -314,7 +315,7 @@ export function SearchPage() {
               <li key={k.id}>
                 <Link to={`/?k=${k.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-ink-800">
                   <KontaktBild k={k} />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-mist-100">{anzeigeName(k)}</span><span className="block truncate text-xs text-mist-500">{[k.tel[0]?.nr, k.adr[0]?.ort, ...pers(k).etiketten.map((e) => etikett(e)?.name)].filter(Boolean).join(' · ')} · {buch(k.buch)?.name}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-mist-100">{anzeigeName(k)}</span><span className="block truncate text-xs text-mist-500">{[k.tel[0] && telefonText(k.tel[0].nr), k.adr[0]?.ort, ...pers(k).etiketten.map((e) => etikett(e)?.name)].filter(Boolean).join(' · ')} · {buch(k.buch)?.name}</span></span>
                 </Link>
               </li>
             ))}
