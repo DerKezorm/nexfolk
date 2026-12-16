@@ -1,0 +1,30 @@
+{
+  "col": {
+    "name": "Nom",
+    "org": "Entreprise",
+    "department": "Service",
+    "title": "Fonction",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "city": "Ville",
+    "birthday": "Anniversaire",
+    "book": "Carnet d’adresses",
+    "labels": "Étiquettes",
+    "note": "Note",
+    "updated": "Modifié"
+  },
+  "columns": "Colonnes",
+  "sortBy": "Trier par {{column}}",
+  "edit": {
+    "org": "Modifier l’entreprise",
+    "department": "Modifier le service",
+    "title": "Modifier la fonction",
+    "note": "Modifier la note",
+    "phone": "Modifier le numéro {{value}}",
+    "email": "Modifier l’adresse e-mail {{value}}",
+    "addPhone": "Ajouter un numéro",
+    "addEmail": "Ajouter une adresse e-mail",
+    "save": "Enregistrer",
+    "conflict": "{{name}} a été modifié entre-temps. La nouvelle version est chargée ; modifiez-la de nouveau si besoin."
+  }
+}

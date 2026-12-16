@@ -1,0 +1,120 @@
+{
+  "birthdays": {
+    "title": "Anniversaires",
+    "text": "De tous les carnets d’adresses que vous voyez. Les anniversaires ronds ressortent.",
+    "span": "Période",
+    "next8": "8 prochaines semaines",
+    "year": "Toute l’année",
+    "noContacts": "Aucun contact pour l’instant.",
+    "nobody": "Personne n’a d’anniversaire sur cette période.",
+    "giftIdeas_one": "{{count}} idée de cadeau",
+    "giftIdeas_other": "{{count}} idées de cadeaux",
+    "couple": "{{first}} et {{second}}",
+    "years": "{{age}} ans",
+    "turns": "aura {{age}} ans",
+    "noYear": "sans année",
+    "notifications": "Notifications",
+    "onTheDay": "le jour même à {{time}}",
+    "weekBefore": "une semaine avant",
+    "roundTwoWeeks": "les ronds deux semaines avant",
+    "anniversariesToo": "dates anniversaires aussi",
+    "off": "désactivées",
+    "browser": "notification dans le navigateur",
+    "mail": "e-mail",
+    "mailMissing": "e-mail (votre compte n’a pas encore d’adresse)",
+    "and": "et",
+    "noWay": "Aucun moyen choisi",
+    "change": "Modifier",
+    "inNextime": "Dans nextime",
+    "nextimeOn": "Le calendrier « Anniversaires » est connecté. Ils apparaissent donc aussi dans le calendrier de votre téléphone.",
+    "nextimeOnAge": "Le calendrier « Anniversaires » est connecté, avec l’âge dans le titre. Ils apparaissent donc aussi dans le calendrier de votre téléphone.",
+    "nextimeOff": "Non connecté.",
+    "connections": "Connexions",
+    "showDays": "Afficher les dates anniversaires",
+    "showDaysHint": "Anniversaires de mariage et autres dates de « Seulement dans nexfolk »",
+    "withoutYear": "Sans année",
+    "withoutYearHint": "Affichés sans âge. Le jour et le mois arrivent sur le téléphone.",
+    "asOf": "État au {{date}}"
+  },
+  "duplicates": {
+    "title": "Doublons",
+    "text": "Une même personne présente dans deux carnets d’adresses apparaît deux fois sur chaque téléphone qui a les deux. nexfolk le repère grâce au même numéro, à la même adresse e-mail, ou au même nom avec la même entreprise.",
+    "mergeAll": "Tout fusionner",
+    "mergedAll_one": "{{count}} contact fusionné.",
+    "mergedAll_other": "{{count}} contacts fusionnés.",
+    "none": "Aucun doublon. Chaque contact ne figure qu’une fois dans vos carnets d’adresses.",
+    "readOnly": "lecture seule",
+    "field": {
+      "name": "Nom",
+      "company": "Entreprise",
+      "phone": "Téléphone",
+      "mail": "E-mail",
+      "address": "Adresse",
+      "birthday": "Anniversaire",
+      "note": "Note"
+    },
+    "mergeHint": "Fusionner garde le contact dans « {{keep}} », y ajoute les numéros et adresses manquants de « {{drop}} » et l’en retire.",
+    "takeHint": "Vous ne pouvez pas modifier « {{drop}} ». Ce qui manque va dans « {{keep}} ».",
+    "twoPeople": "Deux personnes différentes",
+    "remembered": "C’est noté. nexfolk ne proposera plus ces deux-là.",
+    "merge": "Fusionner",
+    "takeMissing": "Copier ce qui manque",
+    "merged": "{{name}} ne se trouve plus que dans « {{book}} »."
+  },
+  "trash": {
+    "title": "Corbeille",
+    "text": "Les contacts supprimés restent 30 jours. Une fois restaurés, ils reviennent aussi sur les appareils.",
+    "emptyAsk": "Vider la corbeille ?",
+    "emptyText": "Les contacts disparaissent alors définitivement et ne peuvent plus être restaurés.",
+    "deleteForGood": "Supprimer définitivement",
+    "empty": "Vider la corbeille",
+    "isEmpty": "La corbeille est vide.",
+    "deleted": "supprimé le {{date}} par {{who}}",
+    "byYou": "vous",
+    "bySomeone": "quelqu’un",
+    "daysLeft_one": "encore {{count}} jour",
+    "daysLeft_other": "encore {{count}} jours",
+    "restore": "Restaurer",
+    "restored": "{{name}} est de retour dans « {{book}} »."
+  },
+  "search": {
+    "title": "Rechercher",
+    "text": "Dans tous les carnets d’adresses que vous voyez : noms, numéros même sans espaces, adresses e-mail, lieux, notes et vos étiquettes.",
+    "placeholder": "Nom, numéro, e-mail, lieu, étiquette",
+    "nothing": "Aucun résultat pour « {{query}} »."
+  },
+  "setup": {
+    "title": "Premiers pas",
+    "text": "D’iCloud ou de Google vers nexfolk, en cinq étapes. Vous pouvez revenir en arrière à tout moment ; rien n’est supprimé dans iCloud ni dans Google.",
+    "move": {
+      "title": "Transférer vos contacts",
+      "text": "nexfolk récupère une fois tous les contacts d’iCloud ou de Google dans un carnet d’adresses à lui, par exemple « Privé ». Les listes deviennent des étiquettes.",
+      "icloud": "Depuis iCloud",
+      "google": "Depuis Google"
+    },
+    "share": {
+      "title": "Créer un carnet d’adresses à partager",
+      "text": "Par exemple « Amis et famille ». Partagez-le avec votre famille ou votre équipe, en modification ou en lecture seule.",
+      "create": "Créer un carnet d’adresses",
+      "book": "Partager « {{name}} »"
+    },
+    "sort": {
+      "title": "Y déplacer les contacts partagés",
+      "text": "Dans « Tous les contacts » ou « Privé », choisissez « Sélectionner plusieurs » en haut à droite, cochez-les, puis « Déplacer ». Ce que vous ne déplacez pas reste privé. Si d’autres ont les mêmes contacts, nexfolk les fusionne sous « Doublons ».",
+      "open": "Ouvrir Privé"
+    },
+    "phone": {
+      "title": "Avoir nexfolk sur votre téléphone",
+      "text": "Sous Réglages › Mon compte › Sur iPhone et ailleurs, ajoutez un appareil et choisissez les carnets d’adresses. iPhone et Mac par code QR et profil, Android avec DAVx5, Outlook avec CalDav Synchronizer.",
+      "open": "Sur iPhone et ailleurs"
+    },
+    "off": {
+      "title": "Désactiver les contacts iCloud ou Google sur le téléphone",
+      "text": "Seulement une fois que nexfolk affiche tout sur le téléphone : iPhone › Réglages › [votre nom] › iCloud › Contacts désactivé et « Supprimer de mon iPhone ». Android : désactivez la synchronisation des contacts dans le compte Google. Ensuite, chaque contact n’apparaît qu’une fois. Dans iCloud, les contacts restent comme sauvegarde.",
+      "done": "Terminé"
+    },
+    "back": "Vous pouvez revenir en arrière à tout moment : sous Réglages › Mon compte › Carnets d’adresses et comptes, au niveau de la source, « Retour vers iCloud ».",
+    "hide": "Retirer de la barre latérale",
+    "hidden": "« Premiers pas » a quitté la barre latérale. Vous le retrouverez sous Réglages › Mon compte › Emporter et transférer."
+  }
+}

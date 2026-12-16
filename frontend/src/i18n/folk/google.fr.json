@@ -1,0 +1,55 @@
+{
+  "server": {
+    "secretSet": "Défini. Laissez vide pour le conserver.",
+    "secretHint": "Affiché dans la Google Cloud Console avec le client OAuth. nexfolk l’enregistre chiffré et ne l’affiche plus jamais.",
+    "redirectHint": "Saisissez cette adresse dans le client OAuth sous « Authorised redirect URIs », caractère pour caractère.",
+    "redirectChanged": "L’adresse a changé depuis l’enregistrement du projet. Saisissez la nouvelle chez Google et enregistrez de nouveau ici.",
+    "ready": "Configuré. Chaque compte trouve « Depuis Google » sous Carnets d’adresses et comptes.",
+    "members_one": "{{count}} compte a connecté Google.",
+    "members_other": "{{count}} comptes ont connecté Google.",
+    "remove": "Retirer Google",
+    "removed": "Google est retiré.",
+    "confirm": "Oui, continuer",
+    "guideTitle": "Comment créer le projet",
+    "guide1": "Ouvrez console.cloud.google.com, le sélecteur de projet en haut, « New project ». Le nom apparaît ensuite dans la fenêtre où Google demande le consentement ; « nexfolk » convient très bien.",
+    "guide2": "APIs & Services › Library : cherchez « Google Contacts CardDAV API » et activez-la. C’est une API à part ; sans elle, Google refuse toutes les requêtes.",
+    "guide3": "Google Auth Platform › Branding : nom de l’app, votre adresse e-mail comme support et comme contact développeur. Audience « External » ; « Internal » n’existe qu’avec Google Workspace.",
+    "guide4": "Data Access : ajoutez les scopes openid, …/auth/userinfo.email et …/auth/carddav.",
+    "guide5": "Clients › Create client, type « Web application », saisissez l’adresse de redirection ci-dessus.",
+    "guide6": "Audience › « Publish app », jusqu’à ce que s’affiche « In production ». En « Testing », chaque connexion expire au bout de sept jours. Pour quelques comptes, aucune vérification par Google n’est nécessaire ; le consentement affiche seulement un avertissement.",
+    "guide7": "Saisissez ici l’ID client et le secret client, puis enregistrez. nexfolk demande aussitôt à Google si les deux correspondent."
+  },
+  "connect": {
+    "intro": "Google va vous demander si nexfolk peut lire et modifier vos contacts. Pour les contacts de l’entreprise, connectez-vous avec le compte de l’entreprise.",
+    "signIn": "Se connecter avec Google",
+    "another": "Un autre compte Google",
+    "connected": "Comptes Google connectés",
+    "since": "connecté le {{when}}",
+    "open": "Afficher les carnets d’adresses",
+    "disconnect": "Déconnecter",
+    "disconnectTitle": "Déconnecter {{email}} ?",
+    "disconnectText": "nexfolk oublie la connexion, chez Google aussi. Les carnets d’adresses transférés restent ; « Récupérer les nouveaux » et « Retour » demanderont alors une nouvelle connexion.",
+    "disconnected": "Déconnecté.",
+    "notReadyOperator": "« Depuis Google » a besoin d’un projet de ce serveur dans Google Cloud. Vous le saisissez sous Réglages › Serveur › Configurer Google.",
+    "notReadyMember": "Google n’est pas encore configuré sur ce serveur. Demandez à l’opérateur de le configurer.",
+    "setUp": "Configurer Google",
+    "again": "Reconnecter Google"
+  },
+  "mode": {
+    "moveHint": "Repris une fois, puis nexfolk devient la source. Les listes deviennent vos étiquettes. Pour « Récupérer les nouveaux » et « Retour », nexfolk conserve la connexion à Google, chiffrée, jusqu’à ce que vous la déconnectiez.",
+    "readAlongHint": "Google reste la source, nexfolk synchronise toutes les 15 minutes. Votre téléphone continue de récupérer ces contacts directement depuis Google. Idéal pour les contacts gérés par l’entreprise."
+  },
+  "back": {
+    "denied": "Google n’a pas autorisé l’accès aux contacts. Rien n’a été connecté.",
+    "expired": "La connexion à Google a pris trop de temps. Réessayez.",
+    "failed": "La connexion à Google n’a pas fonctionné. Réessayez."
+  },
+  "disconnectBooks": {
+    "ask_one": "Vous suivez un carnet d’adresses via ce compte Google : {{names}}. Que doit-il devenir ?",
+    "ask_other": "Vous suivez {{count}} carnets d’adresses via ce compte Google : {{names}}. Que doivent-ils devenir ?",
+    "keep": "Garder comme carnets d’adresses propres",
+    "remove": "Retirer de nexfolk",
+    "hint": "Garder : les contacts restent dans nexfolk, appartiennent désormais à nexfolk et arrivent sur vos appareils comme tout autre carnet d’adresses ; plus rien ne part vers Google. Retirer : ils quittent nexfolk. Dans les deux cas, tout reste inchangé chez Google.",
+    "quoted": "« {{name}} »"
+  }
+}

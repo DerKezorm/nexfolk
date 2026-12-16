@@ -1,0 +1,15 @@
+{
+  "ways": "Les anniversaires et dates anniversaires arrivent par e-mail, dans vos navigateurs ou des deux façons. Ce qui arrive exactement, vous le choisissez ci-dessous sous « Anniversaires ». Quand un programme d’IA attend votre accord, un e-mail vous prévient, ainsi qu’une notification dans chaque navigateur où elles sont activées.",
+  "probeSent": "Notification de test envoyée. Elle apparaît dans ce navigateur dans un instant.",
+  "since": "depuis {{when}}",
+  "browserOn": "{{browser}} sur {{system}}",
+  "otherBrowser": "Autre navigateur",
+  "deniedHelp": "Votre navigateur bloque les notifications de nexfolk. Autorisez-les dans les paramètres du site du navigateur (généralement via l’icône à gauche de l’adresse), puis choisissez ici « Activer les notifications ».",
+  "unsupportedHelp": "Ce navigateur ne peut pas afficher les notifications des sites web. Sur iPhone et iPad, Safari ne les affiche que pour les apps web ajoutées à l’écran d’accueil.",
+  "birthdays": {
+    "browser": "Dans le navigateur",
+    "on_one": "Activé dans {{count}} navigateur, une fois par jour. Un appui ouvre les anniversaires.",
+    "on_other": "Activé dans {{count}} navigateurs, une fois par jour. Un appui ouvre les anniversaires.",
+    "none": "Activé dans aucun navigateur pour l’instant. Cela se fait ci-dessus sous « Par quel moyen »."
+  }
+}

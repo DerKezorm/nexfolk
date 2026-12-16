@@ -1,0 +1,9 @@
+{
+  "from": "de {{name}}",
+  "sharedByRead": "Partagé par {{name}}, lecture seule",
+  "sharedByWrite": "Partagé par {{name}}, modification autorisée",
+  "sharedWith": "Partagé avec {{names}}",
+  "shared": "partagé",
+  "onlyHere": "seulement dans nexfolk",
+  "onlyHereHint": "Reste dans nexfolk et n’arrive sur aucun téléphone"
+}

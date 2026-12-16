@@ -1,0 +1,109 @@
+{
+  "unknown": "Inconnu",
+  "from": "de {{name}}",
+  "mayRead": "lecture seule",
+  "mayWrite": "modification autorisée",
+  "books": {
+    "title": "Carnets d’adresses",
+    "subtitle": "Là où vit un contact. Le carnet d’adresses décide qui le voit et sur quels appareils il arrive.",
+    "countContacts_one": "{{count}} contact",
+    "countContacts_other": "{{count}} contacts",
+    "readAlongFrom": "suivi depuis {{source}} ({{account}})",
+    "asOf": "état : {{when}}",
+    "changesGoBack": "les modifications sont renvoyées",
+    "readOnly": "lecture seule",
+    "sharedWith": "partagé avec {{names}}",
+    "onlyYou": "non partagé",
+    "add": "Ajouter un carnet d’adresses"
+  },
+  "newContacts": {
+    "title": "Nouveaux contacts",
+    "subtitle": "Là où va un nouveau contact quand aucun carnet d’adresses n’est ouvert. Sur un téléphone, c’est le téléphone qui décide (iPhone : Réglages › Apps › Contacts › Compte par défaut).",
+    "default": "Carnet d’adresses par défaut",
+    "hint": "Ce qui atterrit dans le mauvais carnet d’adresses sur un téléphone, vous le déplacez d’un clic sous « Nouveaux depuis un téléphone »."
+  },
+  "sources": {
+    "title": "Comptes dont nexfolk récupère les contacts",
+    "subtitle": "Transférer : récupérer une fois, puis nexfolk devient la source. Suivre : la source reste, votre téléphone continue d’y récupérer ces contacts, et nexfolk ne les transmet pas une seconde fois.",
+    "none": "Aucun compte connecté pour l’instant.",
+    "rows": "Comptes",
+    "moved": "Transféré dans « {{book}} » · {{text}}",
+    "readAlong": "Suivi dans « {{book}} » · {{text}}",
+    "fetchNew": "Récupérer les nouveaux",
+    "back": "Retour vers {{source}}",
+    "writeBack": "Renvoyer les modifications",
+    "icloud": "Connecter iCloud",
+    "google": "Connecter Google",
+    "carddav": "Serveur CardDAV"
+  },
+  "shares": {
+    "mineSubtitle": "Chaque personne qui voit un carnet d’adresses choisit s’il va sur ses appareils.",
+    "hint": "Les étiquettes, favoris et idées de cadeaux restent propres à chaque personne.",
+    "read": "{{name}} (lecture)",
+    "write": "{{name}} (modification)",
+    "readAlong": "Suivi, ne peut pas être partagé",
+    "onlyYou": "Non partagé",
+    "othersSubtitle": "Quand un compte est supprimé, un carnet d’adresses partagé passe à une personne qui peut le modifier au lieu de disparaître.",
+    "none": "Personne ne partage de carnet d’adresses avec vous."
+  },
+  "feed": {
+    "on": "Anniversaires en abonnement de calendrier",
+    "onHint": "Une adresse secrète à laquelle nextime ou toute autre app de calendrier s’abonne.",
+    "age": "Âge dans le titre",
+    "ageHint": "« Ruth Hollis (80) »",
+    "url": "Adresse du calendrier",
+    "renew": "Nouvelle adresse",
+    "text": "Dans nextime : Ajouter un calendrier › Lien d’abonnement, saisissez cette adresse. Quiconque connaît l’adresse voit les anniversaires ; « Nouvelle adresse » rend l’ancienne invalide. Tous les carnets d’adresses que vous voyez sont inclus, avec les dates anniversaires.",
+    "nextime": "Les anniversaires et dates anniversaires dans un calendrier à part. Ainsi, ils apparaissent aussi dans le calendrier de votre téléphone."
+  },
+  "nexmail": {
+    "text": "nexmail récupère les contacts via CardDAV, comme depuis iCloud. Rien à configurer ici pour cela : dans nexmail, sous Contacts › Connecter un carnet d’adresses › Autre adresse CardDAV, avec un mot de passe d’appareil de Mon compte › Sur iPhone et ailleurs.",
+    "device": "Créer un mot de passe d’appareil pour nexmail"
+  },
+  "later": "Lier des contacts à des tâches et rattacher les expéditeurs de documents : cela viendra dans une étape à part, quand les apps nex seront davantage reliées.",
+  "birthdays": {
+    "noMail": "Pas encore d’adresse e-mail",
+    "title": "Anniversaires",
+    "subtitle": "De tous les carnets d’adresses que vous voyez.",
+    "day": "Le jour même",
+    "dayHint": "à partir de {{hour}}",
+    "week": "Une semaine avant",
+    "weekHint": "Le temps de trouver un cadeau",
+    "round": "Anniversaires ronds deux semaines avant",
+    "roundHint": "30, 40, 50 et ainsi de suite, plus les 18 ans.",
+    "anniversaries": "Dates anniversaires aussi",
+    "hour": "Heure",
+    "mail": "Par e-mail",
+    "mailHint": "À l’adresse de votre compte, une fois par jour",
+    "mailMissing": "Votre compte n’a pas encore d’adresse e-mail (Profil).",
+    "text": "Si le calendrier des anniversaires est abonné (Mon compte › Connexions › nextime), votre calendrier vous le rappelle aussi. Dans ce cas, un seul des deux suffit."
+  },
+  "move": {
+    "save": "Enregistrer",
+    "saveSubtitle": "En fichier vCard, lisible par tous les logiciels de carnet d’adresses. Ce qui n’existe que dans nexfolk ne va pas dans le fichier.",
+    "all": "Tout dans un seul fichier",
+    "load": "Importer",
+    "loadSubtitle": "Importer un fichier .vcf dans un carnet d’adresses. Les groupes du fichier deviennent des étiquettes.",
+    "loadFile": "Importer un fichier vCard",
+    "title": "Transfert et retour",
+    "subtitle": "Récupérer une fois depuis iCloud ou Google, plus tard récupérer les nouveautés ou tout renvoyer. Rien n’est jamais supprimé dans iCloud ni dans Google.",
+    "icloud": "Transférer depuis iCloud",
+    "carddav": "Transférer depuis un serveur CardDAV",
+    "google": "Transférer depuis Google",
+    "firstSteps": "Voir les premiers pas"
+  },
+  "google": {
+    "title": "Google Contacts",
+    "subtitle": "Pour « Depuis Google », le serveur a besoin de son propre projet dans Google Cloud. Sans lui, il reste la voie du fichier vCard.",
+    "clientId": "ID client",
+    "secret": "Secret client",
+    "redirect": "Adresse de redirection pour Google",
+    "save": "Enregistrer",
+    "saved": "Enregistré."
+  },
+  "immich": {
+    "subtitle": "Choisissez des photos de contact dans votre Immich.",
+    "how": "Vous connectez votre compte Immich avec votre propre clé d’API, créée dans Immich. Vous choisissez ensuite les photos de contact dans Immich comme un fichier, en commençant par la personne du même nom.",
+    "copies": "La photo devient une copie dans le contact : elle reste si vous déconnectez Immich ou si vous la supprimez dans Immich."
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "quoted": "« {{name}} »",
+  "summary": "« {{name}} » : {{parts}}.",
+  "created": "nouveaux : {{count}}",
+  "updated": "mis à jour : {{count}}",
+  "skipped": "ignorés car sans nom : {{count}}",
+  "labels": "étiquettes : {{names}}",
+  "sourceName": {
+    "icloud": "iCloud",
+    "google": "Google",
+    "carddav": "CardDAV"
+  },
+  "vcard": {
+    "title": "Importer un fichier vCard",
+    "load": "Importer",
+    "pickFile": "Choisir un fichier",
+    "fileHint": ".vcf, y compris avec de nombreux contacts. Les groupes du fichier deviennent des étiquettes.",
+    "target": "Dans quel carnet d’adresses",
+    "newBook": "Nouveau carnet d’adresses",
+    "newName": "Nom du nouveau carnet d’adresses",
+    "namePlaceholder": "par exemple Anciens contacts",
+    "sameHint": "Un contact que le carnet d’adresses a déjà (même identifiant venant de la même source) est mis à jour au lieu d’être dupliqué."
+  },
+  "google": {
+    "title": "Depuis Google",
+    "meanwhile": "D’ici là : dans Google Contacts, choisissez « Exporter » au format vCard et importez le fichier ici avec « Importer un fichier vCard »."
+  },
+  "readAlong": {
+    "doneTitle": "Connecté",
+    "doneWrite": "{{names}} apparaît désormais sous « Suivis ». nexfolk synchronise toutes les 15 minutes et renvoie les modifications.",
+    "doneShow": "{{names}} apparaît désormais sous « Suivis ». nexfolk synchronise toutes les 15 minutes et affiche seulement les contacts.",
+    "phoneStays": "Sur le téléphone, rien ne change : ces contacts continuent d’arriver directement de {{source}}, et nexfolk ne les transmet pas une seconde fois."
+  },
+  "moved": {
+    "title": "Transféré",
+    "phoneTitle": "Maintenant sur le téléphone",
+    "step1": "1. Sous Réglages › Mon compte › Sur iPhone et ailleurs, envoyez le carnet d’adresses sur le téléphone.",
+    "step2": "2. Une fois que tout y est :",
+    "offIcloud": "désactivez Réglages › [votre nom] › iCloud › Contacts.",
+    "offOther": "désactivez les contacts de {{source}} sur le téléphone.",
+    "twice": "Sinon, chaque contact apparaît en double. nexfolk ne supprime rien lui-même dans {{source}}."
+  },
+  "mode": {
+    "how": "Comment ?",
+    "move": "Transférer",
+    "readAlong": "Suivre",
+    "recommended": "Recommandé",
+    "moveHint": "Les reprendre une fois, puis nexfolk devient la source. Les listes deviennent vos étiquettes. nexfolk ne conserve pas le mot de passe.",
+    "readAlongHint": "{{source}} reste la source, nexfolk synchronise toutes les 15 minutes. Votre téléphone continue de recevoir ces contacts directement de {{source}}. Pour cela, nexfolk conserve le mot de passe, chiffré. Idéal pour les contacts gérés par votre entreprise.",
+    "writeBack": "Renvoyer les modifications vers {{source}}",
+    "writeBackHint": "Désactivé : nexfolk affiche seulement les contacts. Si les deux côtés modifient le même contact, {{source}} l’emporte.",
+    "icloudContacts": "Contacts iCloud"
+  },
+  "connect": {
+    "title": "Connecter {{source}}",
+    "go": "Connecter",
+    "appleId": "Compte Apple",
+    "appPassword": "Mot de passe pour app",
+    "appPasswordHint": "account.apple.com › Connexion et sécurité › Mots de passe pour app. Votre mot de passe Apple habituel ne fonctionne pas ici.",
+    "address": "Adresse",
+    "addressHint": "L’adresse du serveur CardDAV, par exemple https://cloud.example.org/remote.php/dav/",
+    "user": "Nom d’utilisateur",
+    "password": "Mot de passe"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "title": {
+    "book": "Carnet d’adresses",
+    "label": "Étiquette",
+    "favourites": "Favoris",
+    "new": "Nouveaux depuis un téléphone",
+    "all": "Tous les contacts"
+  },
+  "soon": {
+    "today": "aujourd’hui",
+    "tomorrow": "demain",
+    "inDays_one": "dans {{count}} jour",
+    "inDays_other": "dans {{count}} jours"
+  },
+  "select": {
+    "start": "Sélectionner plusieurs",
+    "end": "Arrêter la sélection",
+    "all": "Tout sélectionner",
+    "count": "Sélection : {{count}}",
+    "move": "Déplacer …",
+    "labels": "Étiquettes …",
+    "edit": "Modifier …",
+    "export": "Exporter",
+    "delete": "Supprimer …",
+    "deleteTitle_one": "Supprimer {{count}} contact ?",
+    "deleteTitle_other": "Supprimer {{count}} contacts ?",
+    "deleteText": "Ils disparaissent de leurs carnets d’adresses et de tous les appareils. Ils restent 30 jours dans la corbeille. Ce que vous pouvez seulement consulter reste.",
+    "deleteYes": "Supprimer",
+    "deleted": "Mis à la corbeille."
+  },
+  "favourite": "Favori",
+  "choose": "Choisissez un contact à gauche.",
+  "line": {
+    "readAlong": "Suivi depuis {{source}}",
+    "asOf": "État : {{time}}",
+    "syncBroken": "La synchronisation échoue",
+    "changesGoBack": "Les modifications sont renvoyées",
+    "readOnly": "lecture seule",
+    "sharedByRead": "Partagé par {{name}} · lecture seule",
+    "sharedByWrite": "Partagé par {{name}} · modification autorisée",
+    "sharedWith": "partagé avec {{names}}",
+    "onlyYou": "non partagé",
+    "label": "Étiquette · rien que pour vous, n’arrive sur aucun téléphone",
+    "new": "Créés sur un téléphone. Un clic range chacun à sa place.",
+    "favourites": "Rien que pour vous",
+    "books_one": "de {{count}} carnet d’adresses",
+    "books_other": "de {{count}} carnets d’adresses"
+  },
+  "empty": {
+    "title": "Aucun contact pour l’instant.",
+    "text": "Transférez vos contacts depuis iCloud ou Google, importez un fichier vCard ou commencez avec un carnet d’adresses vide.",
+    "firstSteps": "Premiers pas",
+    "addBook": "Ajouter un carnet d’adresses",
+    "favourites": "Aucun favori pour l’instant. Marquez un contact avec l’étoile.",
+    "label": "Personne n’a encore cette étiquette. Ouvrez un contact et choisissez-la sous « Étiquettes ».",
+    "new": "Tout est rangé.",
+    "all": "Personne ici pour l’instant."
+  },
+  "fromPhone": {
+    "liesIn": "dans {{book}}",
+    "leave": "Laisser dans {{book}}",
+    "stays": "{{name}} reste dans « {{book}} ».",
+    "moved": "{{name}} est maintenant dans « {{book}} » et aussi chez {{names}}."
+  },
+  "view": {
+    "label": "Affichage",
+    "list": "En liste",
+    "table": "En tableau"
+  },
+  "dragging_one": "{{count}} contact",
+  "dragging_other": "{{count}} contacts"
+}
