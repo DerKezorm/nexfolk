@@ -18,7 +18,7 @@ from ..vendor import nexsprachen
 from ..vendor.nexsprachen import *
 
 #: The languages nexfolk ships, in its order, each named in itself.
-BUILT_IN = {"de": "Deutsch", "en": "English"}
+BUILT_IN = {"de": "Deutsch", "en": "English", "fr": "Français"}
 
 
 def locales_folder() -> Path:

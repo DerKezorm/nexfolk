@@ -85,7 +85,7 @@ The pictures show a made-up family.
   factor, the brake on guessing, cookies and the proxy. Only the operator sees when a new version is out.
 - **For programs.** A REST API with keys per person, each key with its own rights, and an MCP server for AI
   assistants. The operator decides who may use them.
-- **Languages and appearance.** German and English, more as files from the operator; light, dark or like the device,
+- **Languages and appearance.** German, English and French, more as files from the operator; light, dark or like the device,
   kept with the account on every device.
 
 ## Start
