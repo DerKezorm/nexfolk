@@ -1,0 +1,100 @@
+{
+  "kind": {
+    "iphone": "iPhone",
+    "ipad": "iPad",
+    "mac": "Mac",
+    "android": "Android avec DAVx5",
+    "thunderbird": "Thunderbird",
+    "outlook": "Outlook avec CalDav Synchronizer",
+    "andere": "Autre programme"
+  },
+  "never": "jamais",
+  "allBooks": "tous les carnets d’adresses, y compris les nouveaux",
+  "copy": "Copier",
+  "copied": "Copié",
+  "copyLabel": "Copier : {{label}}",
+  "title": "Appareils",
+  "subtitle": "Chaque appareil reçoit son propre mot de passe et seulement les carnets d’adresses que vous choisissez ici. Seuls les champs que tous les appareils comprennent arrivent sur l’appareil.",
+  "httpsTitle": "Uniquement en HTTPS",
+  "httpsText": "Les téléphones ne reçoivent les carnets d’adresses que si nexfolk est joignable à une adresse https. Configurez HTTPS : Serveur › Connexion › Adresse publique.",
+  "lastSync": "dernière synchro : {{when}}",
+  "books": "Carnets d’adresses",
+  "remove": "Retirer",
+  "removed": "« {{name}} » retiré. Son mot de passe ne fonctionne plus.",
+  "none": "Aucun appareil pour l’instant.",
+  "add": "Ajouter un appareil",
+  "bookFirst": "Créez d’abord un carnet d’adresses.",
+  "manual": {
+    "title": "Configurer à la main",
+    "subtitle": "Pour les programmes sans code QR. Le mot de passe est le mot de passe d’appareil que nexfolk affiche une seule fois à l’ajout d’un appareil."
+  },
+  "address": "Adresse",
+  "user": "Nom d’utilisateur",
+  "devicePassword": "Mot de passe d’appareil",
+  "password": "Mot de passe",
+  "hints": {
+    "title": "Bon à savoir",
+    "appleLead": "iPhone et iPad :",
+    "apple": "Le profil ajoute un compte de contacts par carnet d’adresses. Sous Réglages › Apps › Contacts › Compte par défaut, vous choisissez où vont les nouveaux contacts créés sur le téléphone.",
+    "readOnlyLead": "Lecture seule :",
+    "readOnly": "Si quelqu’un modifie sur un iPhone un contact d’un carnet d’adresses qu’il peut seulement consulter, iOS enregistre la modification comme une fiche à part dans iCloud. Rien ne change dans nexfolk.",
+    "androidLead": "Android",
+    "android": "a besoin de l’app DAVx5. Chaque carnet d’adresses y devient un compte à part ; vous le choisissez lors de la configuration.",
+    "outlookLead": "Outlook sous Windows",
+    "outlook": "a besoin du complément gratuit « CalDav Synchronizer ». Thunderbird s’en charge seul.",
+    "newLead": "Les nouveaux contacts créés sur un téléphone",
+    "new": "attendent sous « Nouveaux depuis un téléphone » que vous les rangiez."
+  },
+  "setupTitle": "Configurer {{name}}",
+  "qrAlt": "Code QR pour la configuration",
+  "apple": {
+    "scan": "Scannez le code QR avec l’appareil photo de l’appareil.",
+    "install": "« Télécharger le profil », puis installez-le dans Réglages. Il ajoute un compte de contacts par carnet d’adresses.",
+    "default": "Réglages › Apps › Contacts › Compte par défaut : là où vont les nouveaux contacts créés sur le téléphone."
+  },
+  "android": {
+    "install": "Installez DAVx5 (F-Droid ou Play Store).",
+    "login": "« Connexion avec une URL et un nom d’utilisateur », saisissez les trois informations.",
+    "books": "Cochez les carnets d’adresses sous CardDAV."
+  },
+  "outlook": {
+    "install": "Installez le complément gratuit « CalDav Synchronizer ».",
+    "profile": "Nouveau profil « CardDAV », saisissez les trois informations, un dossier de contacts Outlook par carnet d’adresses."
+  },
+  "other": {
+    "add": "Ajoutez un carnet d’adresses CardDAV dans le programme.",
+    "enter": "Saisissez l’adresse, le nom d’utilisateur et le mot de passe d’appareil. Le programme trouve les carnets d’adresses tout seul."
+  },
+  "onlyNow_one": "Le mot de passe d’appareil n’est visible que maintenant. Il ne sert qu’aux contacts, pas à se connecter à nexfolk. Le code QR est valable {{count}} minute.",
+  "onlyNow_other": "Le mot de passe d’appareil n’est visible que maintenant. Il ne sert qu’aux contacts, pas à se connecter à nexfolk. Le code QR est valable {{count}} minutes.",
+  "done": "Terminé",
+  "changed": "L’appareil récupère la modification à sa prochaine synchronisation.",
+  "name": "Nom",
+  "namePlaceholder": "iPhone d’Anna",
+  "kindLabel": "Type",
+  "allBooksCheck": "Tous les carnets d’adresses, y compris ceux ajoutés plus tard",
+  "theseBooks": "Ces carnets d’adresses vont sur l’appareil",
+  "directFrom": "vient directement de {{source}}",
+  "from": "de {{name}}",
+  "cancel": "Annuler",
+  "save": "Enregistrer",
+  "next": "Suivant",
+  "page": {
+    "title": "Configurer nexfolk",
+    "refused": "Dans nexfolk, ajoutez un nouvel appareil sous Réglages › Mon compte › Sur iPhone et ailleurs.",
+    "profileText": "Le profil ajoute un compte de contacts par carnet d’adresses. iOS l’indique comme « Non vérifié », ce qui est habituel pour ce type de profil.",
+    "loadProfile": "Télécharger le profil",
+    "after": "Ensuite",
+    "allow": "« Autoriser », puis Réglages › « Profil téléchargé » › Installer.",
+    "default": "Réglages › Apps › Contacts › Compte par défaut : là où vont les nouveaux contacts.",
+    "lists": "Dans l’app Contacts, les carnets d’adresses apparaissent un par un sous « Listes ».",
+    "byHand": "Saisir plutôt à la main",
+    "passwordOnce": "nexfolk n’affiche le mot de passe que maintenant.",
+    "android": "Dans DAVx5 : « Connexion avec une URL et un nom d’utilisateur », puis saisissez ces trois informations.",
+    "other": "Ajoutez un carnet d’adresses CardDAV dans le programme et saisissez ces trois informations.",
+    "show": "Afficher les informations",
+    "books": "Ces carnets d’adresses sont inclus",
+    "read": "lecture seule",
+    "write": "modification"
+  }
+}

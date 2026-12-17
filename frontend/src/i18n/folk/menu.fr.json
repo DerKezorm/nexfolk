@@ -1,0 +1,22 @@
+{
+  "open": "Ouvrir",
+  "edit": "Modifier",
+  "mail": "Envoyer un e-mail",
+  "copy": "Copier dans un carnet d’adresses …",
+  "move": "Déplacer vers un carnet d’adresses …",
+  "labels": "Étiquettes …",
+  "merge": "Fusionner …",
+  "export": "Exporter",
+  "delete": "Supprimer …",
+  "several_one": "{{count}} contact",
+  "several_other": "{{count}} contacts",
+  "deleteOne": "Supprimer {{name}} ?",
+  "mergeTitle": "Fusionner « {{keep}} » et « {{drop}} » ?",
+  "mergeText": "Le contact de « {{book}} » reste et reçoit les numéros et adresses que l’autre a et qui lui manquent. L’autre est retiré de son carnet d’adresses.",
+  "mergeYes": "Fusionner",
+  "merged": "{{name}} ne forme plus qu’un seul contact.",
+  "readAlong": "Suivi depuis {{source}}, lecture seule.",
+  "readOnly": "Lecture seule : {{name}} peut le modifier.",
+  "allReadOnly": "Lecture seule : vous ne pouvez modifier aucun d’eux.",
+  "exportFile": "Contacts.vcf"
+}

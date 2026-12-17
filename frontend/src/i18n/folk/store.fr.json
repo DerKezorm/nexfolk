@@ -1,0 +1,27 @@
+{
+  "unknown": "Inconnu",
+  "noName": "Sans nom",
+  "filter": {
+    "all": "Tous les contacts",
+    "book": "Carnet d’adresses",
+    "favourites": "Favoris",
+    "label": "Étiquette",
+    "newFromPhone": "Nouveaux depuis un téléphone"
+  },
+  "today": "aujourd’hui",
+  "tomorrow": "demain",
+  "inDays_one": "dans {{count}} jour",
+  "inDays_other": "dans {{count}} jours",
+  "never": "jamais",
+  "source": {
+    "movedAt": "transféré : {{when}}",
+    "pulled": "dernière récupération : {{when}}",
+    "returned": "renvoyé : {{when}}",
+    "synced": "Dernière synchro : {{when}}"
+  },
+  "reason": {
+    "sameNumber": "Même numéro {{value}}",
+    "sameMail": "Même adresse e-mail {{value}}",
+    "sameName": "Même nom"
+  }
+}

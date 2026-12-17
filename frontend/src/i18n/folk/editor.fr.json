@@ -1,0 +1,167 @@
+{
+  "kind": {
+    "label": "Type",
+    "mobile": "mobile",
+    "home": "domicile",
+    "work": "travail",
+    "homeFax": "fax domicile",
+    "workFax": "fax travail",
+    "pager": "bipeur"
+  },
+  "error": {
+    "noName": "Saisissez un nom ou une entreprise.",
+    "badMail": "« {{address}} » n’est pas une adresse e-mail.",
+    "noBook": "Choisissez un carnet d’adresses.",
+    "photoTooBig": "L’image est trop grande (20 Mo au maximum)."
+  },
+  "saved": "Enregistré. Les appareils récupèrent la modification à leur prochaine synchronisation.",
+  "created": "{{name}} créé dans « {{book}} ».",
+  "noName": "Sans nom",
+  "conflict": {
+    "title": "Modifié entre-temps",
+    "someone": "Quelqu’un",
+    "text": "{{who}} a modifié {{name}} pendant que vous l’éditiez.",
+    "hint": "« Prendre leur version » abandonne vos modifications. « Garder la mienne » écrit votre version par-dessus.",
+    "takeTheirs": "Prendre leur version",
+    "saveMine": "Garder la mienne",
+    "theirsApplies": "L’autre version s’applique."
+  },
+  "newContact": "Nouveau contact",
+  "book": "Carnet d’adresses",
+  "sharedWith": "partagé avec {{names}}",
+  "cancel": "Annuler",
+  "save": "Enregistrer",
+  "locked": {
+    "source": "Lecture seule depuis {{source}} : les champs du téléphone se modifient dans {{source}}.",
+    "owner": "Lecture seule : {{name}} peut modifier les champs partagés.",
+    "unknown": "Inconnu",
+    "canAdd": "Vous pouvez ajouter des relations et des dates anniversaires.",
+    "yours": "Favori, étiquettes et idées de cadeaux sont à vous."
+  },
+  "onPhone": {
+    "title": "Sur le téléphone",
+    "hint": "arrive sur tous les appareils"
+  },
+  "field": {
+    "title": "Titre",
+    "titleExample": "Dr",
+    "given": "Prénom",
+    "middle": "Autres prénoms",
+    "family": "Nom",
+    "suffix": "Suffixe",
+    "suffixExample": "Jr",
+    "nickname": "Surnom",
+    "company": "Entreprise",
+    "department": "Service",
+    "position": "Fonction"
+  },
+  "phone": {
+    "title": "Téléphone",
+    "number": "Numéro",
+    "remove": "Retirer le numéro"
+  },
+  "mail": {
+    "title": "E-mail",
+    "address": "Adresse e-mail",
+    "remove": "Retirer l’adresse e-mail"
+  },
+  "address": {
+    "title": "Adresse postale",
+    "street": "Rue",
+    "zip": "Code postal",
+    "city": "Ville",
+    "region": "Région",
+    "country": "Pays",
+    "remove": "Retirer l’adresse",
+    "add": "Adresse"
+  },
+  "web": {
+    "title": "Adresse web",
+    "remove": "Retirer l’adresse web",
+    "hint": "Aussi pour les profils sur les réseaux sociaux. En tant qu’adresses web, ils arrivent sur tous les appareils."
+  },
+  "birthday": {
+    "title": "Anniversaire",
+    "yearUnknown": "Année inconnue",
+    "noYear": "Sans année, le jour et le mois arrivent sur le téléphone ; seul l’âge manque.",
+    "day": "Jour",
+    "month": "Mois",
+    "year": "Année",
+    "error": {
+      "incomplete": "Saisissez le jour et le mois de l’anniversaire.",
+      "year": "Saisissez l’année de naissance sur quatre chiffres, ou cochez « Année inconnue ».",
+      "invalid": "Ce mois n’a pas ce jour."
+    }
+  },
+  "note": {
+    "title": "Note",
+    "placeholder": "Visible par tous ceux qui voient ce carnet d’adresses, sur le téléphone aussi."
+  },
+  "photo": {
+    "title": "Photo",
+    "new": "Nouvelle image, utilisée à l’enregistrement.",
+    "gone": "L’image disparaît à l’enregistrement, sur les téléphones aussi.",
+    "hint": "Vous choisissez le cadrage ; elle part sur le téléphone en carré et réduite.",
+    "input": "Image du contact",
+    "remove": "Retirer l’image",
+    "other": "Autre image",
+    "choose": "Choisir une image",
+    "crop": "Modifier le cadrage",
+    "fromImmich": "Depuis Immich",
+    "immichFor": "Photo pour {{name}}"
+  },
+  "onlyHere": {
+    "title": "Seulement dans nexfolk",
+    "hint": "n’arrive sur aucun téléphone"
+  },
+  "relation": {
+    "title": "Relations",
+    "one": "Relation",
+    "person": "Personne",
+    "choosePerson": "Choisir une personne",
+    "is": "est",
+    "kind": "Ce qu’est la personne",
+    "kindExample": "Mère",
+    "hint": "Ce qu’est la personne pour {{name}}. Le lien inverse apparaît alors sur sa fiche.",
+    "hintUnnamed": "Ce qu’est la personne pour ce contact. Le lien inverse apparaît alors sur sa fiche.",
+    "back": "Sur la fiche de {{other}} : {{me}} est {{kind}}.",
+    "backUnnamed": "Sur la fiche de {{other}} : ce contact est {{kind}}.",
+    "readOnly": "Rien n’est ajouté sur la fiche de {{other}} : vous pouvez seulement consulter ce carnet d’adresses.",
+    "readAlong": "Rien n’est ajouté sur la fiche de {{other}} : ce carnet d’adresses est suivi depuis {{source}}.",
+    "remove": "Retirer la relation"
+  },
+  "anniversary": {
+    "title": "Dates anniversaires",
+    "one": "Date anniversaire",
+    "example": "Anniversaire de mariage",
+    "date": "Date",
+    "remove": "Retirer la date anniversaire"
+  },
+  "account": {
+    "title": "Compte dans nexfolk",
+    "none": "Aucun compte",
+    "hint": "Simple indication de qui est qui. Aucune app n’en tire de droits."
+  },
+  "forYou": {
+    "title": "Rien que pour vous",
+    "hint": "personne d’autre ne le voit",
+    "favourite": "Favori",
+    "labels": "Étiquettes",
+    "noLabels": "Aucune étiquette pour l’instant.",
+    "gifts": "Idées de cadeaux",
+    "idea": "Idée",
+    "removeIdea": "Retirer l’idée"
+  },
+  "crop": {
+    "title": "Recadrer",
+    "hint": "Faites glisser l’image pour la placer. Zoomez avec le curseur, la molette de la souris ou + et −.",
+    "face": "Cadré autour du visage reconnu par Immich. Vous pouvez le déplacer et zoomer.",
+    "window": "Cadrage, déplaçable",
+    "keys": "Les flèches le déplacent, plus et moins zooment.",
+    "zoom": "Taille du cadrage",
+    "smaller": "Plus d’image",
+    "larger": "Plus près",
+    "round": "Voici comment la photo part sur le téléphone. Beaucoup de téléphones l’affichent ronde, sans les coins.",
+    "take": "Utiliser"
+  }
+}

@@ -220,10 +220,10 @@ def test_the_list_names_the_built_in_languages_first_and_keeps_the_fields_of_bef
     put(folder, "de.json", {"save": "Sichern!"})
     entries = client.get("/api/locales").json()
     assert [(entry["code"], entry["built_in"], entry["own"]) for entry in entries] == [
-        ("de", True, True), ("en", True, False), ("es", False, True),
+        ("de", True, True), ("en", True, False), ("fr", True, False), ("es", False, True),
     ]
     assert all({"code", "name", "keys"} <= set(entry) for entry in entries)
-    assert entries[0]["keys"] == 1 and entries[2] == {"code": "es", "name": "Español", "keys": 3, "built_in": False,
+    assert entries[0]["keys"] == 1 and entries[3] == {"code": "es", "name": "Español", "keys": 3, "built_in": False,
                                                       "own": True}
 
 

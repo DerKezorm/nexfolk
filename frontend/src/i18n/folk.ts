@@ -19,3 +19,4 @@ function part(language: string): Texts {
 
 export const folkDe: Texts = { folk: part('de') }
 export const folkEn: Texts = { folk: part('en') }
+export const folkFr: Texts = { folk: part('fr') }

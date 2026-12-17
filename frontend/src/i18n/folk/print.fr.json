@@ -1,0 +1,11 @@
+{
+  "sheetOption": "{{name}} · {{width}} × {{height}} mm · {{number}} par planche",
+  "selection_one": "{{count}} contact sélectionné",
+  "selection_other": "{{count}} contacts sélectionnés",
+  "fileName": "Étiquettes d’adresse {{name}}",
+  "fileNameAll": "Étiquettes d’adresse",
+  "loading": "Préparation des étiquettes …",
+  "selectionButton": "Étiquettes d’adresse",
+  "start": "Première étiquette libre",
+  "startHint": "Pour une planche déjà entamée : les étiquettes précédentes restent vides. Compté ligne par ligne depuis le coin supérieur gauche."
+}

@@ -1,0 +1,110 @@
+{
+  "kind": {
+    "mobile": "mobile",
+    "home": "domicile",
+    "work": "travail",
+    "homeFax": "fax domicile",
+    "workFax": "fax travail",
+    "pager": "bipeur"
+  },
+  "soon": {
+    "today": "aujourd’hui",
+    "tomorrow": "demain",
+    "inDays_one": "dans {{count}} jour",
+    "inDays_other": "dans {{count}} jours"
+  },
+  "noName": "Sans nom",
+  "unknown": "Inconnu",
+  "sharedWith": "partagé avec {{names}}",
+  "from": "de {{name}}",
+  "favourite": {
+    "add": "Ajouter aux favoris",
+    "remove": "Retirer des favoris",
+    "title": "Favori · rien que pour vous"
+  },
+  "edit": "Modifier",
+  "more": "Plus",
+  "menu": {
+    "labels": "Étiquettes …",
+    "move": "Déplacer vers un autre carnet d’adresses …",
+    "copy": "Copier dans un autre carnet d’adresses",
+    "copied": "Copie dans « {{book}} ». Les appareils qui ont les deux carnets d’adresses affichent maintenant le contact en double.",
+    "vcard": "Télécharger en vCard",
+    "delete": "Supprimer …",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteText": "Le contact disparaît de « {{book}} » et de tous les appareils. Il reste 30 jours dans la corbeille.",
+    "deleteTextShared": "Le contact disparaît de « {{book}} » pour toutes les personnes avec qui il est partagé, et de tous les appareils. Il reste 30 jours dans la corbeille.",
+    "deleteYes": "Supprimer",
+    "readAlong": "Suivi depuis {{source}}, lecture seule.",
+    "readOnly": "Lecture seule : {{name}} peut le modifier."
+  },
+  "banner": {
+    "source": "« {{book}} » est seulement lu depuis {{source}}. Les modifications se font dans {{source}}.",
+    "owner": "« {{book}} » appartient à {{name}}. Vous pouvez le consulter.",
+    "yours": "Favori, étiquettes et idées de cadeaux sont à vous et peuvent quand même être définis."
+  },
+  "onPhone": {
+    "title": "Sur le téléphone",
+    "fromSource": "Arrive sur le téléphone directement depuis {{source}}, pas via nexfolk.",
+    "fromBook": "Arrive sur tous les appareils qui ont « {{book}} ».",
+    "empty": "Aucun champ pour le téléphone.",
+    "nickname": "Surnom",
+    "note": "Note"
+  },
+  "birthday": {
+    "title": "Anniversaire",
+    "turns": "aura {{age}} ans",
+    "inNextime": "dans nextime, dans le calendrier « Anniversaires »",
+    "yearUnknown": "année inconnue",
+    "noYear": "Sans année : le jour et le mois arrivent sur le téléphone, il n’y a pas d’âge."
+  },
+  "onlyHere": {
+    "title": "Seulement dans nexfolk",
+    "add": "Ajouter",
+    "empty": "Aucune relation ni date anniversaire pour l’instant.",
+    "nth_one": "{{count}} an",
+    "nth_other": "{{count}} ans",
+    "accountStart": "Est le compte de",
+    "accountEnd": "dans nexfolk.",
+    "accountHint": "Simple indication de qui est qui. Les mentions et notifications passent par les comptes propres à chaque app."
+  },
+  "gifts": {
+    "title": "Idées de cadeaux",
+    "onlyYou": "rien que pour vous",
+    "empty": "Aucune idée pour l’instant.",
+    "reopen": "Rouvrir",
+    "given": "Offert",
+    "placeholder": "Noter une idée",
+    "new": "Nouvelle idée de cadeau",
+    "add": "Ajouter"
+  },
+  "labels": {
+    "title": "Étiquettes",
+    "change": "Modifier",
+    "none": "Aucune. Les étiquettes n’appartiennent qu’à vous et n’arrivent sur aucun téléphone."
+  },
+  "apps": {
+    "title": "Dans les autres apps",
+    "open": "ouvrir",
+    "openIn": "Ouvrir dans {{app}}",
+    "lastOn": "dernière fois le {{day}}",
+    "others_one": "et {{count}} autre",
+    "others_other": "et {{count}} autres",
+    "events_one": "{{count}} événement",
+    "events_other": "{{count}} événements",
+    "tasks_one": "{{count}} tâche ouverte",
+    "tasks_other": "{{count}} tâches ouvertes",
+    "openTask": "tâche ouverte",
+    "due": "échéance le {{day}}",
+    "mails_one": "{{count}} e-mail",
+    "mails_other": "{{count}} e-mails",
+    "documents_one": "{{count}} document",
+    "documents_other": "{{count}} documents",
+    "lastDocument": "dernier : {{title}}, {{day}}",
+    "found_one": "{{count}} résultat",
+    "found_other": "{{count}} résultats",
+    "daysAgo_one": "il y a {{count}} jour",
+    "daysAgo_other": "il y a {{count}} jours"
+  },
+  "changedBy": "modifié en dernier par {{name}} le {{day}}"
+}

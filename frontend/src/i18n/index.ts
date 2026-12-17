@@ -1,5 +1,5 @@
 /**
- * Languages. English and German ship with the app; the operator can add more as JSON files, which the
+ * Languages. English, German and French ship with the app; the operator can add more as JSON files, which the
  * server offers under `/api/locales` (the shared module `vendor/nexsprachen`: the list, the files, the choices of the
  * language menus).
  *
@@ -21,9 +21,11 @@ import { initReactI18next } from 'react-i18next'
 import { kontenVariables } from '../vendor/nexkonten/konten'
 import kontenDe from '../vendor/nexkonten/konten.de.json'
 import kontenEn from '../vendor/nexkonten/konten.en.json'
+import kontenFr from '../vendor/nexkonten/konten.fr.json'
 import { postVariables } from '../vendor/nexpost/post'
 import postDe from '../vendor/nexpost/post.de.json'
 import postEn from '../vendor/nexpost/post.en.json'
+import postFr from '../vendor/nexpost/post.fr.json'
 import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import { ownLanguages, useLanguageOptions, type LanguageOption } from '../vendor/nexsprachen/languages'
 import { CODE, languageForModules, SPRACHEN_TEXTS, withModules } from '../vendor/nexsprachen/sprachen'
@@ -41,25 +43,34 @@ import oidcDe from '../vendor/nexoidc/oidc.de.json'
 import oidcEn from '../vendor/nexoidc/oidc.en.json'
 import ownDe from './de.json'
 import ownEn from './en.json'
-import { folkDe, folkEn } from './folk'
+import ownFr from './fr.json'
+import oidcFr from './oidc.fr.json'
+import { folkDe, folkEn, folkFr } from './folk'
 
 type Texts = Record<string, unknown>
 
 /** nexfolk's own texts with the shared sign-in texts, the account texts and the mail texts. */
 const en: Texts = { ...ownEn, ...folkEn, ...oidcWording(oidcEn, { singleAccount: false, invitations: true }), ...kontenEn, ...postEn }
 const de: Texts = { ...ownDe, ...folkDe, ...oidcWording(oidcDe, { singleAccount: false, invitations: true }), ...kontenDe, ...postDe }
+/**
+ * The shared module has no French yet, so nexfolk keeps the French words of the module next to its own, in the same
+ * shape as `oidc.en.json` (as nexdiary does). When the module brings `oidc.fr.json` itself, this file goes to the module.
+ */
+const fr: Texts = { ...ownFr, ...folkFr, ...oidcWording(oidcFr, { singleAccount: false, invitations: true }), ...kontenFr, ...postFr }
 /** What `{{app}}` stands for in the shared texts. */
 export const APP_NAME = 'nexfolk'
 
 export const SHIPPED: Record<string, { name: string; texts: Texts }> = {
   en: { name: 'English', texts: en },
   de: { name: 'Deutsch', texts: de },
+  fr: { name: 'Français', texts: fr },
 }
 
 /** The built-in languages for the language menus, as the server names them. */
 export const BUILT_IN = [
   { code: 'de', name: 'Deutsch' },
   { code: 'en', name: 'English' },
+  { code: 'fr', name: 'Français' },
 ] as const
 
 /** nexfolk's English texts as i18next has them (without the modules' words, see `templateTexts`). */

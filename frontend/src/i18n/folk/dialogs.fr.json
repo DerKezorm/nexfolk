@@ -1,0 +1,183 @@
+{
+  "color": "Couleur",
+  "name": "Nom",
+  "namePlaceholder": "par exemple Club",
+  "save": "Enregistrer",
+  "create": "Créer",
+  "check": "Vérifier",
+  "contacts_one": "{{count}} contact",
+  "contacts_other": "{{count}} contacts",
+  "sourceName": {
+    "icloud": "iCloud",
+    "google": "Google",
+    "carddav": "CardDAV"
+  },
+  "book": {
+    "editTitle": "Modifier le carnet d’adresses",
+    "newTitle": "Nouveau carnet d’adresses",
+    "created": "« {{name}} » créé. Sous Réglages › Mon compte › Sur iPhone et ailleurs, vous choisissez quels appareils le reçoivent.",
+    "lookHint": "Le symbole et la couleur n’existent que dans nexfolk. Le téléphone reçoit le nom."
+  },
+  "look": {
+    "colors": {
+      "honey": "Miel",
+      "orange": "Orange",
+      "red": "Rouge",
+      "berry": "Framboise",
+      "violet": "Violet",
+      "blue": "Bleu",
+      "sky": "Ciel",
+      "teal": "Sarcelle",
+      "green": "Vert",
+      "lime": "Citron vert",
+      "gray": "Gris",
+      "silver": "Gris clair"
+    }
+  },
+  "add": {
+    "title": "Ajouter un carnet d’adresses",
+    "choose": "Choisir",
+    "hint": "Depuis iCloud et les autres serveurs CardDAV, nexfolk transfère les contacts une fois. Le suivi permanent viendra plus tard.",
+    "ways": {
+      "neu": {
+        "title": "Nouveau carnet d’adresses",
+        "text": "Vide, conservé uniquement dans nexfolk."
+      },
+      "icloud": {
+        "title": "Depuis iCloud",
+        "text": "Avec votre compte Apple et un mot de passe pour app."
+      },
+      "google": {
+        "title": "Depuis Google",
+        "text": "Personnel, ou le Google Workspace de votre entreprise."
+      },
+      "carddav": {
+        "title": "Un autre serveur CardDAV",
+        "text": "Nextcloud, Fastmail, Synology et autres."
+      },
+      "vcard": {
+        "title": "Importer un fichier vCard",
+        "text": "Un fichier .vcf venant d’un autre programme."
+      }
+    }
+  },
+  "label": {
+    "editTitle": "Modifier l’étiquette",
+    "newTitle": "Nouvelle étiquette",
+    "nameHint": "Les étiquettes n’appartiennent qu’à vous et peuvent contenir des contacts de tous les carnets d’adresses. Elles n’arrivent jamais sur un téléphone."
+  },
+  "print": {
+    "title": "Imprimer des étiquettes d’adresse",
+    "bookOption": "Carnet d’adresses {{name}}",
+    "labelOption": "Étiquette {{name}}",
+    "for": "Pour",
+    "sheet": "Planche",
+    "household": "Une étiquette par foyer",
+    "householdHint": "Une même adresse devient « Ruth et Herbert Hollis », trois personnes ou plus d’une même famille « Famille Hollis ».",
+    "labels_one": "{{count}} étiquette",
+    "labels_other": "{{count}} étiquettes",
+    "onSheets_one": "sur {{count}} planche",
+    "onSheets_other": "sur {{count}} planches",
+    "withoutAddress": "{{count}} sans adresse non inclus",
+    "pdf": "Télécharger le PDF"
+  },
+  "move": {
+    "title_one": "Déplacer {{count}} contact",
+    "title_other": "Déplacer {{count}} contacts",
+    "sharedWith": "partagé avec {{names}}",
+    "readOnly_one": "{{count}} d’entre eux se trouve dans un carnet d’adresses que vous pouvez seulement consulter. Il reste où il est.",
+    "readOnly_other": "{{count}} d’entre eux se trouvent dans un carnet d’adresses que vous pouvez seulement consulter. Ils restent où ils sont.",
+    "devicesHint": "Les appareils qui ont le nouveau carnet d’adresses récupèrent les contacts à la prochaine synchronisation. Les personnes avec qui vous le partagez les voient alors aussi.",
+    "go": "Déplacer"
+  },
+  "copy": {
+    "title_one": "Copier {{count}} contact",
+    "title_other": "Copier {{count}} contacts",
+    "devicesHint": "Les copies sont des fiches à part : ce que vous modifiez sur l’une ne touche qu’elle. Les appareils qui ont le carnet d’adresses les récupèrent à la prochaine synchronisation.",
+    "go": "Copier"
+  },
+  "drop": {
+    "title_one": "{{count}} contact vers « {{name}} »",
+    "title_other": "{{count}} contacts vers « {{name}} »",
+    "text_one": "Copier place une deuxième fiche dans « {{name}} », déplacer retire le contact de son carnet d’adresses actuel.",
+    "text_other": "Copier place des deuxièmes fiches dans « {{name}} », déplacer retire les contacts de leurs carnets d’adresses actuels.",
+    "textCopy_one": "Copier place une deuxième fiche dans « {{name}} », l’original reste où il est.",
+    "textCopy_other": "Copier place des deuxièmes fiches dans « {{name}} », les originaux restent où ils sont.",
+    "readOnly": "Rien ne peut être déplacé hors d’un carnet d’adresses que vous pouvez seulement consulter, seulement copié.",
+    "already_one": "{{count}} contact est déjà dans « {{name}} » et n’est pas inclus.",
+    "already_other": "{{count}} contacts sont déjà dans « {{name}} » et ne sont pas inclus.",
+    "allThere_one": "Le contact est déjà dans « {{name}} ».",
+    "allThere_other": "Les contacts sont tous déjà dans « {{name}} ».",
+    "copied_one": "{{count}} contact copié dans « {{name}} »",
+    "copied_other": "{{count}} contacts copiés dans « {{name}} »",
+    "moved_one": "{{count}} contact déplacé vers « {{name}} »",
+    "moved_other": "{{count}} contacts déplacés vers « {{name}} »"
+  },
+  "pick": {
+    "title": "Étiquettes",
+    "forName": "Pour {{name}}. Les étiquettes n’appartiennent qu’à vous et n’arrivent jamais sur un téléphone.",
+    "forCount_one": "Pour {{count}} contact. Les étiquettes n’appartiennent qu’à vous et n’arrivent jamais sur un téléphone.",
+    "forCount_other": "Pour {{count}} contacts. Les étiquettes n’appartiennent qu’à vous et n’arrivent jamais sur un téléphone.",
+    "newLabel": "Nouvelle étiquette …"
+  },
+  "password": {
+    "appSpecific": "Mot de passe pour app",
+    "plain": "Mot de passe",
+    "kept": "Le mot de passe est enregistré dans nexfolk.",
+    "change": "Saisir un nouveau mot de passe",
+    "keptOnce": "nexfolk l’enregistre chiffré et ne le redemande que lorsqu’il ne fonctionne plus."
+  },
+  "back": {
+    "title": "Retour vers {{source}}",
+    "write": "Écrire dans {{source}}",
+    "intro": "nexfolk écrit les contacts de ces carnets d’adresses dans votre compte {{source}} ({{account}}).",
+    "introIcloud": "iCloud n’a qu’un seul carnet d’adresses ; chaque carnet d’adresses nexfolk y devient une liste.",
+    "introOther": "Chaque contact y reçoit le nom de son carnet d’adresses comme catégorie.",
+    "goes_one": "{{count}} contact part vers {{source}}.",
+    "goes_other": "{{count}} contacts partent vers {{source}}.",
+    "there_one": "{{count}} s’y trouve déjà et ne sera pas créé en double.",
+    "there_other": "{{count}} s’y trouvent déjà et ne seront pas créés en double.",
+    "stays": "Les étiquettes, idées de cadeaux et relations restent dans nexfolk.",
+    "after": "Ensuite, sur le téléphone : réactivez les contacts {{source}} et retirez nexfolk. nexfolk ne supprime rien lui-même, ni ici ni dans {{source}}.",
+    "written_one": "{{count}} contact écrit dans {{source}}",
+    "written_other": "{{count}} contacts écrits dans {{source}}",
+    "wereThere_one": "{{count}} s’y trouvait déjà",
+    "wereThere_other": "{{count}} s’y trouvaient déjà"
+  },
+  "fetch": {
+    "title": "Récupérer les nouveautés de {{source}}",
+    "go": "Récupérer",
+    "intro": "nexfolk cherche dans {{source}} ({{account}}) ce qui a été ajouté depuis le transfert. Il ne récupère pas deux fois ce qu’il a déjà, et ce que vous avez modifié ici reste.",
+    "nothing": "Rien n’a été ajouté dans {{source}} que nexfolk n’ait déjà.",
+    "found_one": "Depuis le transfert, un contact a été ajouté dans {{source}}",
+    "found_other": "Depuis le transfert, {{count}} contacts ont été ajoutés dans {{source}}",
+    "missing_one": "et un y a été modifié depuis",
+    "missing_other": "et {{count}} y ont été modifiés depuis",
+    "noTwice": "nexfolk ne récupère pas deux fois ce qu’il a déjà.",
+    "rows": "Nouveaux dans {{source}}",
+    "new": "nouveau",
+    "goesTo": "{{name}} va dans",
+    "skip": "ne pas récupérer",
+    "supplemented": "complété · {{what}}",
+    "supplementIn": "Compléter {{name}} dans « {{book}} »",
+    "footer": "nexfolk retient « ne pas récupérer » : le contact ne réapparaîtra plus ici. Seul ce qui a changé là-bas depuis la dernière récupération est repris ; ce que vous avez modifié dans nexfolk reste.",
+    "doneNew": "Nouveaux récupérés : {{count}}",
+    "doneSupplemented": "complétés : {{count}}",
+    "doneSkipped": "non récupérés : {{count}} (ils ne reviendront pas)"
+  },
+  "what": {
+    "phones": "nouveau numéro de téléphone",
+    "emails": "nouvelle adresse e-mail",
+    "addresses": "nouvelle adresse",
+    "urls": "nouvelle adresse web",
+    "prefix": "titre",
+    "middle": "autres prénoms",
+    "suffix": "suffixe du nom",
+    "nickname": "surnom",
+    "org": "entreprise",
+    "department": "service",
+    "title": "fonction",
+    "birthday": "anniversaire",
+    "note": "note"
+  }
+}

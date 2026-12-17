@@ -1,0 +1,349 @@
+{
+  "about": {
+    "project": "Page du projet",
+    "releases": "Versions publiées",
+    "subtitle": "Des contacts pour les familles et les petits groupes, auto-hébergés.",
+    "updates": {
+      "otherCalls": "les sources des carnets d’adresses suivis (iCloud, Google ou un serveur CardDAV), toutes les 15 minutes"
+    },
+    "version": "Version"
+  },
+  "accounts": {
+    "countBooks_one": "{{count}} carnet d’adresses",
+    "countBooks_other": "{{count}} carnets d’adresses",
+    "countContacts_one": "{{count}} contact",
+    "countContacts_other": "{{count}} contacts",
+    "countSharedBooks_one": "{{count}} carnet d’adresses partagé",
+    "countSharedBooks_other": "{{count}} carnets d’adresses partagés",
+    "removeNumbers": "Ce compte a {{books}} avec {{contacts}}, dont {{shared}}. Un carnet d’adresses que d’autres peuvent modifier passe à l’un d’eux au lieu de disparaître.",
+    "withdrawn": "Invitation retirée.",
+    "privacy": "En tant qu’opérateur, vous voyez les noms, les adresses, la façon dont chacun se connecte et la dernière visite d’un compte, mais jamais les contacts, les carnets d’adresses ni les mots de passe des appareils."
+  },
+  "app": {
+    "home": "Vers l’accueil",
+    "mainMenu": "Menu principal",
+    "openMenu": "Ouvrir le menu"
+  },
+  "auth": {
+    "backToLogin": "Vers la connexion",
+    "code": {
+      "back": "Retour au mot de passe",
+      "label": "Code",
+      "text": "Le code de votre application d’authentification, ou un code de récupération.",
+      "title": "Second facteur"
+    },
+    "invite": {
+      "expiredText": "Cette invitation a expiré. Demandez-en une nouvelle.",
+      "expiredTitle": "Invitation expirée",
+      "haveAccount": "Une session est déjà ouverte au nom de {{name}}.",
+      "invalidText": "Cette invitation a déjà été utilisée ou a été retirée.",
+      "invalidTitle": "Invitation non valide",
+      "noWay": "Aucun compte ne peut être créé ici pour le moment. Demandez à l’opérateur.",
+      "submit": "Créer le compte",
+      "text": "Créez votre compte, et vous pourrez commencer.",
+      "textBy": "{{by}} vous invite sur nexfolk. Créez votre compte, et vous pourrez commencer.",
+      "title": "Invitation à nexfolk",
+      "toApp": "Vers nexfolk"
+    },
+    "login": {
+      "ended": "Votre session a pris fin. Reconnectez-vous.",
+      "noAccount": "Pas de compte ? Demandez une invitation à l’opérateur.",
+      "submit": "Connexion",
+      "title": "Se connecter à nexfolk"
+    },
+    "reset": {
+      "doneText": "Connectez-vous maintenant avec votre nouveau mot de passe.",
+      "doneTitle": "Mot de passe défini",
+      "expiredText": "Ce lien a expiré. Demandez-en un nouveau à l’opérateur.",
+      "expiredTitle": "Lien expiré",
+      "invalidText": "Ce lien a déjà été utilisé ou a été remplacé par un plus récent.",
+      "invalidTitle": "Lien non valide",
+      "submit": "Définir le mot de passe",
+      "text": "Pour {{name}}. Toutes les connexions dans un navigateur prennent fin ; vous vous connectez ensuite avec le nouveau mot de passe et voyez quels appareils ont encore accès.",
+      "title": "Définir un nouveau mot de passe"
+    }
+  },
+  "columns": {
+    "sidebar": "Largeur de la barre latérale",
+    "list": "Largeur de la liste des contacts",
+    "hint": "Faites glisser ou utilisez les flèches pour changer la largeur ; double-cliquez pour la réinitialiser."
+  },
+  "common": {
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "copied": "Copié",
+    "copy": "Copier",
+    "done": "Terminé"
+  },
+  "errors": {
+    "account_blocked": "Ce compte est bloqué. Demandez à l’opérateur.",
+    "account_locked": "Trop de mots de passe erronés. Le compte est bloqué pendant un quart d’heure.",
+    "already_set_up": "nexfolk est déjà configuré.",
+    "avatar_not_a_picture": "Ce n’est pas une image acceptée par nexfolk (JPEG, PNG, WebP, GIF, HEIC ou AVIF).",
+    "avatar_too_large": "L’image est trop grande ({{max_mb}} Mo au maximum).",
+    "backup_damaged": "La sauvegarde est endommagée. Rien n’a été modifié.",
+    "backup_invalid": "Ce n’est pas une sauvegarde nexfolk.",
+    "backup_too_new": "Cette sauvegarde vient d’une version plus récente de nexfolk. Mettez d’abord nexfolk à jour.",
+    "book_icon_invalid": "nexfolk ne connaît pas ce symbole.",
+    "book_name_missing": "Saisissez un nom pour le carnet d’adresses.",
+    "book_not_found": "Ce carnet d’adresses n’existe pas ou n’est pas partagé avec vous.",
+    "book_not_yours": "Seul le propriétaire du carnet d’adresses peut faire cela.",
+    "book_read_only": "Vous pouvez seulement consulter ce carnet d’adresses.",
+    "books_missing": "Choisissez au moins un carnet d’adresses.",
+    "browser_only": "Cela ne fonctionne que dans un navigateur.",
+    "busy": "nexfolk est occupé. Réessayez dans un instant.",
+    "cannot_block_self": "Vous ne pouvez pas vous bloquer vous-même.",
+    "cannot_delete_self": "Vous ne pouvez pas supprimer votre propre compte.",
+    "cannot_demote_self": "Vous ne pouvez pas vous retirer le rôle d’opérateur.",
+    "client_required": "La requête n’indiquait pas quel onglet l’a envoyée. Rechargez la page.",
+    "contact_changed": "Quelqu’un a modifié ce contact entre-temps.",
+    "contact_name_missing": "Saisissez un nom ou une entreprise.",
+    "contact_not_found": "Ce contact n’existe plus.",
+    "current_password_missing": "Saisissez votre mot de passe actuel.",
+    "device_name_missing": "Saisissez un nom pour l’appareil.",
+    "device_name_too_long": "Le nom est trop long : 80 caractères au maximum.",
+    "display_name_empty": "Saisissez un nom.",
+    "duration_not_allowed": "Cette durée n’est pas proposée.",
+    "email_missing": "Saisissez votre adresse e-mail.",
+    "email_taken": "Un autre compte utilise déjà cette adresse e-mail.",
+    "empty": "Le fichier est vide.",
+    "fresh_sign_in_required": "Pour cela, reconnectez-vous d’abord auprès de votre fournisseur : il faut une connexion datant de moins de {{minutes}} minutes. Vous revenez ici ensuite.",
+    "google_api_off": "Google a refusé : l’API « Google Contacts CardDAV API » n’est pas activée dans le projet Google. L’opérateur l’active dans la Google Cloud Console sous APIs & Services › Library.",
+    "google_change_needs_confirm": "Avec d’autres valeurs, chaque compte devra reconnecter Google (comptes connectés en ce moment : {{count}}).",
+    "google_client_id_missing": "Saisissez l’ID client.",
+    "google_client_id_wrong": "Google ne connaît pas cet ID client. Il se termine par .apps.googleusercontent.com.",
+    "google_expired": "Google n’accepte plus cette connexion. Reconnectez Google.",
+    "google_not_connected": "Ce compte Google n’est plus connecté. Reconnectez-le.",
+    "google_not_ready": "Google n’est pas encore configuré sur ce serveur.",
+    "google_secret_missing": "Saisissez le secret client.",
+    "google_secret_wrong": "Le secret client ne correspond pas à cet ID client.",
+    "google_unreachable": "Google ne répond pas. Réessayez dans un instant.",
+    "https_required": "Les logiciels de carnet d’adresses ne se connectent qu’en HTTPS.",
+    "internal_error": "Cela n’a pas fonctionné.",
+    "invalid_account_name": "Un nom de connexion compte de 2 à 64 caractères : lettres sans accents, chiffres, point, tiret ou tiret bas, sans espaces.",
+    "invalid_days": "Choisissez l’une des durées proposées.",
+    "invalid_email": "Ce n’est pas une adresse e-mail.",
+    "invalid_input": "La saisie n’est pas valide.",
+    "invalid_role": "Droit inconnu.",
+    "invalid_url": "Saisissez une adresse commençant par http:// ou https://.",
+    "invite_expired": "Cette invitation a expiré. Demandez-en une nouvelle.",
+    "invite_invalid": "L’invitation a expiré ou a déjà été utilisée.",
+    "label_name_missing": "Saisissez un nom pour l’étiquette.",
+    "label_not_found": "Cette étiquette n’existe pas.",
+    "last_operator": "nexfolk a besoin d’au moins un opérateur.",
+    "log_level_from_environment": "Le niveau de journalisation est fixé par NEXFOLK_LOG_LEVEL.",
+    "mail_failed": "Le serveur de messagerie n’a pas accepté l’e-mail.",
+    "mail_off": "Aucun serveur de messagerie n’est configuré.",
+    "name_taken": "Ce nom est déjà pris.",
+    "network": "Le serveur est injoignable.",
+    "no_addresses": "Aucun de ces contacts n’a d’adresse à imprimer.",
+    "no_offer": "Il n’y a aucune adresse à reprendre.",
+    "not_allowed": "Ce carnet d’adresses est partagé avec vous en lecture seule.",
+    "not_found": "Introuvable, ou inaccessible pour vous.",
+    "not_moved": "Ce carnet d’adresses n’a pas été transféré depuis iCloud ou un serveur CardDAV.",
+    "oidc_account": "Ce compte se connecte via le fournisseur.",
+    "operator_network": "Les réglages de l’opérateur ne sont accessibles que depuis le réseau local.",
+    "operator_only": "Seul l’opérateur peut faire cela.",
+    "own_second_factor_first": "Configurez d’abord votre propre second facteur, sur la page de votre compte.",
+    "password_login_off": "La connexion par mot de passe est désactivée.",
+    "password_mismatch": "Les mots de passe ne correspondent pas.",
+    "password_missing": "Saisissez le mot de passe.",
+    "password_too_short": "Le mot de passe doit comporter au moins {{minimum}} caractères.",
+    "password_unchanged": "Le nouveau mot de passe est identique à l’actuel. Choisissez-en un autre.",
+    "photo_not_a_picture": "Ce n’est pas une image acceptée par nexfolk (JPEG, PNG, WebP, GIF, HEIC ou AVIF).",
+    "photo_too_large": "L’image est trop grande ({{max_mb}} Mo au maximum).",
+    "provider_first": "Configurez d’abord un fournisseur de connexion, sinon personne d’autre que vous ne pourra se connecter.",
+    "public_url_change": "Cette adresse modifie ce que connaît authentik. Confirmez-le d’abord.",
+    "public_url_invalid": "nexfolk ne peut pas utiliser cette adresse. Vérifiez son orthographe.",
+    "public_url_missing": "Les e-mails ont besoin de l’adresse publique de nexfolk ; l’opérateur la définit sous Réglages › Serveur › Connexion.",
+    "public_url_needed": "nexfolk n’a pas encore d’adresse publique. Saisissez-la d’abord.",
+    "reset_expired": "Ce lien a expiré. Demandez-en un nouveau à l’opérateur.",
+    "reset_invalid": "Ce lien a déjà été utilisé ou a été remplacé par un plus récent.",
+    "second_factor_expired": "Trop de codes erronés, ou trop d’attente. Recommencez avec votre mot de passe.",
+    "second_factor_required": "Configurez d’abord votre second facteur dans le navigateur, puis reconnectez l’appareil.",
+    "use_logout": "Déconnectez ce navigateur avec Se déconnecter.",
+    "second_factor_setup_required": "Configurez d’abord votre second facteur.",
+    "second_factor_unavailable": "Le second facteur ne peut pas être vérifié sur cette installation. Demandez à l’opérateur de le réinitialiser.",
+    "setup_code_wrong": "Le code de configuration est incorrect. Il figure dans le journal du serveur.",
+    "setup_expired": "Ce code a expiré.",
+    "setup_invalid": "nexfolk ne connaît pas ce code.",
+    "setup_used": "Ce code a déjà été utilisé.",
+    "sign_in_required": "Connectez-vous d’abord.",
+    "source_address_refused": "nexfolk n’interroge pas cette adresse.",
+    "source_book_missing": "Ce carnet d’adresses n’existe plus.",
+    "source_local_network": "nexfolk n’interroge les adresses du réseau local qu’une fois que l’opérateur l’autorise : Serveur › Connexions › Autres apps nex, « Connexions vers le réseau local ».",
+    "source_not_carddav": "nexfolk n’a trouvé aucun carnet d’adresses à cette adresse.",
+    "source_refused": "Le serveur a refusé le nom ou le mot de passe. iCloud exige un mot de passe pour app.",
+    "source_password_needed": "Saisissez le mot de passe de ce compte.",
+    "source_too_large": "Le serveur a envoyé plus que ce que nexfolk accepte en une fois.",
+    "source_unreachable": "Le serveur est injoignable.",
+    "source_write_failed": "Le serveur n’a pas accepté un contact. Rien n’a été supprimé ; réessayez plus tard.",
+    "source_write_refused": "La source a refusé une modification.",
+    "storage_full": "Le dossier de données est plein. Rien n’a été enregistré ; libérez de la place et réessayez.",
+    "too_large": "Le fichier dépasse la taille autorisée ({{max_mb}} Mo).",
+    "too_many_attempts": "Trop de tentatives. Attendez un instant, puis réessayez.",
+    "too_many_books": "Vous avez atteint le nombre maximal de carnets d’adresses.",
+    "too_many_labels": "Vous avez atteint le nombre maximal d’étiquettes.",
+    "totp_code_wrong": "Le code n’est pas correct. Pour un code de l’application, vérifiez l’heure de votre téléphone. Un code de récupération ne fonctionne qu’une fois.",
+    "totp_enabled": "Le second facteur est déjà activé.",
+    "totp_enrolment_expired": "La configuration a pris trop de temps. Recommencez.",
+    "totp_not_enabled": "Le second facteur n’est pas activé.",
+    "unknown_language": "nexfolk ne propose pas cette langue.",
+    "use_disable": "Désactivez votre propre second facteur sur la page de votre compte.",
+    "vcard_empty": "Le fichier ne contient aucun contact.",
+    "view_invalid": "nexfolk ne connaît pas cet affichage.",
+    "webpush_endpoint": "Le navigateur n’a envoyé aucune adresse valide pour les notifications.",
+    "webpush_failed": "Le service de notifications du navigateur n’a pas accepté la notification de test. Réessayez plus tard.",
+    "webpush_keys": "Le navigateur n’a envoyé aucune clé valide pour les notifications.",
+    "webpush_off": "Les notifications ne sont pas activées dans ce navigateur.",
+    "wrong_credentials": "L’e-mail ou le mot de passe est incorrect.",
+    "wrong_password": "Le mot de passe est incorrect.",
+    "archive_password_needed": "Cette sauvegarde est chiffrée. Saisissez son mot de passe.",
+    "archive_password_short": "Le mot de passe du fichier doit comporter au moins 8 caractères.",
+    "archive_password_wrong": "Le mot de passe de la sauvegarde est incorrect.",
+    "backup_disk_full": "Le disque est plein. Les sauvegardes plus anciennes restent.",
+    "backup_running": "Une sauvegarde est déjà en cours.",
+    "backup_too_large": "Le fichier est plus grand que permis.",
+    "backup_write_failed": "La sauvegarde n’a pas pu être écrite. Les sauvegardes plus anciennes restent.",
+    "keep_invalid": "Entre 1 et 365.",
+    "schedule_invalid": "Désactivée, chaque nuit, chaque semaine ou chaque mois.",
+    "time_invalid": "Saisissez une heure comme 03:00.",
+    "restore_options_invalid": "Les choix pour la restauration ne correspondent pas à cette sauvegarde."
+  },
+  "mcp": {
+    "areas": "Carnets d’adresses",
+    "consentTitle": "Connecter un programme",
+    "requestTitle": "Demande d’un programme",
+    "connectTitle": "Se connecter à une app nex",
+    "tools": {
+      "list_address_books": "Lister les carnets d’adresses",
+      "search_contacts": "Rechercher des contacts",
+      "read_contact": "Lire un contact",
+      "contact_photo": "Photo d’un contact",
+      "upcoming_birthdays": "Anniversaires à venir",
+      "list_labels": "Lister les étiquettes",
+      "create_contact": "Ajouter un contact",
+      "update_contact": "Modifier un contact",
+      "set_labels": "Définir les étiquettes",
+      "trash_contact": "Mettre un contact à la corbeille",
+      "merge_contacts": "Fusionner des contacts"
+    }
+  },
+  "me": {
+    "emailDeclined": "nexfolk ne propose plus cette adresse.",
+    "emailTaken": "Adresse déjà prise.",
+    "linked": "Votre compte est lié à {{name}}.",
+    "password": {
+      "done": "Mot de passe changé. Les autres navigateurs et appareils connectés doivent se reconnecter.",
+      "submit": "Changer le mot de passe"
+    },
+    "profile": {
+      "saved": "Profil enregistré."
+    },
+    "sessions": {
+      "done": "Tous les autres navigateurs et appareils connectés sont déconnectés."
+    },
+    "setupFirst": "L’opérateur exige un second facteur. Configurez-le ici, puis vous pourrez continuer.",
+    "unlinked": "Votre compte n’est plus lié à {{name}}.",
+    "picture": {
+      "remove": "Retirer l’image",
+      "saved": "Photo de profil enregistrée.",
+      "removed": "Photo de profil retirée."
+    }
+  },
+  "nav": {
+    "settings": "Réglages"
+  },
+  "notFound": {
+    "home": "Vers l’accueil",
+    "page": "Cette page n’existe pas."
+  },
+  "resetNotice": {
+    "button": "Compris",
+    "hint": "Si ce n’était pas vous, prévenez l’opérateur et changez votre mot de passe sous Mon compte › Sécurité.",
+    "text": "Votre mot de passe a été réinitialisé via un lien de l’opérateur.",
+    "title": "Mot de passe réinitialisé"
+  },
+  "roles": {
+    "member": "Membre",
+    "operator": "Opérateur"
+  },
+  "server": {
+    "backupContent": "{{contacts}}, {{files}}",
+    "countFiles_one": "{{count}} fichier",
+    "countFiles_other": "{{count}} fichiers",
+    "mail": "E-mail",
+    "mailHint": "Pour les invitations, les liens de réinitialisation du mot de passe et de confirmation d’adresse, l’avis de nouvelle connexion et les rappels d’anniversaire. Sans serveur de messagerie, le lien à copier suffit.",
+    "restore": "Restaurer",
+    "restoreChanges": "La restauration ajoute {{add}}, modifie {{change}} et retire {{remove}}.",
+    "restoreNames": {
+      "add": "Ajoutés : {{names}}",
+      "change": "Modifiés : {{names}}",
+      "own": "Les noms ne sont indiqués que pour les contacts de vos propres carnets d’adresses.",
+      "remove": "Retirés : {{names}}"
+    },
+    "backupHolds": "Une sauvegarde contient tous les carnets d’adresses et contacts avec leur corbeille, toutes les photos, les comptes avec leurs appareils et clés d’API et ce qu’ils partagent, les réglages et la clé du serveur. Non inclus : le journal, les caches et vos propres fichiers de langue, ni une clé définie par NEXFOLK_SECRET_KEY.",
+    "countContacts_one": "{{count}} contact",
+    "countContacts_other": "{{count}} contacts",
+    "countBooks_one": "{{count}} carnet d’adresses",
+    "countBooks_other": "{{count}} carnets d’adresses",
+    "countContactsInBooks": "{{contacts}} dans {{books}}",
+    "restoreContacts": "Contacts ajoutés : {{add}} · modifiés : {{change}} · retirés : {{remove}}.",
+    "unnamed": "Sans nom"
+  },
+  "session": {
+    "blockedText": "L’opérateur a bloqué votre compte. Plus rien n’est enregistré. Demandez à l’opérateur.",
+    "blockedTitle": "Votre compte est bloqué",
+    "leave": "Vers la connexion",
+    "signOutAnyway": "Se déconnecter quand même",
+    "wait": "Attendre",
+    "waitingText_one": "{{count}} modification n’est pas encore enregistrée. Si vous vous déconnectez maintenant, elle sera perdue.",
+    "waitingText_other": "{{count}} modifications ne sont pas encore enregistrées. Si vous vous déconnectez maintenant, elles seront perdues."
+  },
+  "settings": {
+    "areas": {
+      "books": {
+        "title": "Carnets d’adresses et comptes",
+        "text": "Vos carnets d’adresses, où vont les nouveaux contacts, et les comptes dont nexfolk reprend les contacts."
+      },
+      "shares": {
+        "text": "Quels carnets d’adresses vous partagez avec qui, et ce que les autres partagent avec vous."
+      },
+      "devices": {
+        "title": "Sur iPhone et ailleurs",
+        "text": "Vos carnets d’adresses sur iPhone, Android, Mac, Thunderbird et Outlook."
+      },
+      "move": {
+        "title": "Emporter et transférer",
+        "text": "Enregistrer les contacts en vCard, importer des fichiers, transférer depuis iCloud ou Google et inversement."
+      },
+      "google": {
+        "title": "Configurer Google",
+        "text": "La connexion à Google Contacts pour tous les comptes de ce serveur."
+      }
+    },
+    "saved": "Enregistré.",
+    "title": "Réglages",
+    "things": "contacts",
+    "thingsDative": "contacts"
+  },
+  "setup": {
+    "folder": "Dossier de données {{path}}",
+    "free": "{{size}} libres",
+    "passwordHint_one": "Au moins {{count}} caractère.",
+    "passwordHint_other": "Au moins {{count}} caractères.",
+    "share": "Le dossier de données se trouve sur un partage réseau (NFS ou SMB). Cela peut endommager les contacts. Un disque local est préférable.",
+    "submit": "Créer le compte",
+    "version": "Version {{version}}"
+  },
+  "theme": {
+    "dark": "Sombre",
+    "group": "Apparence",
+    "light": "Clair",
+    "system": "Comme le système"
+  },
+  "emailLink": {
+    "title": "Confirmer la nouvelle adresse",
+    "submit": "Confirmer"
+  }
+}
