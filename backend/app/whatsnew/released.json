@@ -42,5 +42,9 @@
   "0.8.2": {
     "de": "sha256-19dc0b7e8PqrKKexMMlHm7aejAkltwgG667+XUeAGfA=",
     "en": "sha256-cWi57dS8zIwp4LJHOX3on9VPeXw4beW00otZMx0Cr5o="
+  },
+  "0.9.0": {
+    "de": "sha256-buJ1orHgOrUM682DqOGcR0FKMnP7HDpisnQdnavimxk=",
+    "en": "sha256-vUjAkVB6eQeOCeZiO73zY7BOqU7XUBKADx5piwuAeOc="
   }
 }
