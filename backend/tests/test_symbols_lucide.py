@@ -42,7 +42,7 @@ def _icons(client: TestClient) -> dict[str, str]:
 
 def test_the_server_knows_the_kits_catalogue() -> None:
     entries = _entries()
-    assert len(entries) == 260
+    assert len(entries) == 272
     assert symbols.SYMBOLS == tuple(name for name, _ in entries)
 
 
@@ -60,9 +60,10 @@ def test_a_page_of_before_sends_a_short_name(client: TestClient, operator: Accou
     assert _icons(client)[book] == "users"
     assert client.patch(f"/api/books/{book}", json={"icon": "checklist"}).status_code == 204
     assert _icons(client)[book] == "list-checks"
-    # ``book`` and ``phone`` are lucide names as well: they stay what they say now.
-    assert client.patch(f"/api/books/{book}", json={"icon": "book"}).status_code == 204
-    assert _icons(client)[book] == "book"
+    # ``book``, ``phone`` and ``key`` are lucide names as well: they stay what they say now.
+    for name in ("book", "phone", "key"):
+        assert client.patch(f"/api/books/{book}", json={"icon": name}).status_code == 204
+        assert _icons(client)[book] == name
 
 
 def test_only_names_of_the_catalogue(client: TestClient, operator: Account) -> None:

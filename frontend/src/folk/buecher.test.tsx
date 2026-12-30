@@ -201,7 +201,7 @@ describe('symbol and color from the kit (ui 1.6.0)', () => {
     act(() => buchDialog())
     expect(finde('[data-testid="symbol-grid"] [data-symbol="list-checks"]')).not.toBeNull()
     expect(finde('[data-testid="symbol-grid"] [data-symbol="checklist"]')).toBeNull()
-    expect(document.body.querySelectorAll('[data-testid="symbol-grid"] [data-symbol]').length).toBe(260)
+    expect(document.body.querySelectorAll('[data-testid="symbol-grid"] [data-symbol]').length).toBe(272)
   })
 
   it('keeps the own colors used last where nexfolk kept them, and puts a new one first', async () => {

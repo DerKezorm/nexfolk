@@ -1,13 +1,13 @@
-"""The symbols an address book can carry, in the order the picker shows them: the catalogue of the kit (ui 1.6.0,
-``frontend/src/vendor/nexui/symbolCatalogue.ts``), stored as lucide names (``users``, ``book-open``). A test compares
-the two lists.
+"""The symbols an address book can carry, in the order the picker shows them: the catalogue of the kit (the 272 of
+ui 1.7.0, ``frontend/src/vendor/nexui/symbolCatalogue.ts``), stored as lucide names (``users``, ``book-open``). A test
+compares the two lists.
 
 Before 0.6.0 nexfolk stored the short names of nexnotes (``people``, ``book`` for the open book, ``book-closed``); 89 of
-them differ from the lucide name, two (``book``, ``phone``) are lucide names that draw something else. ``migrate``
-moves the stored names once, at the first start of 0.6.0. Only the browser ever saw a book's symbol (``/api/folk``);
-``/api/v1``, MCP and CardDAV name none. A page of before still open in a browser sends a short name: ``clean`` takes
-it as the lucide name it meant, except ``book`` and ``phone``, which it takes as the lucide names they are now (a page
-of before reloads itself at the next start of the server anyway)."""
+them differ from the lucide name, three (``book``, ``phone``, ``key``) are lucide names that draw something else.
+``migrate`` moves the stored names once, at the first start of 0.6.0. Only the browser ever saw a book's symbol
+(``/api/folk``); ``/api/v1``, MCP and CardDAV name none. A page of before still open in a browser sends a short name:
+``clean`` takes it as the lucide name it meant, except those three, which it takes as the lucide names they are now (a
+page of before reloads itself at the next start of the server anyway)."""
 
 from __future__ import annotations
 
@@ -20,32 +20,34 @@ logger = logging.getLogger(__name__)
 
 SYMBOLS: tuple[str, ...] = (
     "list", "list-checks", "circle-check", "star", "heart", "bookmark", "flag", "bell", "inbox", "folder",
-    "archive", "tag", "pin", "lightbulb", "lock", "key-round", "search", "funnel", "target", "sparkles", "zap",
-    "infinity", "puzzle", "gem", "crown", "shield", "link", "paperclip", "trash-2", "recycle", "info",
-    "circle-help", "triangle-alert", "download", "upload", "send", "calendar-check", "house", "sofa", "bed-double",
-    "bath", "shower-head", "toilet", "washing-machine", "refrigerator", "lamp", "spray-can", "hammer", "wrench",
-    "paintbrush", "plug", "thermometer", "flame", "door-open", "package", "mail", "shirt", "scissors", "armchair",
-    "fan", "blinds", "heater", "air-vent", "warehouse", "shopping-cart", "shopping-basket", "shopping-bag", "store",
-    "receipt", "barcode", "truck", "chef-hat", "utensils", "coffee", "cooking-pot", "carrot", "fish", "wine",
-    "beer", "cup-soda", "glass-water", "popcorn", "microwave", "briefcase", "building-2", "file-text", "clipboard",
-    "pen", "notebook-pen", "printer", "chart-column", "chart-pie", "phone", "message-circle", "megaphone",
-    "signature", "id-card", "landmark", "calculator", "presentation", "kanban", "scale", "graduation-cap", "book",
-    "library-big", "backpack", "pencil-ruler", "brain", "languages", "flask-conical", "atom", "glasses",
-    "binoculars", "notebook", "book-open", "users", "user", "users-round", "baby", "smile", "contact", "hand",
+    "archive", "archive-x", "tag", "pin", "lightbulb", "lock", "key-round", "key", "search", "funnel", "target",
+    "sparkles", "zap", "infinity", "puzzle", "gem", "crown", "shield", "link", "paperclip", "trash-2", "recycle",
+    "info", "circle-help", "triangle-alert", "download", "upload", "send", "calendar-check", "house", "sofa",
+    "bed-double", "bath", "shower-head", "toilet", "washing-machine", "refrigerator", "lamp", "spray-can",
+    "hammer", "wrench", "paintbrush", "plug", "thermometer", "flame", "door-open", "package", "mail", "shirt",
+    "scissors", "armchair", "fan", "blinds", "heater", "air-vent", "warehouse", "shopping-cart", "shopping-basket",
+    "shopping-bag", "store", "receipt", "barcode", "truck", "chef-hat", "utensils", "coffee", "cooking-pot",
+    "carrot", "apple", "fish", "wine", "beer", "cup-soda", "glass-water", "popcorn", "microwave", "briefcase",
+    "layout-dashboard", "building-2", "file-text", "clipboard", "pen", "notebook-pen", "notepad-text", "printer",
+    "chart-column", "chart-pie", "phone", "message-circle", "megaphone", "signature", "id-card", "landmark",
+    "calculator", "presentation", "kanban", "scale", "graduation-cap", "book", "library-big", "backpack",
+    "pencil-ruler", "brain", "languages", "flask-conical", "test-tube-diagonal", "atom", "glasses", "binoculars",
+    "notebook", "book-open", "book-dashed", "users", "user", "users-round", "baby", "smile", "contact", "hand",
     "thumbs-up", "user-plus", "pill", "stethoscope", "hospital", "syringe", "heart-pulse", "bandage", "eye", "ear",
     "activity", "dumbbell", "footprints", "bike", "volleyball", "trophy", "medal", "mountain", "tent", "goal",
-    "music", "headphones", "guitar", "mic", "gamepad-2", "dices", "film", "tv", "ticket", "camera", "image",
-    "palette", "drama", "newspaper", "clapperboard", "piano", "disc-3", "car", "plane", "train-front", "bus",
-    "ship", "sailboat", "fuel", "square-parking", "map", "map-pin", "compass", "luggage", "globe", "tree-palm",
-    "route", "tram-front", "car-taxi-front", "plug-zap", "signpost", "hotel", "leaf", "tree-pine", "flower", "sun",
-    "moon", "cloud", "cloud-rain", "snowflake", "wind", "umbrella", "droplet", "earth", "rainbow", "waves", "bug",
-    "sunrise", "sunset", "cloud-sun", "cloud-lightning", "tornado", "paw-print", "dog", "cat", "bird", "rabbit",
-    "turtle", "laptop", "monitor", "smartphone", "tablet", "watch", "keyboard", "mouse", "wifi", "server", "cpu",
-    "battery-full", "code", "terminal", "database", "settings", "speaker", "qr-code", "radio", "router",
-    "hard-drive", "git-branch", "banknote", "credit-card", "wallet", "euro", "trending-up", "percent",
-    "dollar-sign", "bitcoin", "trending-down", "calendar", "clock", "alarm-clock", "timer", "hourglass", "history",
-    "repeat", "cake", "party-popper", "gift", "circle", "square", "triangle", "hexagon", "plus", "hash", "at-sign",
-    "pentagon", "octagon", "arrow-right", "arrow-up", "refresh-cw", "x", "minus", "equal",
+    "music", "headphones", "guitar", "mic", "gamepad-2", "dices", "film", "play", "tv", "ticket", "camera",
+    "image", "palette", "drama", "newspaper", "clapperboard", "piano", "disc-3", "car", "plane", "train-front",
+    "bus", "ship", "sailboat", "fuel", "square-parking", "map", "map-pin", "compass", "luggage", "globe",
+    "tree-palm", "route", "tram-front", "car-taxi-front", "plug-zap", "signpost", "hotel", "leaf", "tree-pine",
+    "flower", "sun", "moon", "cloud", "cloud-rain", "snowflake", "wind", "umbrella", "droplet", "earth", "rainbow",
+    "waves", "bug", "sunrise", "sunset", "cloud-sun", "cloud-lightning", "tornado", "paw-print", "dog", "cat",
+    "bird", "rabbit", "turtle", "laptop", "monitor", "smartphone", "tablet", "watch", "keyboard", "mouse", "wifi",
+    "server", "cpu", "battery-full", "code", "code-xml", "terminal", "database", "database-backup", "settings",
+    "speaker", "qr-code", "scan", "radio", "router", "network", "hard-drive", "git-branch", "banknote",
+    "credit-card", "wallet", "euro", "trending-up", "percent", "dollar-sign", "bitcoin", "trending-down",
+    "calendar", "clock", "alarm-clock", "timer", "hourglass", "history", "repeat", "cake", "party-popper", "gift",
+    "circle", "square", "triangle", "hexagon", "plus", "hash", "at-sign", "pentagon", "octagon", "arrow-right",
+    "arrow-up", "refresh-cw", "x", "minus", "equal",
 )
 
 #: The short names of before 1.5.0 that are not the lucide name, and the lucide name each became (the kit's
@@ -73,7 +75,7 @@ OLD_NAMES: dict[str, str] = {
 }
 
 #: Old short names a page of before may still send that are no lucide name: they arrive as the lucide name they meant.
-#: ``book`` and ``phone`` are lucide names too and stay what they say now.
+#: ``book``, ``phone`` and ``key`` are lucide names too and stay what they say now.
 _FROM_PAGE_OF_BEFORE: dict[str, str] = {old: new for old, new in OLD_NAMES.items() if old not in SYMBOLS}
 
 _KNOWN = frozenset(SYMBOLS)
