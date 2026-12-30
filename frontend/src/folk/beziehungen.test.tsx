@@ -35,6 +35,16 @@ describe('the other side of a relation', () => {
     expect(passt('Sohn', 'Sohn', 'de')).toBe(false)
   })
 
+  it('knows the kinds in French, also as a keyboard types them', () => {
+    expect(gegenstueck('Femme', 'm', 'fr')).toBe('Mari')
+    expect(gegenstueck('Sœur', 'm', 'fr')).toBe('Frère')
+    expect(gegenstueck('Soeur', 'm', 'fr')).toBe('Frère')
+    expect(gegenstueck("Conjoint d'un parent", 'f', 'fr')).toBe('Fille du conjoint')
+    expect(passt('Mari', 'Femme', 'fr')).toBe(true)
+    expect(vorschlaege('fr')).toContain('Belle-mère')
+    expect(vorschlaege('fr')).not.toContain('Soeur')
+  })
+
   it('reads a gender from what others say', () => {
     const ruth = person('t', 'Ruth')
     const herbert = person('m', 'Herbert', 'b1', [{ art: 'Ehefrau', kontakt: 't' }])

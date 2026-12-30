@@ -48,7 +48,10 @@
       "Papi": ["grandparent", "m"], "Papy": ["grandparent", "m"], "Mamie": ["grandparent", "f"],
       "Tonton": ["auntuncle", "m"], "Tata": ["auntuncle", "f"],
       "Bru": ["childinlaw", "f"],
-      "Chef": ["manager", "n"], "Cheffe": ["manager", "f"]
+      "Chef": ["manager", "n"], "Cheffe": ["manager", "f"],
+      "Soeur": ["sibling", "f"], "Frère ou soeur": ["sibling", "n"],
+      "Belle-soeur": ["siblinginlaw", "f"], "Beau-frère ou belle-soeur": ["siblinginlaw", "n"],
+      "Conjoint d'un parent": ["stepparent", "n"], "Conjointe d'un parent": ["stepparent", "f"]
     }
   }
 }

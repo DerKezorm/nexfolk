@@ -128,6 +128,23 @@ def test_the_other_side_in_french(kind: str, gender: str | None, other: str) -> 
     assert relations.counterpart(kind, gender, "fr") == other
 
 
+@pytest.mark.parametrize(
+    ("typed", "written"),
+    [
+        ("Soeur", "Sœur"),
+        ("Belle-soeur", "Belle-sœur"),
+        ("Frère ou soeur", "Frère ou sœur"),
+        ("Beau-frère ou belle-soeur", "Beau-frère ou belle-sœur"),
+        ("Conjoint d'un parent", "Conjoint d’un parent"),
+        ("Conjointe d'un parent", "Conjointe d’un parent"),
+    ],
+)
+def test_french_words_as_a_keyboard_types_them(typed: str, written: str) -> None:
+    """Without the "œ" and with a straight apostrophe it is the same kind."""
+    assert relations.read(written, "fr") is not None
+    assert relations.read(typed, "fr") == relations.read(written, "fr")
+
+
 def test_a_french_account_reads_french() -> None:
     assert relations.language_of(Account(language="fr")) == "fr"
     assert relations.language_of(Account(language="en")) == "en"

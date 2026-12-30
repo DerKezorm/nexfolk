@@ -6,8 +6,9 @@ A relation on a contact says what the *other* person is to this contact, as Appl
 neutral word ("Ehepartner"). A kind typed freely that nexfolk does not know gets itself as its other side
 ("Trauzeuge" ↔ "Trauzeuge"): most such kinds go both ways, and it is a word the person chose, not one made up here.
 
-Words are read in German, English and French, whatever the language of the page; the other side is written in the language
-of the word it came from. A word of several languages ("Partner", "Cousin") is read in the language of the account.
+Words are read in German, English and French, whatever the language of the page; the other side is written in the
+language of the word it came from. A word of several languages ("Partner", "Cousin") is read in the language of the
+account.
 """
 
 from __future__ import annotations
