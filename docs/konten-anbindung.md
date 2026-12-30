@@ -14,6 +14,15 @@ eingerichtete Gerät ausgesperrt.
 
 ## 0. Stand
 
+### Zweiter Anbieter ohne Passwort (0.10.2)
+
+Module oidc 1.4.0, konten 1.5.0, ui 1.8.1. `routers/oidc.py` nimmt `linking.start`, `linking.finish` und
+`linking.overview`: Ob ein Passwort nötig ist, entscheidet das Konto (`_has_password`), nie die Anfrage; beide Schritte der
+Rückkehr verlangen eine volle Sitzung (`_full_session`). Der Kasten unter „Sicherheit“ ist `MyProviders` des Moduls; die
+Rückkehr landet auf `/settings?linked=` oder `?error=` und geht von dort nach „Sicherheit“ (`areas.ts`). Der Knopf zur
+frischen Anmeldung (`lib/providers.ts` `signInAgain`) steht im Profil, in den Fenstern unter „Sicherheit“ und unter
+Betreiber-Handlungen (`Outcome.tsx`); `start?fresh=1` bittet den Anbieter mit `prompt=login`, ohne `max_age=0`.
+
 ### Durchgang „Module“ (26.11.2026)
 
 Zweig `einst-module`, Module aus `bauplaene-module` (Zweig `einst-module`, 21844cf, sicherung aus 2d2f228) je mit

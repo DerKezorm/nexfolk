@@ -232,7 +232,6 @@
   "me": {
     "emailDeclined": "nexfolk ne propose plus cette adresse.",
     "emailTaken": "Adresse déjà prise.",
-    "linked": "Votre compte est lié à {{name}}.",
     "password": {
       "done": "Mot de passe changé. Les autres navigateurs et appareils connectés doivent se reconnecter.",
       "submit": "Changer le mot de passe"
@@ -244,7 +243,6 @@
       "done": "Tous les autres navigateurs et appareils connectés sont déconnectés."
     },
     "setupFirst": "L’opérateur exige un second facteur. Configurez-le ici, puis vous pourrez continuer.",
-    "unlinked": "Votre compte n’est plus lié à {{name}}.",
     "picture": {
       "remove": "Retirer l’image",
       "saved": "Photo de profil enregistrée.",
