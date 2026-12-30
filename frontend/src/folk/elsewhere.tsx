@@ -45,7 +45,7 @@ function dayOf(at: string): Date {
 /** "25. Dez." in the set language, with the year where it is not this year's. */
 function shortDay(at: string, today: Date): string {
   const day = dayOf(at)
-  const locale = i18n.language.startsWith('de') ? 'de-DE' : 'en-GB'
+  const locale = i18n.language.startsWith('de') ? 'de-DE' : i18n.language.startsWith('fr') ? 'fr-FR' : 'en-GB'
   const year = day.getFullYear() !== today.getFullYear() ? { year: 'numeric' as const } : {}
   return day.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...year })
 }

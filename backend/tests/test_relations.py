@@ -111,6 +111,29 @@ def test_a_word_of_both_languages_follows_the_account() -> None:
     assert relations.counterpart("Partner", "f", "en") == "Partner"
 
 
+@pytest.mark.parametrize(
+    ("kind", "gender", "other"),
+    [
+        ("Femme", None, "Conjoint"),
+        ("Femme", "m", "Mari"),
+        ("Compagne", "m", "Compagnon"),
+        ("Mère", "m", "Fils"),
+        ("Belle-mère", "m", "Gendre"),
+        ("Tante", "f", "Nièce"),
+        ("Maman", None, "Enfant"),
+        ("Assistant", None, "Responsable"),
+    ],
+)
+def test_the_other_side_in_french(kind: str, gender: str | None, other: str) -> None:
+    assert relations.counterpart(kind, gender, "fr") == other
+
+
+def test_a_french_account_reads_french() -> None:
+    assert relations.language_of(Account(language="fr")) == "fr"
+    assert relations.language_of(Account(language="en")) == "en"
+    assert relations.language_of(Account(language="it")) == "de"
+
+
 def test_what_fits_as_the_other_side() -> None:
     assert relations.fits("Ehemann", "Ehefrau") and relations.fits("Ehepartner", "Ehefrau")
     assert relations.fits("Assistent", "Vorgesetzter") and relations.fits("Mitarbeiter", "Vorgesetzter")
