@@ -6,8 +6,8 @@ A relation on a contact says what the *other* person is to this contact, as Appl
 neutral word ("Ehepartner"). A kind typed freely that nexfolk does not know gets itself as its other side
 ("Trauzeuge" ↔ "Trauzeuge"): most such kinds go both ways, and it is a word the person chose, not one made up here.
 
-Words are read in German and English, whatever the language of the page; the other side is written in the language
-of the word it came from. A word of both languages ("Partner", "Cousin") is read in the language of the account.
+Words are read in German, English and French, whatever the language of the page; the other side is written in the language
+of the word it came from. A word of several languages ("Partner", "Cousin") is read in the language of the account.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ TABLE: dict[str, Any] = json.loads(
     (Path(__file__).resolve().parent.parent / "assets" / "relations.json").read_text(encoding="utf-8")
 )
 ROLES: dict[str, dict[str, Any]] = TABLE["roles"]
-LANGUAGES = ("de", "en")
+LANGUAGES = ("de", "en", "fr")
 GENDERS = ("m", "f", "n")
 MALE, FEMALE = "m", "f"
 
@@ -57,9 +57,10 @@ WORDS = _words()
 
 
 def language_of(account: Any) -> str:
-    """The language a word of both languages is read in: the account's, else its browser's; German otherwise."""
+    """The language a word of several languages is read in: the account's, else its browser's; German otherwise."""
     chosen = str(getattr(account, "language", "") or getattr(account, "browser_language", "") or "")
-    return "en" if chosen.lower().startswith("en") else "de"
+    base = chosen.lower()[:2]
+    return base if base in LANGUAGES else "de"
 
 
 def read(kind: str, prefer: str = "de") -> Kind | None:

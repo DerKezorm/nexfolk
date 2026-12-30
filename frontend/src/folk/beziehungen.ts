@@ -8,11 +8,11 @@
 import TABELLE from './beziehungen.json'
 import type { Bez, Kontakt } from './data'
 
-type Sprache = 'de' | 'en'
+type Sprache = 'de' | 'en' | 'fr'
 type Geschlecht = 'm' | 'f' | null
-type Rolle = { other: string; also?: string[]; de: string[]; en: string[] }
+type Rolle = { other: string; also?: string[]; de: string[]; en: string[]; fr: string[] }
 const ROLLEN = TABELLE.roles as Record<string, Rolle>
-const SPRACHEN: Sprache[] = ['de', 'en']
+const SPRACHEN: Sprache[] = ['de', 'en', 'fr']
 const GESCHLECHTER = ['m', 'f', 'n'] as const
 
 export const schluessel = (wort: string) => wort.split(/\s+/).filter(Boolean).join(' ').toLocaleLowerCase('de')
@@ -37,8 +37,8 @@ for (const [sp, aliase] of Object.entries(TABELLE.aliases) as [Sprache, Record<s
   }
 }
 
-/** The language a word of both languages ("Partner") is read in: the page's. */
-export const spracheVon = (sprache: string): Sprache => (sprache.toLowerCase().startsWith('en') ? 'en' : 'de')
+/** The language a word of several languages ("Partner") is read in: the page's. */
+export const spracheVon = (sprache: string): Sprache => SPRACHEN.find((s) => sprache.toLowerCase().startsWith(s)) ?? 'de'
 
 function lesen(art: string, sp: Sprache): { rolle: string; geschlecht: Geschlecht; sprache: Sprache } | undefined {
   const t = WOERTER.get(schluessel(art))

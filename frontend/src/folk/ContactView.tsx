@@ -30,7 +30,7 @@ const abstand = (n: number) => (n === 0 ? i18n.t('folk.view.soon.today') : n ===
 function datumText(d: Datum): string {
   const day = new Date(2000, d.monat, d.tag)
   if (d.jahr) day.setFullYear(d.jahr)
-  const locale = i18n.language.startsWith('de') ? 'de-DE' : 'en-GB'
+  const locale = i18n.language.startsWith('de') ? 'de-DE' : i18n.language.startsWith('fr') ? 'fr-FR' : 'en-GB'
   return day.toLocaleDateString(locale, d.jahr ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' })
 }
 
