@@ -3,7 +3,7 @@
  * a language the operator added in its place among them, not simply at the end.
  */
 
-import { BUILT_IN, own } from './index'
+import i18n, { BUILT_IN, changeLanguage, own, SHIPPED } from './index'
 
 function serve(list: unknown): void {
   vi.stubGlobal(
@@ -46,5 +46,16 @@ describe('the language choice', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
     own.forget()
     expect((await own.options(BUILT_IN)).map((option) => option.code)).toEqual(['de', 'en', 'fr'])
+  })
+})
+
+describe('the languages that ship', () => {
+  it.each(Object.keys(SHIPPED))('are spoken by the page in their own words (%s)', async (code) => {
+    // As the real server: it has no file for a language that ships.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: { code: 'not_found' } }), { status: 404 })))
+    expect(await changeLanguage(code, false)).toBe(true)
+    const own = SHIPPED[code].texts as { common: { cancel: string } }
+    expect(i18n.t('common.cancel')).toBe(own.common.cancel)
+    expect(i18n.getResource(code, 'translation', 'common.cancel')).toBe(own.common.cancel)
   })
 })
